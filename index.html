@@ -149,7 +149,7 @@ dialog button{position:fixed;top:14px;right:14px;width:44px;height:44px;border-r
         <a class="btn sec" href="#contato">Quero um sistema</a>
       </div>
       <div class="facts">
-        <div><b>9</b><span>sistemas em destaque</span></div>
+        <div><b>10</b><span>sistemas em destaque</span></div>
         <div><b>Web + app</b><span>sites, PWA, Android e extensão</span></div>
         <div><b>Pix · boleto · cartão</b><span>pagamentos integrados</span></div>
       </div>
@@ -231,6 +231,11 @@ const P = [
    does:['Busca por cidade, bairro, tipo, faixa de preço e seleção de região no mapa','Painel do anunciante: meus anúncios, desempenho, destaques e contatos recebidos','Aluguel por temporada com reservas e gestão de locação','Área de corretores e profissionais com página pública e verificação','Moderação de anúncios assistida por inteligência artificial','Planos de destaque e publicidade com pagamento online'],
    fit:['Imobiliárias','Corretores','Loteadoras','Classificados regionais'],
    stack:'Site responsivo · Banco de dados na nuvem · Login seguro · Pagamento online · Inteligência artificial · Mapa interativo'},
+  {id:'newhous', name:'Newhous', cat:'Plataformas', tag:'Imóveis e temporada no litoral', url:'https://newhous.vivaorlaimoveis.workers.dev/?v=5', host:'Newhous · Itapoá/SC', label:'Newhous',
+   one:'Plataforma imobiliária do litoral de Itapoá/SC que reúne temporada com reserva online, venda, aluguel anual e administração de imóveis para proprietários.',
+   does:['Busca por cidade, bairro e datas de entrada e saída, com abas comprar, alugar e temporada','Atalhos por estilo de vida: pé na areia, com piscina, aceita pets e terrenos','Pré-reserva que segura as datas até a confirmação do pagamento, com preço total na hora','Atendente virtual 24h, a Lia, para tirar dúvidas a qualquer hora','Área do proprietário: anúncio grátis, planos de administração e relatório transparente','Clube de fidelidade com pontos, favoritos, guia da cidade com mapa e prestadores de serviço'],
+   fit:['Imobiliárias de praia','Administradoras de temporada','Proprietários de imóveis','Cidades turísticas'],
+   stack:'Site responsivo com menu de app no celular · Reserva online · Atendimento virtual 24h · Login e favoritos · Mapa interativo'},
   {id:'everclean', name:'Ever Clean', cat:'Plataformas', tag:'Catálogo e pedidos B2B', url:'https://everclean.com.br', host:'everclean.com.br',
    one:'Plataforma de reposição de produtos de higiene profissional: o cliente monta o pedido, paga e acompanha até a entrega.',
    does:['Catálogo exclusivo por cliente, com repetição do último pedido','Pagamento por Pix, boleto ou cartão, com baixa automática','Integração com o sistema de gestão (ERP): pedidos pagos enviados e estoque atualizado a cada 30 min','Acompanhamento do pedido: recebido, separado, em rota, entregue','Portal do cliente com PDF do pedido e notas fiscais','Painel do administrador para clientes, produtos, pedidos e links de compra'],
@@ -299,7 +304,7 @@ function card(p){
       <h4>Recursos</h4>
       <div class="stack">${esc(p.stack)}</div>
       ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}
-      ${p.url ? `<a class="go" href="${esc(p.url)}" target="_blank" rel="noopener">Ver online: ${esc(p.host)} →</a>` : ''}
+      ${p.url ? `<a class="go" href="${esc(p.url)}" target="_blank" rel="noopener">Ver online: ${esc(p.label || p.host)} →</a>` : ''}
     </div>
   </article>`;
 }
