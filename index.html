@@ -5,6 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Portfólio Cotidiana Soluções</title>
 <meta name="description" content="Sistemas web, aplicativos e plataformas desenvolvidos pela Cotidiana Soluções.">
+<link rel="canonical" href="https://cotidianasolucoes.netlify.app/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="Cotidiana Soluções">
+<meta property="og:title" content="Cotidiana Soluções · Portfólio de sistemas">
+<meta property="og:description" content="Sistemas web, aplicativos e plataformas sob medida para o dia a dia do seu negócio.">
+<meta property="og:url" content="https://cotidianasolucoes.netlify.app/">
+<meta property="og:image" content="https://cotidianasolucoes.netlify.app/og-image.jpg">
+<meta property="og:image:secure_url" content="https://cotidianasolucoes.netlify.app/og-image.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logomarca da Cotidiana Soluções">
+<meta property="og:image" content="https://cotidianasolucoes.netlify.app/og-image-quadrada.jpg">
+<meta property="og:image:width" content="600">
+<meta property="og:image:height" content="600">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cotidiana Soluções · Portfólio de sistemas">
+<meta name="twitter:description" content="Sistemas web, aplicativos e plataformas sob medida para o dia a dia do seu negócio.">
+<meta name="twitter:image" content="https://cotidianasolucoes.netlify.app/og-image.jpg">
+<meta name="theme-color" content="#03233f">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
 <style>
@@ -268,18 +292,18 @@ const P = [
    does:['Resultado instantâneo ao digitar os dois preços','Consumo do carro para custo por km e economia a cada 100 km','Preço máximo em que o etanol ainda compensa','Funciona offline e pode ser instalado na tela inicial','Botão para compartilhar o resultado'],
    fit:['Postos e redes de combustível','Frotas e motoristas de app','Marcas que querem um app útil'],
    stack:'App instalável na tela inicial · Funciona sem internet · Testes automatizados'},
-  {id:'parceria', name:'Parceria Rural', cat:'Sites', tag:'Portal do agronegócio', url:'https://www.parceriarural.com.br', host:'parceriarural.com.br',
-   one:'Site de notícias, cotações e anúncios rápidos do agronegócio, ligado ao perfil @parceria_rural.',
-   does:['Destaque para a última notícia','Seções de tecnologia no campo, preços e pecuária','Anúncios rápidos de venda, compra e serviços','Layout leve, pensado para o celular'],
-   fit:['Produtores e cooperativas','Revendas agro','Perfis de conteúdo rural'],
-   stack:'Site leve e responsivo, pensado para o celular'},
+  {id:'parceria', name:'Parceria Rural', cat:'Plataformas', tag:'Portal do agronegócio', url:'https://parceria-rural.netlify.app', host:'Parceria Rural · o agro conectado', label:'Parceria Rural',
+   one:'Plataforma que conecta produtores, empresas e profissionais do agro: classificados, cotações, notícias, eventos e serviços em um só lugar.',
+   does:['Faixa de clima e cotações ao vivo: milho, boi gordo, vaca gorda, dólar e euro','Busca por produto, serviço ou profissional, com atalhos (tratores, sementes, insumos, imóveis rurais) e filtro por cidade','Classificados com anúncios em destaque e mapa para explorar por região','Calendário do agro com os próximos eventos e intermediação de grãos e gado','Notícias do setor, vagas, profissionais, guia agro e clube de vantagens','Assistente virtual Zé Agro e área para anunciar e trocar mensagens pelo celular'],
+   fit:['Produtores e cooperativas','Revendas e lojas agropecuárias','Corretores de grãos e gado','Profissionais do campo'],
+   stack:'Site responsivo com menu de app no celular · Login e mensagens · Mapa interativo · Cotações e clima atualizados · Assistente virtual'},
   {id:'calcbeer', name:'Calc Beer', cat:'Ferramentas', tag:'Comparador de preço do litro', url:'https://calcbeer.com.br', host:'calcbeer.com.br',
    one:'Compara latas, long necks, garrafas, litrões e fardos pelo preço do litro e mostra quanto você economiza na opção mais barata.',
    does:['Resultado ao vivo, sem precisar apertar botão','Tamanhos comuns com um toque (269 ml a 1 litro) ou qualquer outro','Campo de unidades no preço para comparar fardos e packs','Ranking do litro com a diferença em % e a economia na mais barata','Compartilhar o resultado com os amigos','Guarda a última comparação e tem "Desfazer" ao limpar'],
    fit:['Bares e distribuidoras','Mercados e conveniências','Promoções de marca'],
    stack:'App instalável na tela inicial · Funciona sem internet · Sem cadastro e sem rastreadores · Testes automatizados'}
 ];
-const CATS = [['Todos','Todos'],['Plataformas','Plataformas'],['Gestão','Gestão'],['Apps','Apps'],['Ferramentas','Ferramentas'],['Sites','Sites']];
+const CATS = [['Todos','Todos'],['Plataformas','Plataformas'],['Gestão','Gestão'],['Apps','Apps'],['Ferramentas','Ferramentas']];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 
