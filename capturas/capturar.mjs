@@ -13,6 +13,21 @@ for (const linha of linhas) {
     const page = await ctx.newPage();
     await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 }).catch(() => {});
     await page.waitForTimeout(3000);
+    // esconde selos de hospedagem (ex.: "Powered by ...") que não fazem parte do sistema
+    await page.evaluate(() => {
+      for (const el of document.querySelectorAll('body *')) {
+        if (/^\s*powered by/i.test(el.textContent || '') && el.textContent.length < 40) {
+          let n = el;
+          while (n.parentElement && n.parentElement !== document.body && getComputedStyle(n).position !== 'fixed') n = n.parentElement;
+          n.style.setProperty('display', 'none', 'important');
+        }
+      }
+      for (const host of document.querySelectorAll('body > *')) {
+        const sr = host.shadowRoot;
+        if (sr && /powered by/i.test(sr.textContent || '')) host.style.setProperty('display', 'none', 'important');
+      }
+    });
+    await page.waitForTimeout(300);
     await page.screenshot({ path: `capturas/${nome}-${sufixo}.png` });
     await page.screenshot({ path: `capturas/${nome}-${sufixo}-inteira.png`, fullPage: true });
     await ctx.close();
