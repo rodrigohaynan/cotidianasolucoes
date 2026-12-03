@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const linhas = fs.readFileSync('capturas/urls.txt', 'utf8').split('\n')
   .map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--lang=pt-BR'], env: { ...process.env, LANG: 'pt_BR.UTF-8', LANGUAGE: 'pt_BR' } });
 for (const linha of linhas) {
   const [nome, url] = linha.split(/\s+/);
   for (const [sufixo, viewport, mobile] of [['d', { width: 1366, height: 860 }, false], ['m', { width: 390, height: 844 }, true]]) {
