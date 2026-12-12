@@ -36,8 +36,9 @@ WhatsApp (67) 99878-2528 · cotidianasolucoes@gmail.com · Instagram @cotidianas
 3. Em `video/quadros.json`, ajuste `"total"` para o número de arquivos gerados e mude `"provisorio"` para `false`.
 4. Mantenha o total entre 40 e 90 quadros (cada um ~20–40 KB) para não pesar no celular.
 
-## Como trocar o som ambiente por uma música
-Salve um MP3 com direito de uso em `audio/trilha.mp3` e, em `js/som.js`, troque `var TRILHA = ''` por `var TRILHA = 'audio/trilha.mp3'`.
+## Música
+- `audio/trilha.mp3` é uma trilha ORIGINAL de impacto (estilo trailer), gerada por `scripts/gerar_trilha.py` — sem direitos de terceiros. Toca só quando o visitante liga o botão de música (carrega só nesse momento).
+- Para trocar: substitua `audio/trilha.mp3` por um MP3 com licença de uso comprovada (não baixar do YouTube). Com `var TRILHA = ''` em `js/som.js`, volta a trilha suave gerada no navegador.
 
 ## Testes
 - Local (no ambiente do Claude): `python3 /home/claude/tools/teste.py <pasta> /tmp/t 1366 860` e `... 390 844`.

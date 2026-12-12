@@ -5,7 +5,7 @@
   'use strict';
   var btn = document.getElementById('som');
   if (!btn) return;
-  var TRILHA = '';             /* ex.: 'audio/trilha.mp3' */
+  var TRILHA = 'audio/trilha.mp3'; /* trilha original de impacto (scripts/gerar_trilha.py); '' = trilha suave gerada no navegador */
   var VOLUME = 0.5;            /* volume do MP3 (0 a 1) */
   var ctx = null, mestre = null, ligado = false, timer = null, audio = null, temMp3 = !!TRILHA;
 
@@ -55,7 +55,7 @@
 
   function atualizarBotao() {
     btn.setAttribute('aria-pressed', ligado);
-    btn.setAttribute('aria-label', ligado ? 'Desligar som ambiente' : 'Ligar som ambiente');
+    btn.setAttribute('aria-label', ligado ? 'Desligar música' : 'Ligar música');
   }
   btn.addEventListener('click', function () {
     ligado = !ligado; atualizarBotao();
