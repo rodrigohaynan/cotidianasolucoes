@@ -1,3 +1,3 @@
 # Telas para o portfólio: nome e endereço, um por linha.
 # Ao alterar este arquivo, o GitHub tira as capturas (computador e celular) e salva em capturas/.
-site https://cotidianasolucoes.com.br/
+site https://cotidianasolucoes.com.br/?v=2
