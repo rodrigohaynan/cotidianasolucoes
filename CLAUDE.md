@@ -25,6 +25,8 @@ Site estático (sem build), publicado pelo Netlify a cada push na branch `main`.
 8. Testar no computador e no celular antes de concluir e corrigir erros do console.
 9. Não citar nomes de ferramentas/fornecedores (Netlify, Neon, Supabase, Mercado Pago...) nos textos do site: descrever a função.
 10. Não usar dados reais de pessoas nas telas (usar versões de demonstração ou nomes fictícios).
+11. Ordem dos projetos: as plataformas mais completas sempre primeiro, como referência principal (Newhous, IMOVON, Parceria Rural, ASPRA Jurídico — `destaque:true`, cards grandes). Ferramentas menores (FollowClean, EcoFuel, Calc Beer) ficam no fim.
+12. Fluidez: evitar `backdrop-filter`/desfoques grandes ao rolar; o filme desenha só quando visível e em resolução limitada.
 
 ## Contatos (usar exatamente)
 WhatsApp (67) 99878-2528 · cotidianasolucoes@gmail.com · Instagram @cotidianasolucoes

@@ -39,7 +39,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 /* topo */
 .topo{position:fixed;inset:0 0 auto;z-index:50;transition:background .3s,box-shadow .3s}
-.topo.solido{background:rgba(5,13,24,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--line)}
+.topo.solido{background:rgba(5,13,24,.95);box-shadow:0 1px 0 var(--line)}
 .topo .wrap{display:flex;align-items:center;gap:12px;height:68px}
 .marca{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 19px var(--fh);letter-spacing:-.01em}
 .marca img{width:38px;height:auto}
@@ -56,7 +56,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .som .barras i:nth-child(2){animation-delay:.2s}.som .barras i:nth-child(3){animation-delay:.4s}.som .barras i:nth-child(4){animation-delay:.1s}
 @keyframes eq{0%,100%{height:4px}50%{height:15px}}
 .menu-btn{display:grid}
-.menu{position:fixed;inset:68px 0 auto;background:rgba(5,13,24,.97);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:12px 20px 24px;display:none;flex-direction:column;gap:4px}
+.menu{position:fixed;inset:68px 0 auto;background:rgba(5,13,24,.98);border-bottom:1px solid var(--line);padding:12px 20px 24px;display:none;flex-direction:column;gap:4px}
 .menu.aberto{display:flex}
 .menu a{padding:14px 6px;text-decoration:none;font:600 18px var(--fh);border-bottom:1px solid var(--line)}
 .menu .btn{margin-top:14px}
@@ -83,18 +83,19 @@ button,input,select,textarea{font:inherit;color:inherit}
 .palco .cel{position:absolute;right:0;bottom:0;width:27%;background:#0c1622;border-radius:24px;padding:5px;border:1px solid var(--line2);box-shadow:0 24px 50px rgba(0,0,0,.6);transform:rotate(4deg)}
 .palco .cel img{border-radius:19px;aspect-ratio:390/844;object-fit:cover;object-position:top;width:100%}
 .palco .brilho{position:absolute;left:10%;right:10%;bottom:-6%;height:30%;background:radial-gradient(closest-side,rgba(15,192,172,.35),transparent);filter:blur(20px);z-index:-1}
-.selo{position:absolute;left:-2%;bottom:14%;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(11,28,48,.9);border:1px solid var(--line2);backdrop-filter:blur(8px);font-size:13px;box-shadow:0 14px 30px rgba(0,0,0,.4)}
+.selo{position:absolute;left:-2%;bottom:14%;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(11,28,48,.9);border:1px solid var(--line2);font-size:13px;box-shadow:0 14px 30px rgba(0,0,0,.4)}
 .selo i{width:10px;height:10px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 6px rgba(15,192,172,.18)}
 
 /* faixa de nomes */
 .faixa{border-block:1px solid var(--line);padding:18px 0;overflow:hidden;background:var(--bg2)}
-.faixa .trilho{display:flex;gap:48px;width:max-content;animation:rolar 38s linear infinite}
+.faixa .trilho{display:flex;gap:48px;width:max-content;animation:rolar 38s linear infinite;will-change:transform}
+.faixa.parada .trilho{animation-play-state:paused}
 .faixa span{font:700 clamp(18px,3vw,26px) var(--fh);color:var(--mute);white-space:nowrap;display:flex;align-items:center;gap:48px}
 .faixa span::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--teal)}
 @keyframes rolar{to{transform:translateX(-50%)}}
 
 /* filme (scroll de vídeo) */
-.filme{position:relative;height:280vh;background:#050d18}
+.filme{position:relative;height:190vh;background:#050d18}
 .filme .fixo{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;display:grid}
 .filme canvas{position:absolute;inset:0;width:100%;height:100%}
 .filme .veu{position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,8,15,.85),transparent 30%,transparent 62%,rgba(3,8,15,.92))}
@@ -120,7 +121,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .card .img{position:relative;aspect-ratio:16/10;overflow:hidden;background:#0c1622}
 .card .img img{width:100%;height:100%;object-fit:cover;object-position:top;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
 .card .img::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(11,28,48,.85))}
-.card .tipo{position:absolute;left:14px;top:14px;z-index:1;font:600 12px var(--fh);padding:6px 10px;border-radius:999px;background:rgba(5,13,24,.78);backdrop-filter:blur(6px);border:1px solid var(--line2)}
+.card .tipo{position:absolute;left:14px;top:14px;z-index:1;font:600 12px var(--fh);padding:6px 10px;border-radius:999px;background:rgba(5,13,24,.86);border:1px solid var(--line2)}
 .card .txt{padding:18px 20px 22px;display:flex;flex-direction:column;gap:8px;flex:1}
 .card h3{font-size:24px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .card h3 svg{width:22px;height:22px;flex:none;color:var(--teal);transition:transform .3s}
@@ -136,7 +137,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 /* modal do projeto */
 dialog.det{width:min(1080px,100%);max-width:100%;max-height:100%;height:100%;margin:0;padding:0;border:0;background:var(--bg2);color:var(--ink);overscroll-behavior:contain}
-dialog.det::backdrop{background:rgba(2,6,12,.75);backdrop-filter:blur(6px)}
+dialog.det::backdrop{background:rgba(2,6,12,.86)}
 .det .fechar{position:sticky;top:12px;float:right;margin:12px 12px 0 0;z-index:2;background:rgba(5,13,24,.85);border:1px solid var(--line2)}
 .det .corpo{padding:28px 20px 40px}
 .det .galeria{display:grid;grid-template-columns:minmax(0,1fr) 28%;gap:12px;align-items:end;margin:20px 0 28px}
@@ -232,9 +233,11 @@ html.anim .hero h1 .linha>span{transform:translateY(105%)}
   .hero .wrap{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center}
   .hero h1{font-size:clamp(36px,calc((100vw - 112px)*.045),51px)}
   .hero h1 .linha{white-space:nowrap}
-  .grade-proj{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
-  .grade-proj .card.grande{grid-column:span 2}
-  .grade-proj .card.grande .img{aspect-ratio:16/8.4}
+  .grade-proj{grid-template-columns:repeat(6,minmax(0,1fr));gap:22px}
+  .grade-proj .card{grid-column:span 2}
+  .grade-proj .card.grande{grid-column:span 3}
+  .grade-proj .card.grande .img{aspect-ratio:16/9}
+  .grade-proj .card.grande h3{font-size:30px}
   .servicos{grid-template-columns:repeat(4,minmax(0,1fr))}
   .passos{grid-template-columns:repeat(4,minmax(0,1fr));padding:40px 0 0;gap:24px}
   .passos .trilha{left:0;right:0;top:7px;bottom:auto;width:auto;height:2px}

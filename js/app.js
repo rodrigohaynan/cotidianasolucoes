@@ -25,6 +25,7 @@
   /* ---------- faixa de nomes ---------- */
   var nomes = P.map(function (p) { return '<span>' + esc(p.name) + '</span>'; }).join('');
   $('#trilho').innerHTML = nomes + nomes;
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { $('.faixa').classList.toggle('parada', !en[0].isIntersecting); }).observe($('.faixa'));
 
   /* ---------- projetos ---------- */
   var CATS = ['Todos', 'Plataformas', 'Gestão', 'Apps', 'Ferramentas'];
@@ -32,7 +33,7 @@
   var grade = $('#grade'), filtros = $('#filtros');
 
   function card(p, i) {
-    return '<a class="card' + (i === 0 && atual === 'Todos' ? ' grande' : '') + '" href="#projeto-' + p.id + '" data-id="' + p.id + '">' +
+    return '<a class="card' + (p.destaque && atual === 'Todos' ? ' grande' : '') + '" href="#projeto-' + p.id + '" data-id="' + p.id + '">' +
       '<div class="img"><span class="tipo">' + esc(p.servico) + '</span><img src="img/' + p.img + '-d.webp" alt="Tela do ' + esc(p.name) + '" width="1100" height="693" loading="lazy" decoding="async"></div>' +
       '<div class="txt"><h3>' + esc(p.name) + seta + '</h3><p class="tag">' + esc(p.tag) + '</p>' +
       '<p class="res"><b>Resultado</b><span>' + esc(p.resultado) + '</span></p></div></a>';
@@ -93,7 +94,8 @@
     var sec = $('#destaque'), cv = $('#filmeCanvas'), ctx = cv.getContext('2d'), barra = $('#filmeBarra');
     var legs = $$('.leg', sec), quadros = [], cfg = null, ultimo = -1, pedido = false, progresso = 0;
     function tamanho() {
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      /* resolução limitada: o quadro tem 1440 px, desenhar maior só pesa */
+      var dpr = Math.min(window.devicePixelRatio || 1, 1.5, 1600 / Math.max(1, cv.clientWidth));
       cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr); ultimo = -1; pintar();
     }
     function desenharImg(img) {
@@ -121,13 +123,15 @@
       for (var k = 0; k < quadros.length && !(quadros[i] && quadros[i].complete && quadros[i].naturalWidth); k++) i = Math.max(0, i - 1);
       if (i !== ultimo && quadros[i] && quadros[i].naturalWidth) { desenharImg(quadros[i]); ultimo = i; }
     }
+    var visivel = false, marcado = false;
+    function aoRolarFilme() { if (visivel && !marcado) { marcado = true; requestAnimationFrame(function () { marcado = false; atualizar(); }); } }
     function atualizar() {
       var r = sec.getBoundingClientRect(), total = sec.offsetHeight - innerHeight;
       progresso = total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 1;
       barra.style.width = (progresso * 100) + '%';
       var ativo = 0; legs.forEach(function (l, n) { if (progresso >= (n ? +legs[n - 1].dataset.ate : 0)) ativo = n; });
-      legs.forEach(function (l, n) { l.classList.toggle('on', n === ativo); });
-      if (!pedido) { pedido = true; requestAnimationFrame(pintar); }
+      legs.forEach(function (l, n) { if (l.classList.contains('on') !== (n === ativo)) l.classList.toggle('on', n === ativo); });
+      pintar();
     }
     function carregar() {
       fetch('video/quadros.json').then(function (r) { return r.json(); }).then(function (c) {
@@ -136,7 +140,8 @@
         for (var n = 1; n <= c.total; n += passo) {
           var img = new Image(); img.decoding = 'async';
           img.src = c.pasta + c.prefixo + String(n).padStart(c.digitos, '0') + '.' + c.extensao;
-          img.onload = function () { ultimo = -1; if (!pedido) { pedido = true; requestAnimationFrame(pintar); } };
+          /* decodifica antes de usar, para não engasgar na hora de desenhar */
+          img.onload = function () { var im = this; (im.decode ? im.decode() : Promise.resolve()).catch(function () {}).then(function () { ultimo = -1; if (!pedido) { pedido = true; requestAnimationFrame(pintar); } }); };
           quadros.push(img);
         }
         if (poucoMov) { progresso = 1; legs.forEach(function (l) { l.classList.remove('on'); }); legs[legs.length - 1].classList.add('on'); }
@@ -144,8 +149,9 @@
     }
     tamanho();
     window.addEventListener('resize', tamanho);
-    if (!poucoMov) window.addEventListener('scroll', atualizar, { passive: true });
+    if (!poucoMov) window.addEventListener('scroll', aoRolarFilme, { passive: true });
     if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (en) { visivel = en[0].isIntersecting; if (visivel) atualizar(); }).observe(sec);
       var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { io.disconnect(); carregar(); } }, { rootMargin: '900px 0px' });
       io.observe(sec);
     } else carregar();
