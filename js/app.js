@@ -98,11 +98,20 @@
     }
     function desenharImg(img) {
       var W = cv.width, H = cv.height, iw = img.naturalWidth, ih = img.naturalHeight;
-      /* tela larga: preenche e sobe um pouco (espaço para a legenda); tela em pé (celular): mostra o quadro inteiro, mais acima */
-      var s = W >= H ? Math.max(W / iw, H / ih) : (W / iw) * 1.3;
-      var w = iw * s, h = ih * s, cy = W >= H ? H * .42 : H * .36;
+      var foco = (cfg && cfg.foco_x) || [0, 1], s, x, y;
+      if (W / H >= 1.5) {
+        /* tela larga: preenche tudo e garante o celular à direita visível; legendas ficam à esquerda */
+        s = Math.max(W / iw, H / ih);
+        x = (W - iw * s) / 2; y = (H - ih * s) / 2;
+        if (foco[1] * iw * s + x > W - 8) x = W - 8 - foco[1] * iw * s;
+      } else {
+        /* celular/tablet: aproxima nos aparelhos e coloca no alto; legendas embaixo */
+        var fw = (foco[1] - foco[0]) * iw;
+        s = Math.min(W * 1.3 / fw, H * .66 / (ih * .82));
+        x = W / 2 - ((foco[0] + foco[1]) / 2 + .02) * iw * s; y = Math.max(H * .13 - ih * .14 * s, H * .6 - ih * .9 * s);
+      }
       ctx.fillStyle = '#050d18'; ctx.fillRect(0, 0, W, H);
-      ctx.drawImage(img, (W - w) / 2, cy - h / 2, w, h);
+      ctx.drawImage(img, x, y, iw * s, ih * s);
     }
     function pintar() {
       pedido = false;

@@ -1,26 +1,46 @@
-"""Gera os quadros PROVISÓRIOS da seção "scroll de vídeo" (video/quadros/).
+"""Gera os quadros PROVISÓRIOS da seção "scroll de vídeo" (video/quadros/), com o Newhous.
 
-Mostra "da ideia ao sistema no ar": rascunho em linhas -> tela do sistema
-dentro do notebook -> celular entrando -> brilho final.
+Composição: notebook à direita (o lado esquerdo fica livre para as legendas no computador).
+- 0 a 35%: a tela nasce como rascunho (linhas em turquesa) e ganha cor
+- 30 a 80%: a página do Newhous rola dentro do notebook
+- 55 a 95%: o celular entra e também rola; aparecem avisos de reserva e pagamento
 Quando houver um vídeo de verdade, troque pelos quadros dele (veja CLAUDE.md).
 
 Uso: python3 scripts/gerar_quadros_placeholder.py
 """
 import json
 import os
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SAIDA = os.path.join(RAIZ, 'video', 'quadros')
-W, H, S = 1280, 720, 2          # tamanho final e superamostragem
-TOTAL = 48
+W, H, S = 1440, 810, 2
+TOTAL = 54
 FUNDO = (5, 13, 24)
 TEAL = (15, 192, 172)
-AZUL = (47, 127, 208)
+FONTE = '/usr/share/fonts/truetype/google-fonts/ofl/montserrat/Montserrat[wght].ttf'
 
 os.makedirs(SAIDA, exist_ok=True)
-tela = Image.open(os.path.join(RAIZ, 'img', 'imovon-d.webp')).convert('RGB')
-cel = Image.open(os.path.join(RAIZ, 'img', 'aspra-m.webp')).convert('RGB')
+for f in os.listdir(SAIDA):
+    if f.startswith('q_'):
+        os.remove(os.path.join(SAIDA, f))
+
+pag = Image.open(os.path.join(RAIZ, 'capturas', 'newhous-d-inteira.png')).convert('RGB')
+pag_cel = Image.open(os.path.join(RAIZ, 'capturas', 'newhous-m-inteira.png')).convert('RGB')
+
+# geometria (coordenadas do quadro final)
+LX, LY, LW = 600, 150, 690                 # notebook
+BORDA = 12
+SW = LW - 2 * BORDA
+SH = round(SW * 860 / 1366)
+PX, PY, PW = 1175, 300, 176                # celular
+PH = round(PW * 844 / 390)
+
+tela_cor = pag.resize((SW * S, round(pag.height * SW * S / pag.width)), Image.LANCZOS)
+cinza = ImageOps.grayscale(tela_cor).filter(ImageFilter.FIND_EDGES)
+cinza = ImageOps.autocontrast(cinza, cutoff=2)
+tela_rasc = Image.merge('RGB', [cinza.point(lambda v, c=c: int(FUNDO[i] + (c - FUNDO[i]) * v / 255)) for i, c in enumerate(TEAL)])
+cel_img = pag_cel.resize(((PW - 12) * S, round(pag_cel.height * (PW - 12) * S / pag_cel.width)), Image.LANCZOS)
 
 
 def ease(x):
@@ -32,75 +52,92 @@ def faixa(t, a, b):
     return ease((t - a) / (b - a))
 
 
+def fundo():
+    im = Image.new('RGB', (W, H), FUNDO)
+    luz = Image.new('RGB', (W // 4, H // 4), (0, 0, 0))
+    d = ImageDraw.Draw(luz)
+    d.ellipse([170, 40, 360, 200], fill=(10, 70, 80))
+    d.ellipse([-40, -60, 140, 90], fill=(14, 40, 80))
+    luz = luz.filter(ImageFilter.GaussianBlur(30)).resize((W, H), Image.BICUBIC)
+    im = ImageChops.add(im, luz)
+    g = ImageDraw.Draw(im)
+    for x in range(0, W, 72):
+        g.line([(x, 0), (x, H)], fill=(11, 24, 38))
+    for y in range(0, H, 72):
+        g.line([(0, y), (W, y)], fill=(11, 24, 38))
+    return im.resize((W * S, H * S), Image.BICUBIC)
+
+
+FUNDO_IMG = fundo()
+fonte = ImageFont.truetype(FONTE, 15 * S)
+fonte.set_variation_by_axes([700])
+
+
+def aviso(im, x, y, texto, a):
+    if a <= 0:
+        return
+    camada = Image.new('RGBA', im.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(camada)
+    tw = d.textlength(texto, font=fonte)
+    w, h = int(tw + 58 * S), 44 * S
+    y = y + int((1 - a) * 18 * S)
+    d.rounded_rectangle([x, y, x + w, y + h], radius=22 * S, fill=(11, 28, 48, int(235 * a)), outline=(63, 224, 203, int(160 * a)), width=S)
+    d.ellipse([x + 16 * S, y + 15 * S, x + 30 * S, y + 29 * S], fill=TEAL + (int(255 * a),))
+    d.text((x + 40 * S, y + 12 * S), texto, font=fonte, fill=(234, 242, 248, int(255 * a)))
+    im.paste(Image.alpha_composite(im.convert('RGBA'), camada).convert('RGB'))
+
+
 def quadro(i):
     t = i / (TOTAL - 1)
-    im = Image.new('RGB', (W * S, H * S), FUNDO)
+    im = FUNDO_IMG.copy()
     d = ImageDraw.Draw(im)
-    # grade leve de fundo
-    for x in range(0, W * S, 80 * S):
-        d.line([(x, 0), (x, H * S)], fill=(12, 26, 42), width=S)
-    for y in range(0, H * S, 80 * S):
-        d.line([(0, y), (W * S, y)], fill=(12, 26, 42), width=S)
+    z = 1.12 - 0.12 * faixa(t, 0.05, 0.6)      # aproximação inicial que se afasta
+    cx, cy = (LX + LW / 2) * S, (LY + 260) * S
 
-    zoom = 1.25 - 0.25 * faixa(t, 0.25, 0.7)
-    lw, lh = int(760 * S * zoom), int(479 * S * zoom)
-    lx, ly = (W * S - lw) // 2 - int(90 * S * faixa(t, 0.55, 0.9)), (H * S - lh) // 2 - int(30 * S)
-    pad = int(14 * S * zoom)
+    def T(x, y):
+        return int(cx + (x * S - cx) * z), int(cy + (y * S - cy) * z)
 
-    # 1) rascunho: contorno e blocos desenhados aos poucos
-    r = faixa(t, 0.0, 0.3)
-    cor = tuple(int(c * (0.35 + 0.65 * r)) for c in TEAL)
-    d.rounded_rectangle([lx, ly, lx + lw, ly + lh], radius=18 * S, outline=cor, width=3 * S)
-    blocos = [(0.05, 0.06, 0.95, 0.14), (0.05, 0.2, 0.55, 0.55), (0.6, 0.2, 0.95, 0.55),
-              (0.05, 0.62, 0.3, 0.92), (0.35, 0.62, 0.62, 0.92), (0.67, 0.62, 0.95, 0.92)]
-    for k, (a, b, c, e) in enumerate(blocos):
-        p = faixa(r, k / len(blocos), (k + 1) / len(blocos))
-        if p <= 0:
-            continue
-        x0, y0 = lx + int(lw * a), ly + int(lh * b)
-        x1 = x0 + int((lw * (c - a)) * p)
-        d.rounded_rectangle([x0, y0, max(x0 + 2, x1), ly + int(lh * e)], radius=8 * S,
-                            outline=(40, 90, 120), width=2 * S)
+    # notebook
+    x0, y0 = T(LX, LY)
+    x1, y1 = T(LX + LW, LY + SH + 2 * BORDA)
+    d.rounded_rectangle([x0, y0, x1, y1], radius=int(16 * S * z), fill=(16, 26, 38), outline=(52, 72, 92), width=S)
+    sx0, sy0 = T(LX + BORDA, LY + BORDA)
+    sw, sh = int(SW * S * z), int(SH * S * z)
+    rolagem = int((pag.height * SW / pag.width - SH) * 0.55 * faixa(t, 0.3, 0.8) * S)
+    cor = faixa(t, 0.12, 0.36)
+    corte = (0, rolagem, SW * S, rolagem + SH * S)
+    cont = Image.blend(tela_rasc.crop(corte), tela_cor.crop(corte), cor) if cor < 1 else tela_cor.crop(corte)
+    im.paste(cont.resize((sw, sh), Image.BILINEAR), (sx0, sy0))
+    bx0, by0 = T(LX - 46, LY + SH + 2 * BORDA)
+    bx1, by1 = T(LX + LW + 46, LY + SH + 2 * BORDA + 16)
+    d.rounded_rectangle([bx0, by0, bx1, by1], radius=int(10 * S * z), fill=(150, 166, 182))
 
-    # 2) a tela real aparece dentro do notebook
-    f = faixa(t, 0.28, 0.5)
-    if f > 0:
-        sw, sh = lw - 2 * pad, lh - 2 * pad
-        img = tela.resize((sw, int(tela.height * sw / tela.width)))
-        img = img.crop((0, 0, sw, min(sh, img.height)))
-        base = im.crop((lx + pad, ly + pad, lx + pad + img.width, ly + pad + img.height))
-        im.paste(Image.blend(base, img, f), (lx + pad, ly + pad))
-        d.rounded_rectangle([lx, ly, lx + lw, ly + lh], radius=18 * S, outline=(30, 44, 58), width=pad)
-        d.rounded_rectangle([lx - 40 * S, ly + lh, lx + lw + 40 * S, ly + lh + 16 * S], radius=10 * S,
-                            fill=tuple(int(c * f) for c in (150, 168, 184)))
+    # brilho embaixo do notebook
+    g = 0.5 + 0.5 * faixa(t, 0.7, 1.0)
+    luz = Image.new('RGB', (W // 4, H // 4), (0, 0, 0))
+    ImageDraw.Draw(luz).ellipse([(LX - 40) // 4, (LY + SH + 10) // 4, (LX + LW + 60) // 4, (LY + SH + 150) // 4],
+                                fill=tuple(int(v * 0.45 * g) for v in TEAL))
+    im = ImageChops.add(im, luz.filter(ImageFilter.GaussianBlur(12)).resize(im.size, Image.BICUBIC))
+    d = ImageDraw.Draw(im)
 
-    # 3) o celular entra pela direita
-    c = faixa(t, 0.55, 0.85)
+    # celular
+    c = faixa(t, 0.52, 0.8)
     if c > 0:
-        pw = int(200 * S)
-        ph = int(pw * 844 / 390)
-        px = int(W * S - (W * S - (lx + lw - 60 * S)) * c) - int(20 * S * (1 - c))
-        py = (H * S - ph) // 2 + int(40 * S)
-        d.rounded_rectangle([px, py, px + pw, py + ph], radius=30 * S, fill=(12, 22, 34))
-        ci = cel.resize((pw - 14 * S, ph - 14 * S))
-        im.paste(ci, (px + 7 * S, py + 7 * S))
+        px = int((PX + (1 - c) * 320) * S)
+        py = PY * S
+        d.rounded_rectangle([px, py, px + PW * S, py + PH * S], radius=28 * S, fill=(12, 20, 30), outline=(60, 80, 100), width=S)
+        rc = int((cel_img.height / S - (PH - 12)) * 0.25 * faixa(t, 0.62, 0.98) * S)
+        im.paste(cel_img.crop((0, rc, (PW - 12) * S, rc + (PH - 12) * S)), (px + 6 * S, py + 6 * S))
 
-    # 4) brilho final
-    g = faixa(t, 0.82, 1.0)
-    if g > 0:
-        brilho = Image.new('RGB', im.size, (0, 0, 0))
-        bd = ImageDraw.Draw(brilho)
-        bd.ellipse([lx - 200 * S, ly + lh - 120 * S, lx + lw + 200 * S, ly + lh + 260 * S],
-                   fill=tuple(int(v * 0.35 * g) for v in TEAL))
-        brilho = brilho.resize((W // 4, H // 4)).filter(ImageFilter.GaussianBlur(18)).resize(im.size)
-        im = ImageChops.add(im, brilho)
+    aviso(im, (LX - 120) * S, (LY + SH - 40) * S, 'Pré-reserva confirmada', faixa(t, 0.68, 0.78))
+    aviso(im, (LX + 330) * S, (LY - 70) * S, 'Pagamento aprovado', faixa(t, 0.8, 0.9))
     return im.resize((W, H), Image.LANCZOS)
 
 
 for i in range(TOTAL):
-    quadro(i).save(os.path.join(SAIDA, f'q_{i + 1:04d}.webp'), 'WEBP', quality=72, method=4)
+    quadro(i).save(os.path.join(SAIDA, f'q_{i + 1:04d}.webp'), 'WEBP', quality=66, method=4)
 
 with open(os.path.join(RAIZ, 'video', 'quadros.json'), 'w') as fp:
-    json.dump({'total': TOTAL, 'pasta': 'video/quadros/', 'prefixo': 'q_', 'digitos': 4,
-               'extensao': 'webp', 'largura': W, 'altura': H, 'provisorio': True}, fp, indent=2)
+    json.dump({'total': TOTAL, 'pasta': 'video/quadros/', 'prefixo': 'q_', 'digitos': 4, 'extensao': 'webp',
+               'largura': W, 'altura': H, 'foco_x': [0.36, 0.95], 'provisorio': True}, fp, indent=2)
 print('ok', TOTAL, 'quadros')

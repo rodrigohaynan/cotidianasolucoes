@@ -1,10 +1,14 @@
 {
-  "total": 48,
+  "total": 54,
   "pasta": "video/quadros/",
   "prefixo": "q_",
   "digitos": 4,
   "extensao": "webp",
-  "largura": 1280,
-  "altura": 720,
+  "largura": 1440,
+  "altura": 810,
+  "foco_x": [
+    0.36,
+    0.95
+  ],
   "provisorio": true
 }

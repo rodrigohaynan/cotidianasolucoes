@@ -244,6 +244,15 @@ html.anim .hero h1 .linha>span{transform:translateY(105%)}
   .det .cols{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
   .rodape{padding-bottom:40px}
 }
+/* filme em tela larga: legendas à esquerda, aparelhos à direita */
+@media (min-width:760px) and (min-aspect-ratio:3/2){
+  .filme .veu{background:linear-gradient(90deg,rgba(5,13,24,.92) 0%,rgba(5,13,24,.55) 30%,transparent 46%),linear-gradient(180deg,rgba(5,13,24,.6),transparent 20%,transparent 85%,rgba(5,13,24,.7))}
+  .filme .legendas{position:absolute;inset:0;height:auto;padding:0;max-width:none;align-self:stretch;justify-self:stretch}
+  .filme .leg{left:5vw;right:auto;top:50%;bottom:auto;width:min(26vw,480px);transform:translateY(calc(-50% + 16px))}
+  .filme .leg.on{transform:translateY(-50%)}
+  .filme .leg h2{font-size:clamp(28px,2.9vw,46px);max-width:none}
+  .filme .topo-leg{left:5vw;right:auto;padding:0;max-width:none;width:min(26vw,480px)}
+}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}

@@ -10,7 +10,7 @@ Site estático (sem build), publicado pelo Netlify a cada push na branch `main`.
 - `js/som.js` — som ambiente opcional (desligado por padrão).
 - `img/` — telas em WebP: `<img>-d.webp` (computador, 1100×693) e `<img>-m.webp` (celular, 390×844).
 - `video/quadros/` + `video/quadros.json` — quadros do filme por rolagem. Hoje são **provisórios** (`"provisorio": true`).
-- `scripts/gerar_quadros_placeholder.py` — gera os quadros provisórios.
+- `scripts/gerar_quadros_placeholder.py` — gera os quadros provisórios (Newhous rolando no notebook e no celular, a partir de `capturas/newhous-*-inteira.png`). `foco_x` no `quadros.json` marca onde estão os aparelhos no quadro.
 - `capturas/` — rotina do GitHub Actions que tira prints (computador e celular) e registra erros do console. Não é publicada no site.
 - `obrigado.html`, `404.html`, `netlify.toml` (bloqueia `/capturas`, `/scripts` e este arquivo no site).
 
