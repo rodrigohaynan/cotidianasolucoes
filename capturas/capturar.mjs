@@ -11,6 +11,9 @@ for (const linha of linhas) {
   for (const [sufixo, viewport, mobile] of [['d', { width: 1366, height: 860 }, false], ['m', { width: 390, height: 844 }, true]]) {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: mobile ? 2 : 1, isMobile: mobile, hasTouch: mobile, locale: 'pt-BR' });
     const page = await ctx.newPage();
+    const erros = [];
+    page.on('pageerror', (e) => erros.push('pageerror: ' + e.message));
+    page.on('console', (m) => { if (m.type() === 'error') erros.push('console: ' + m.text()); });
     await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 }).catch(() => {});
     await page.waitForTimeout(3000);
     // esconde selos de hospedagem (ex.: "Powered by ...") que não fazem parte do sistema
@@ -32,7 +35,15 @@ for (const linha of linhas) {
     await esconder();
     await page.waitForTimeout(300);
     await page.screenshot({ path: `capturas/${nome}-${sufixo}.png` });
+    // rola a página aos poucos (carrega imagens e animações) e tira 4 telas ao longo dela
+    const alt = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    for (let y = 0, k = 1; y <= alt; y += 300) {
+      await page.evaluate((v) => window.scrollTo(0, v), y); await page.waitForTimeout(120);
+      if (y >= (alt * k) / 4 - 150 && k <= 4) { await page.waitForTimeout(700); await page.screenshot({ path: `capturas/${nome}-${sufixo}-rolagem${k}.png` }); k++; }
+    }
+    await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(800);
     await page.screenshot({ path: `capturas/${nome}-${sufixo}-inteira.png`, fullPage: true });
+    fs.writeFileSync(`capturas/${nome}-${sufixo}-console.txt`, erros.join('\n') || 'sem erros');
     await ctx.close();
     console.log('ok', nome, sufixo);
   }

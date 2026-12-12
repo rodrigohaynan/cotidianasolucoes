@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Portfólio Cotidiana Soluções</title>
-<meta name="description" content="Sistemas web, aplicativos e plataformas desenvolvidos pela Cotidiana Soluções.">
+<title>Cotidiana Soluções · Sistemas, apps e automações sob medida</title>
+<meta name="description" content="Sistemas web, aplicativos e plataformas sob medida para o dia a dia do seu negócio. Veja os projetos da Cotidiana Soluções.">
 <link rel="canonical" href="https://cotidianasolucoes.com.br/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
@@ -22,342 +22,189 @@
 <meta name="twitter:title" content="Cotidiana Soluções · Portfólio de sistemas">
 <meta name="twitter:description" content="Sistemas web, aplicativos e plataformas sob medida para o dia a dia do seu negócio.">
 <meta name="twitter:image" content="https://cotidianasolucoes.com.br/og-image.jpg">
-<meta name="theme-color" content="#03233f">
+<meta name="theme-color" content="#050d18">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" as="image" href="img/imovon-d.webp" fetchpriority="high">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
-<style>
-/* VOICE: estúdio de software confiante e direto, falando com donos de negócio.
-   IDEA: o "C" da marca é um conector — cada sistema é um nó ligado por trilhas de circuito.
-   PICTURE: notebook e celular reais com telas dos sistemas, ligados ao símbolo por trilhas.
-   COLOUR and TYPE: azul-marinho #03233f dominante, azul #0257a1 de apoio, turquesa #0fc0ac de destaque; Montserrat + DM Sans.
-   LAYOUT: faixa marinho de abertura, filtros, cada sistema como caso com telas e ficha, processo, contato. */
-:root{color-scheme:light dark;
-  --bg:light-dark(#f4f7f9,#061524);--card:light-dark(#fff,#0b2136);--ink:light-dark(#0b1a2a,#e8f0f6);--soft:light-dark(#4a5866,#a5b6c6);
-  --line:light-dark(#dbe3ea,#1b3550);--navy:#03233f;--blue:light-dark(#0257a1,#5aa8f0);--teal:#0fc0ac;--teal-ink:light-dark(#037f74,#3fe0cb);--chip:light-dark(#e8f3f6,#102c44)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "DM Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Montserrat,"DM Sans",sans-serif;line-height:1.08;text-wrap:balance;margin:0}
-a{color:inherit}
-img{display:block;max-width:100%}
-.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
-.band{padding:clamp(40px,6vw,88px) 0}
-/* topo */
-.top{position:sticky;top:0;z-index:20;background:rgba(3,35,63,.92);backdrop-filter:blur(10px);color:#fff}
-.top .wrap{display:flex;align-items:center;gap:16px;height:64px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:Montserrat;font-weight:800;font-size:19px;letter-spacing:-.01em}
-.brand img{width:38px}
-.brand small{display:block;font-weight:500;font-size:11px;letter-spacing:.32em;color:#9fdfe0;margin-top:-3px}
-.top nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
-.top nav a{text-decoration:none;padding:8px 12px;border-radius:999px;font-weight:500;font-size:15px;color:#d6e6f2}
-.top nav a:hover{background:rgba(255,255,255,.08);color:#fff}
-.top nav a.cta{background:var(--teal);color:#03233f;font-weight:700}
-/* abertura */
-.hero{background:radial-gradient(1200px 600px at 85% 20%,#0a4f86 0,transparent 60%),linear-gradient(160deg,#03233f 0,#04305a 70%,#063e6e 100%);color:#fff;overflow:hidden;position:relative}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,4vw,56px);align-items:center;padding-top:clamp(36px,6vw,80px);padding-bottom:clamp(40px,6vw,84px)}
-.hero h1{font-size:clamp(34px,4.6vw,54px);font-weight:800;letter-spacing:-.02em}
-.hero p.lead{font-size:18px;color:#c9dbe9;max-width:34em;margin:18px 0 26px}
-.btns{display:flex;flex-wrap:wrap;gap:10px}
-.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;font-weight:700;text-decoration:none;border:0;font:inherit;font-weight:700;cursor:pointer}
-.btn.pri{background:var(--teal);color:#03233f}.btn.pri:hover{background:#3fe0cb}
-.btn.sec{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}.btn.sec:hover{box-shadow:inset 0 0 0 1.5px #fff}
-.facts{display:flex;flex-wrap:wrap;gap:22px 34px;margin-top:34px;padding-top:24px;border-top:1px solid rgba(255,255,255,.14)}
-.facts b{display:block;font-family:Montserrat;font-size:26px;font-weight:800;color:#fff;line-height:1}
-.facts span{font-size:14px;color:#a9c3d8}
-.stage{position:relative;aspect-ratio:1.18;min-height:300px}
-.stage svg.traces{position:absolute;inset:0;width:100%;height:100%}
-.laptop{position:absolute;left:16%;top:3%;width:82%}
-.screen{background:#0c1622;border-radius:14px 14px 4px 4px;padding:2.2% 2.2% 0;box-shadow:0 30px 60px rgba(0,0,0,.45)}
-.screen img{border-radius:6px 6px 0 0;aspect-ratio:1100/693;object-fit:cover;object-position:top;width:100%}
-.base{height:14px;margin:0 -6%;background:linear-gradient(#cfd8e0,#8796a4);border-radius:0 0 18px 18px}
-.phone{position:absolute;right:0;bottom:2%;width:26%;background:#0c1622;border-radius:26px;padding:6px;box-shadow:0 24px 50px rgba(0,0,0,.5);transform:rotate(3deg)}
-.phone img{border-radius:20px;aspect-ratio:390/844;object-fit:cover;object-position:top;width:100%}
-.node{position:absolute;left:0;top:66%;width:20%;filter:drop-shadow(0 10px 24px rgba(15,192,172,.35))}
-/* filtros */
-.intro{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:28px}
-.intro h2{font-size:clamp(28px,3.4vw,42px);font-weight:800;color:light-dark(var(--navy),#fff)}
-.intro p{margin:10px 0 0;color:var(--soft);max-width:40em}
-.filters{display:flex;flex-wrap:wrap;gap:8px}
-.filters button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 15px "DM Sans";cursor:pointer}
-.filters button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
-:root[data-theme=dark] .filters button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#03233f}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .filters button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#03233f}}
-.filters button:focus-visible,.btn:focus-visible,.shot:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
-/* casos */
-.cases{display:grid;gap:28px}
-.case{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3.4vw,48px);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:clamp(18px,3vw,36px);align-items:start}
-@media (min-width:901px){.media{position:sticky;top:96px}}
-.case:nth-child(even) .media{order:2}
-.media{position:relative;padding:0 9% 7% 0}
-.win{border-radius:12px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:0 18px 40px light-dark(rgba(3,35,63,.14),rgba(0,0,0,.45))}
-.win .bar{display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;background:light-dark(#eef2f6,#14283c);font-size:12px;color:var(--soft)}
-.win .bar i{width:9px;height:9px;border-radius:50%;background:light-dark(#c9d3dc,#2c4a66)}
-.win .bar span{margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.shot{display:block;padding:0;border:0;background:none;cursor:zoom-in;width:100%}
-.win img{width:100%;aspect-ratio:1100/693;object-fit:cover;object-position:top}
-.mob{position:absolute;right:0;bottom:0;width:27%;background:#0c1622;border-radius:22px;padding:5px;box-shadow:0 16px 34px rgba(0,0,0,.35)}
-.mob img{border-radius:17px;aspect-ratio:390/844;object-fit:cover;object-position:top;width:100%}
-.tag{display:inline-block;font-size:13px;font-weight:700;color:var(--teal-ink);margin-bottom:8px}
-.case h3{font-size:clamp(26px,2.8vw,34px);font-weight:800;color:light-dark(var(--navy),#fff)}
-.case .one{font-size:18px;margin:10px 0 16px;color:var(--ink)}
-.case h4{font:700 13px "DM Sans";color:var(--soft);margin:18px 0 8px}
-.case ul{margin:0;padding:0;list-style:none;display:grid;gap:7px}
-.case li{position:relative;padding-left:22px}
-.case li::before{content:"";position:absolute;left:2px;top:.62em;width:9px;height:9px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 3px light-dark(#d4f5f0,#0e3c40)}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips span{font-size:14px;padding:4px 11px;border-radius:999px;background:var(--chip);color:var(--ink)}
-.stack{font-size:14px;color:var(--soft)}
-.case .go{display:inline-flex;align-items:center;gap:6px;margin-top:18px;font-weight:700;color:var(--blue);text-decoration:none;min-height:44px}
-.case .go:hover{text-decoration:underline}
-.note{font-size:13px;color:var(--soft);margin-top:8px}
-.empty{padding:40px;text-align:center;color:var(--soft)}
-/* processo e contato */
-.process{background:var(--navy);color:#fff}
-.process h2{font-size:clamp(28px,3.4vw,42px);font-weight:800}
-.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:30px;counter-reset:s}
-.steps div{border-top:3px solid var(--teal);padding-top:16px}
-.steps h3{font-size:20px;margin-bottom:6px}
-.steps p{margin:0;color:#b9cfe0}
-.offer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:40px}
-.offer div{background:rgba(255,255,255,.06);border-radius:18px;padding:22px}
-.offer h3{font-size:18px;color:#7fe9da;margin-bottom:6px}
-.offer p{margin:0;color:#c9dbe9}
-.contact{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:clamp(24px,4vw,48px)}
-.contact h2{font-size:clamp(28px,3.4vw,42px);font-weight:800;color:light-dark(var(--navy),#fff)}
-.contact p{color:var(--soft);margin:12px 0 0;max-width:38em}
-.contact img{width:clamp(150px,18vw,230px)}
-.btn.out{background:transparent;color:light-dark(var(--navy),#fff);box-shadow:inset 0 0 0 1.5px currentColor}
-.btn.out:hover{background:var(--chip)}
-.ways{list-style:none;padding:0;margin:18px 0 0;display:flex;flex-wrap:wrap;gap:8px 28px;color:var(--ink)}
-.ways b{display:block;font-size:13px;color:var(--soft)}
-
-footer{padding:28px 0 40px;color:var(--soft);font-size:14px}
-footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-/* ampliação */
-dialog{border:0;padding:0;background:transparent;max-width:min(1200px,94vw);max-height:92vh}
-dialog::backdrop{background:rgba(3,20,36,.86)}
-dialog img{max-height:84vh;width:auto;margin:auto;border-radius:12px}
-dialog p{color:#fff;text-align:center;margin:10px 0 0}
-dialog button{position:fixed;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#03233f;font-size:22px;cursor:pointer}
-@media (max-width:900px){.hero .wrap{grid-template-columns:1fr}.case{grid-template-columns:1fr}.case:nth-child(even) .media{order:0}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.offer{grid-template-columns:1fr}}
-@media (max-width:600px){.top nav a:not(.cta){display:none}.contact{grid-template-columns:1fr}.contact img{display:none}.steps{grid-template-columns:1fr}.facts b{font-size:26px}}
-@media (prefers-reduced-motion:no-preference){.flow{stroke-dasharray:6 10;animation:flow 2.4s linear infinite}@keyframes flow{to{stroke-dashoffset:-32}}}
-</style>
+<link rel="stylesheet" href="css/estilo.css">
+<script>
+/* Liga as animações só se o visitante não pediu menos movimento. Se o GSAP não carregar em 4 s, tudo aparece sem animação. */
+(function(){var d=document.documentElement;if(!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('anim');setTimeout(function(){if(!window.gsap)d.classList.remove('anim')},4000)}})();
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script defer src="js/projetos.js"></script>
+<script defer src="js/som.js"></script>
+<script defer src="js/app.js"></script>
 </head>
 <body>
-<header class="top">
+<a class="sr" href="#projetos">Pular para os projetos</a>
+
+<header class="topo" id="topo">
   <div class="wrap">
-    <a class="brand" href="#inicio"><img src="img/simbolo.webp" alt=""><span>Cotidiana<small>SOLUÇÕES</small></span></a>
-    <nav aria-label="Seções">
-      <a href="#sistemas">Sistemas</a>
-      <a href="#como-trabalhamos">Como trabalhamos</a>
-      <a class="cta" href="#contato">Pedir orçamento</a>
+    <a class="marca" href="#inicio" aria-label="Cotidiana Soluções, início"><img src="img/simbolo.webp" alt="" width="38" height="33"><span>Cotidiana<small>SOLUÇÕES</small></span></a>
+    <nav class="nav" aria-label="Seções">
+      <a href="#projetos">Projetos</a>
+      <a href="#servicos">Serviços</a>
+      <a href="#processo">Processo</a>
+      <a href="#contato">Contato</a>
     </nav>
+    <div class="acoes">
+      <button class="ico-btn som" id="som" type="button" aria-pressed="false" aria-label="Ligar som ambiente" title="Som ambiente"><span class="barras" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
+      <a class="btn btn-pri cta" href="#contato">Pedir orçamento</a>
+      <button class="ico-btn menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
   </div>
+  <nav class="menu" id="menu" aria-label="Menu">
+    <a href="#projetos">Projetos</a>
+    <a href="#servicos">Serviços</a>
+    <a href="#processo">Processo</a>
+    <a href="#contato">Contato</a>
+    <a class="btn btn-pri" href="#contato">Pedir orçamento</a>
+  </nav>
 </header>
 
+<main>
 <section class="hero" id="inicio">
+  <div class="grade" aria-hidden="true"></div>
   <div class="wrap">
     <div>
-      <h1>Sistemas sob medida para o dia a dia do seu negócio.</h1>
-      <p class="lead">A Cotidiana Soluções cria plataformas web, aplicativos e sistemas de gestão que já estão no ar resolvendo problemas reais: venda e aluguel de imóveis, pedidos B2B com pagamento, gestão jurídica, convites, campanhas solidárias e mais.</p>
-      <div class="btns">
-        <a class="btn pri" href="#sistemas">Ver os sistemas</a>
-        <a class="btn sec" href="#contato">Quero um sistema</a>
+      <p class="olho" data-rev>Sistemas · Apps · Automações · IA</p>
+      <h1><span class="linha"><span>Tecnologia sob medida</span></span> <span class="linha"><span>para simplificar</span></span> <span class="linha"><span>o seu cotidiano.</span></span></h1>
+      <p class="sub" data-rev>A Cotidiana Soluções cria plataformas, sistemas de gestão, aplicativos e automações que já estão no ar resolvendo problemas reais de empresas.</p>
+      <div class="btns" data-rev>
+        <a class="btn btn-pri" href="#projetos">Ver projetos <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn btn-sec" href="https://wa.me/5567998782528?text=Ol%C3%A1%2C%20Cotidiana%20Solu%C3%A7%C3%B5es!%20Vi%20o%20portf%C3%B3lio%20e%20quero%20conversar%20sobre%20um%20sistema." target="_blank" rel="noopener">Falar no WhatsApp</a>
       </div>
-      <div class="facts">
+      <div class="fatos" data-rev>
         <div><b>10</b><span>sistemas em destaque</span></div>
-        <div><b>Web + app</b><span>sites, PWA, Android e extensão</span></div>
-        <div><b>Pix · boleto · cartão</b><span>pagamentos integrados</span></div>
+        <div><b>Web e app</b><span>sites, apps e extensões</span></div>
+        <div><b>Pix e cartão</b><span>pagamento integrado</span></div>
       </div>
     </div>
-    <div class="stage" aria-hidden="true">
-      <svg class="traces" viewBox="0 0 600 510" preserveAspectRatio="none">
-        <path class="flow" d="M112 372 C 150 372, 170 336, 214 336" fill="none" stroke="#0fc0ac" stroke-width="3" stroke-linecap="round"/>
-        <path class="flow" d="M112 410 C 230 410, 330 452, 446 452" fill="none" stroke="#2f7fd0" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="214" cy="336" r="6" fill="#0fc0ac"/><circle cx="446" cy="452" r="6" fill="#2f7fd0"/>
-      </svg>
-      <img class="node" src="img/simbolo.webp" alt="">
-      <div class="laptop"><div class="screen"><img src="img/imovon-d.webp" alt=""></div><div class="base"></div></div>
-      <div class="phone"><img src="img/aspra-m.webp" alt=""></div>
+    <div class="palco" id="palco" aria-hidden="true">
+      <div class="brilho"></div>
+      <div class="note"><div class="tela"><img src="img/imovon-d.webp" alt="" width="1100" height="693" fetchpriority="high"></div><div class="base"></div></div>
+      <div class="cel"><img src="img/aspra-m.webp" alt="" width="390" height="844" loading="lazy" decoding="async"></div>
+      <div class="selo"><i></i>Sistemas no ar, em uso real</div>
     </div>
   </div>
 </section>
 
-<main>
-<section class="band" id="sistemas">
+<div class="faixa" aria-hidden="true"><div class="trilho" id="trilho"></div></div>
+
+<section class="filme" id="destaque" aria-label="Da ideia ao sistema no ar">
+  <div class="fixo">
+    <canvas id="filmeCanvas" aria-hidden="true"></canvas>
+    <div class="veu"></div>
+    <div class="topo-leg wrap"><div class="barra"><i id="filmeBarra"></i></div><p class="aviso" id="filmeAviso" hidden>Animação provisória: troque pelos quadros do seu vídeo.</p></div>
+    <div class="legendas wrap">
+      <div class="leg on" data-ate="0.33"><small>01 · Ideia</small><h2>Tudo começa com um problema do seu dia a dia.</h2></div>
+      <div class="leg" data-ate="0.66"><small>02 · Protótipo</small><h2>Desenhamos as telas e você vê funcionando cedo.</h2></div>
+      <div class="leg" data-ate="1.01"><small>03 · No ar</small><h2>O sistema entra no ar, no computador e no celular.</h2></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="projetos">
   <div class="wrap">
-    <div class="intro">
+    <div class="cab">
       <div>
-        <h2>Nossos sistemas</h2>
-        <p>Cada projeto abaixo foi desenvolvido pela Cotidiana. As telas foram capturadas dos próprios sistemas; dados de exemplo aparecem onde o conteúdo real é privado.</p>
+        <p class="olho" data-rev>Portfólio</p>
+        <h2 class="tit" data-rev>Projetos que já <em>estão no ar</em></h2>
+        <p class="sub" data-rev>Toque em um projeto para ver telas, funções e onde ele se aplica. Telas capturadas dos próprios sistemas; dados de exemplo onde o conteúdo é privado.</p>
       </div>
-      <div class="filters" role="group" aria-label="Filtrar por tipo" id="filters"></div>
+      <div class="filtros" id="filtros" role="group" aria-label="Filtrar projetos por tipo"></div>
     </div>
-    <div class="cases" id="cases"></div>
+    <div class="grade-proj" id="grade"></div>
+    <noscript><p class="sub">Ative o JavaScript para ver os projetos.</p></noscript>
   </div>
 </section>
 
-<section class="band process" id="como-trabalhamos">
+<section class="sec" id="servicos" style="background:var(--bg2)">
   <div class="wrap">
-    <h2>Como desenvolvemos a sua solução</h2>
-    <div class="steps">
-      <div><h3>Entendimento</h3><p>Conversamos sobre a rotina, o problema e quem vai usar o sistema no dia a dia.</p></div>
-      <div><h3>Protótipo</h3><p>Você vê as telas funcionando cedo, no celular e no computador, e ajusta antes de crescer.</p></div>
-      <div><h3>Desenvolvimento</h3><p>Banco de dados, login, pagamentos e integrações, publicados com domínio próprio.</p></div>
-      <div><h3>Evolução</h3><p>Acompanhamos o uso real, corrigimos e incluímos novas funções conforme a demanda.</p></div>
-    </div>
-    <div class="offer">
-      <div><h3>Plataformas e marketplaces</h3><p>Anúncios, catálogos, pedidos online, painel do cliente e do administrador.</p></div>
-      <div><h3>Sistemas de gestão</h3><p>Fluxos internos, prazos, documentos, perfis de acesso e relatórios para equipes.</p></div>
-      <div><h3>Apps e ferramentas</h3><p>Aplicativos Android, PWAs que funcionam offline, extensões e automações.</p></div>
+    <p class="olho" data-rev>Serviços</p>
+    <h2 class="tit" data-rev>O que a Cotidiana <em>faz por você</em></h2>
+    <div class="servicos">
+      <article class="serv" data-rev><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3M7 9h4M7 13h10"/></svg></div><h3>Sistemas sob medida</h3><p>Controle de clientes, pedidos, prazos e documentos, com acesso por perfil e relatórios.</p></article>
+      <article class="serv" data-rev><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18"/></svg></div><h3>Sites e plataformas</h3><p>Catálogos, portais, reservas e pagamento online por Pix, boleto ou cartão.</p></article>
+      <article class="serv" data-rev><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg></div><h3>Aplicativos</h3><p>Apps para celular, extensões e ferramentas que funcionam até sem internet.</p></article>
+      <article class="serv" data-rev><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 11h.01M12 11h.01M15 11h.01"/></svg></div><h3>Automação e IA</h3><p>Atendimento automático no WhatsApp e no Instagram e assistentes virtuais 24h.</p></article>
     </div>
   </div>
 </section>
 
-<section class="band" id="contato">
+<section class="sec" id="processo">
   <div class="wrap">
-    <div class="contact">
-      <div>
-        <h2>Tem um processo que poderia virar sistema?</h2>
-        <p>Conte para a gente o que hoje é feito em planilha, papel ou WhatsApp. Respondemos com uma proposta de solução, prazo e investimento.</p>
-        <div class="btns" style="margin-top:22px">
-          <a class="btn pri" href="https://wa.me/5567998782528?text=Ol%C3%A1%2C%20Cotidiana%20Solu%C3%A7%C3%B5es!%20Vi%20o%20portf%C3%B3lio%20e%20quero%20conversar%20sobre%20um%20sistema." target="_blank" rel="noopener">Chamar no WhatsApp</a>
-          <a class="btn out" href="mailto:cotidianasolucoes@gmail.com?subject=Or%C3%A7amento%20de%20sistema">Enviar e-mail</a>
+    <p class="olho" data-rev>Como trabalhamos</p>
+    <h2 class="tit" data-rev>Do problema ao sistema <em>em 4 passos</em></h2>
+    <div class="passos" id="passos">
+      <div class="trilha" aria-hidden="true"><i id="trilha"></i></div>
+      <div class="passo" data-rev><small>Passo 1</small><h3>Conversa</h3><p>Entendemos a rotina do seu negócio e o que hoje dá mais trabalho.</p></div>
+      <div class="passo" data-rev><small>Passo 2</small><h3>Protótipo</h3><p>Você vê as telas funcionando cedo, no celular e no computador, e ajusta antes de crescer.</p></div>
+      <div class="passo" data-rev><small>Passo 3</small><h3>Desenvolvimento</h3><p>Login, banco de dados, pagamentos e integrações, publicado com o seu domínio.</p></div>
+      <div class="passo" data-rev><small>Passo 4</small><h3>Acompanhamento</h3><p>Ajustamos com o uso real e incluímos novas funções quando precisar.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="contato" style="padding-top:0">
+  <div class="wrap">
+    <div class="contato">
+      <div class="caixa" data-rev>
+        <p class="olho">Contato</p>
+        <h2 class="tit">Tem um processo que poderia <em>virar sistema?</em></h2>
+        <p class="sub">Conte o que hoje é feito em planilha, papel ou WhatsApp. Respondemos com uma proposta de solução, prazo e investimento.</p>
+        <div class="btns" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:24px">
+          <a class="btn btn-wa" href="https://wa.me/5567998782528?text=Ol%C3%A1%2C%20Cotidiana%20Solu%C3%A7%C3%B5es!%20Vi%20o%20portf%C3%B3lio%20e%20quero%20conversar%20sobre%20um%20sistema." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.19 1.87.12.57-.09 1.76-.72 2-1.41.25-.69.25-1.29.18-1.41-.08-.13-.27-.2-.57-.35M12.05 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89a11.82 11.82 0 0 0-3.48-8.41z"/></svg>Chamar no WhatsApp</a>
         </div>
-        <ul class="ways">
-          <li><b>WhatsApp</b> (67) 99878-2528</li>
-          <li><b>E-mail</b> cotidianasolucoes@gmail.com</li>
+        <ul class="vias">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg><span>WhatsApp <b>(67) 99878-2528</b></span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>E-mail <b>cotidianasolucoes@gmail.com</b></span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg><span>Instagram <b>@cotidianasolucoes</b></span></li>
         </ul>
       </div>
-      <img src="img/logo.webp" alt="Cotidiana Soluções">
+
+      <form class="form" id="formContato" name="contato" method="POST" action="/obrigado.html" data-netlify="true" netlify-honeypot="bot-field" data-rev>
+        <input type="hidden" name="form-name" value="contato">
+        <p class="oculto"><label>Não preencha: <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+        <div class="linha2">
+          <div class="campo"><label for="fNome">Seu nome</label><input id="fNome" name="nome" autocomplete="name" required></div>
+          <div class="campo"><label for="fContato">WhatsApp ou e-mail</label><input id="fContato" name="contato" autocomplete="tel" required></div>
+        </div>
+        <div class="campo"><label for="fTipo">O que você precisa?</label>
+          <select id="fTipo" name="tipo">
+            <option>Sistema de gestão</option><option>Site ou plataforma</option><option>Aplicativo</option><option>Automação ou IA</option><option>Ainda não sei, quero conversar</option>
+          </select></div>
+        <div class="campo"><label for="fMsg">Conte rapidamente a sua ideia</label><textarea id="fMsg" name="mensagem" required></textarea></div>
+        <div class="btns">
+          <button class="btn btn-pri" type="submit">Enviar mensagem</button>
+          <button class="btn btn-sec" type="button" id="viaWhats">Enviar pelo WhatsApp</button>
+        </div>
+        <p class="status" id="formStatus" role="status" aria-live="polite"></p>
+      </form>
     </div>
   </div>
 </section>
 </main>
 
-<footer><div class="wrap"><span>© 2026 Cotidiana Soluções · Desenvolvimento de sistemas</span><span>(67) 99878-2528 · cotidianasolucoes@gmail.com · Mato Grosso do Sul</span></div></footer>
+<footer class="rodape">
+  <div class="wrap">
+    <img src="img/logo.webp" alt="Cotidiana Soluções" width="150" height="125" loading="lazy" decoding="async">
+    <span>© 2026 Cotidiana Soluções · (67) 99878-2528 · cotidianasolucoes@gmail.com</span>
+  </div>
+</footer>
 
-<dialog id="zoom"><button type="button" id="zoomClose" aria-label="Fechar">×</button><img id="zoomImg" alt=""><p id="zoomCap"></p></dialog>
+<a class="wa-flut" href="https://wa.me/5567998782528?text=Ol%C3%A1%2C%20Cotidiana%20Solu%C3%A7%C3%B5es!%20Vi%20o%20portf%C3%B3lio%20e%20quero%20conversar%20sobre%20um%20sistema." target="_blank" rel="noopener" aria-label="Conversar no WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.19 1.87.12.57-.09 1.76-.72 2-1.41.25-.69.25-1.29.18-1.41-.08-.13-.27-.2-.57-.35M12.05 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89a11.82 11.82 0 0 0-3.48-8.41z"/></svg></a>
 
-<script>
-{
-const P = [
-  {id:'imovon', name:'IMOVON', cat:'Plataformas', tag:'Portal imobiliário', url:'https://imovon.com.br', host:'imovon.com.br',
-   one:'Portal para comprar, alugar, reservar temporada, imóveis rurais e leilões, com anunciantes verificados e anúncios moderados.',
-   does:['Busca por cidade, bairro, tipo, faixa de preço e seleção de região no mapa','Painel do anunciante: meus anúncios, desempenho, destaques e contatos recebidos','Aluguel por temporada com reservas e gestão de locação','Área de corretores e profissionais com página pública e verificação','Moderação de anúncios assistida por inteligência artificial','Planos de destaque e publicidade com pagamento online'],
-   fit:['Imobiliárias','Corretores','Loteadoras','Classificados regionais'],
-   stack:'Site responsivo · Banco de dados na nuvem · Login seguro · Pagamento online · Inteligência artificial · Mapa interativo'},
-  {id:'newhous', name:'Newhous', cat:'Plataformas', tag:'Imóveis e temporada no litoral', url:'https://newhous.vivaorlaimoveis.workers.dev/?v=5', host:'Newhous · Itapoá/SC', label:'Newhous',
-   one:'Plataforma imobiliária do litoral de Itapoá/SC que reúne temporada com reserva online, venda, aluguel anual e administração de imóveis para proprietários.',
-   does:['Busca por cidade, bairro e datas de entrada e saída, com abas comprar, alugar e temporada','Atalhos por estilo de vida: pé na areia, com piscina, aceita pets e terrenos','Pré-reserva que segura as datas até a confirmação do pagamento, com preço total na hora','Atendente virtual 24h, a Lia, para tirar dúvidas a qualquer hora','Área do proprietário: anúncio grátis, planos de administração e relatório transparente','Clube de fidelidade com pontos, favoritos, guia da cidade com mapa e prestadores de serviço'],
-   fit:['Imobiliárias de praia','Administradoras de temporada','Proprietários de imóveis','Cidades turísticas'],
-   stack:'Site responsivo com menu de app no celular · Reserva online · Atendimento virtual 24h · Login e favoritos · Mapa interativo'},
-  {id:'everclean', name:'Ever Clean', cat:'Plataformas', tag:'Catálogo e pedidos B2B', url:'https://everclean.com.br', host:'everclean.com.br',
-   one:'Plataforma de reposição de produtos de higiene profissional: o cliente monta o pedido, paga e acompanha até a entrega.',
-   does:['Catálogo exclusivo por cliente, com repetição do último pedido','Pagamento por Pix, boleto ou cartão, com baixa automática','Integração com o sistema de gestão (ERP): pedidos pagos enviados e estoque atualizado a cada 30 min','Acompanhamento do pedido: recebido, separado, em rota, entregue','Portal do cliente com PDF do pedido e notas fiscais','Painel do administrador para clientes, produtos, pedidos e links de compra'],
-   fit:['Distribuidoras','Atacado','Indústrias','Fornecedores para empresas'],
-   stack:'Portal web e celular · Banco de dados na nuvem · Pagamento online · Integração com ERP · Pedidos e notas em PDF',
-   note:'Segunda tela: acompanhamento do pedido visto pelo cliente (dados de exemplo).'},
-  {id:'aspra', name:'ASPRA Jurídico', cat:'Gestão', tag:'Gestão jurídica de associação', url:'', host:'aspra-juridico · acesso restrito',
-   one:'Sistema interno do departamento jurídico da ASPRA-MS para receber, distribuir e acompanhar as demandas dos associados.',
-   does:['Cadastro de associados e de demandas com protocolo, área, assunto e prioridade','Distribuição para as advogadas por área de atuação e carga de trabalho','Tarefas e prazos jurídicos com alerta de vencidos e próximos 7 dias','Processos vinculados a cada demanda, com o sistema do tribunal identificado','Intimações publicadas no Diário de Justiça localizadas pela OAB das advogadas','Documentos em armazenamento privado, abertos por link temporário','Perfis de acesso separados: diretoria, advogada, atendimento e administração'],
-   fit:['Associações e sindicatos','Escritórios de advocacia','Departamentos jurídicos','Atendimento a membros'],
-   stack:'Sistema web · Login com perfis de acesso · Banco de dados protegido por regras de acesso · Arquivos privados',
-   note:'Telas da versão de demonstração, com dados fictícios.'},
-  {id:'convidata', name:'Convidata', cat:'Plataformas', tag:'Convites digitais', url:'https://convidata.com.br', host:'convidata.com.br',
-   one:'Plataforma para criar convites digitais com confirmação de presença e lista de presentes, compartilhados por um único link.',
-   does:['Ocasiões prontas, de aniversário e mêsversário a casamento e chá de bebê, com título e texto sugeridos','Editor com foto, cores, layout e local com mapa, com prévia enquanto edita','Confirmação de presença separando adultos e crianças','Lista de presentes com link de compra, foto e reserva sem duplicidade','Presente em dinheiro por Pix direto para o organizador','Mensagem pronta para enviar pelo WhatsApp, com foto do convite na conversa'],
-   fit:['Aniversários e chás','Casamentos','Buffets e cerimonialistas','Eventos corporativos'],
-   stack:'Site responsivo · Banco de dados na nuvem · Login seguro · Pix · Link público por convite'},
-  {id:'ajude', name:'Ajude e Ganhe', cat:'Plataformas', tag:'Campanhas solidárias', url:'https://ajudeeganhe.com.br', host:'ajudeeganhe.com.br',
-   one:'Plataforma de campanhas solidárias com números: o participante escolhe os números, paga por Pix direto ao organizador e acompanha o sorteio.',
-   does:['Busca de campanhas por causa, prêmio, categoria e cidade','Cartela de números livres, reservados e pagos','Reserva sem cadastro e envio de comprovante Pix','Conferência dos pagamentos pelo organizador','Assistente de criação de campanha em 4 etapas','Arte pronta para o Status do WhatsApp'],
-   fit:['ONGs e projetos sociais','Igrejas e associações','Clubes e escolas','Causas pessoais'],
-   stack:'Site responsivo · Banco de dados na nuvem · Envio de comprovantes · Automações no servidor'},
-  {id:'followclean', name:'FollowClean', cat:'Apps', tag:'Análise de Instagram', url:'https://followclean.netlify.app', host:'followclean.netlify.app',
-   one:'Mostra quem não segue você de volta no Instagram e monta uma fila de revisão com regras claras, sem pedir a sua senha.',
-   does:['Importa o arquivo oficial exportado pelo Instagram','Separa seguidores, seguindo, recíprocos e quem não segue de volta','Lista protegida para família, amigos e clientes','Compara importações: quem começou e quem deixou de seguir','Extensão para navegador e aplicativo para celular','Continua a fila em outro computador pela nuvem (opcional)'],
-   fit:['Criadores de conteúdo','Lojas no Instagram','Agências de marketing','Perfis profissionais'],
-   stack:'Análise feita no próprio aparelho · Nuvem opcional · Extensão de navegador · App para celular'},
-  {id:'ecofuel', name:'EcoFuel', cat:'Ferramentas', tag:'Calculadora etanol x gasolina', url:'https://ecofuel.app.br', host:'ecofuel.app.br',
-   one:'Diz na hora se compensa abastecer com etanol ou gasolina, pela regra dos 70% ou pelo consumo real do seu carro.',
-   does:['Resultado instantâneo ao digitar os dois preços','Consumo do carro para custo por km e economia a cada 100 km','Preço máximo em que o etanol ainda compensa','Funciona offline e pode ser instalado na tela inicial','Botão para compartilhar o resultado'],
-   fit:['Postos e redes de combustível','Frotas e motoristas de app','Marcas que querem um app útil'],
-   stack:'App instalável na tela inicial · Funciona sem internet · Testes automatizados'},
-  {id:'parceria', name:'Parceria Rural', cat:'Plataformas', tag:'Portal do agronegócio', url:'https://parceria-rural.netlify.app', host:'Parceria Rural · o agro conectado', label:'Parceria Rural',
-   one:'Plataforma que conecta produtores, empresas e profissionais do agro: classificados, cotações, notícias, eventos e serviços em um só lugar.',
-   does:['Faixa de clima e cotações ao vivo: milho, boi gordo, vaca gorda, dólar e euro','Busca por produto, serviço ou profissional, com atalhos (tratores, sementes, insumos, imóveis rurais) e filtro por cidade','Classificados com anúncios em destaque e mapa para explorar por região','Calendário do agro com os próximos eventos e intermediação de grãos e gado','Notícias do setor, vagas, profissionais, guia agro e clube de vantagens','Assistente virtual Zé Agro e área para anunciar e trocar mensagens pelo celular'],
-   fit:['Produtores e cooperativas','Revendas e lojas agropecuárias','Corretores de grãos e gado','Profissionais do campo'],
-   stack:'Site responsivo com menu de app no celular · Login e mensagens · Mapa interativo · Cotações e clima atualizados · Assistente virtual'},
-  {id:'calcbeer', name:'Calc Beer', cat:'Ferramentas', tag:'Comparador de preço do litro', url:'https://calcbeer.com.br', host:'calcbeer.com.br',
-   one:'Compara latas, long necks, garrafas, litrões e fardos pelo preço do litro e mostra quanto você economiza na opção mais barata.',
-   does:['Resultado ao vivo, sem precisar apertar botão','Tamanhos comuns com um toque (269 ml a 1 litro) ou qualquer outro','Campo de unidades no preço para comparar fardos e packs','Ranking do litro com a diferença em % e a economia na mais barata','Compartilhar o resultado com os amigos','Guarda a última comparação e tem "Desfazer" ao limpar'],
-   fit:['Bares e distribuidoras','Mercados e conveniências','Promoções de marca'],
-   stack:'App instalável na tela inicial · Funciona sem internet · Sem cadastro e sem rastreadores · Testes automatizados'}
-];
-const CATS = [['Todos','Todos'],['Plataformas','Plataformas'],['Gestão','Gestão'],['Apps','Apps'],['Ferramentas','Ferramentas']];
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-
-function media(p){
-  return `<div class="win"><div class="bar"><i></i><i></i><i></i><span>${esc(p.host)}</span></div>
-    <button class="shot" type="button" data-src="img/${imgKey(p)}-d.webp" data-cap="${esc(p.name)} no computador"><img loading="lazy" src="img/${imgKey(p)}-d.webp" alt="Tela do ${esc(p.name)} no computador"></button></div>
-    <button class="shot mob" type="button" data-src="img/${imgKey(p)}-m.webp" data-cap="${esc(p.name)} no celular"><img loading="lazy" src="img/${imgKey(p)}-m.webp" alt="Tela do ${esc(p.name)} no celular"></button>`;
-}
-function imgKey(p){ return ({ajude:'ajuda', followclean:'follow', everclean:'ever'})[p.id] || p.id; }
-
-function card(p){
-  return `<article class="case" id="${p.id}">
-    <div class="media">${media(p)}</div>
-    <div>
-      <span class="tag">${esc(p.tag)}</span>
-      <h3>${esc(p.name)}</h3>
-      <p class="one">${esc(p.one)}</p>
-      <h4>O que o sistema faz</h4>
-      <ul>${p.does.map(d => `<li>${esc(d)}</li>`).join('')}</ul>
-      <h4>Onde se aplica</h4>
-      <div class="chips">${p.fit.map(f => `<span>${esc(f)}</span>`).join('')}</div>
-      <h4>Recursos</h4>
-      <div class="stack">${esc(p.stack)}</div>
-      ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}
-      ${p.url ? `<a class="go" href="${esc(p.url)}" target="_blank" rel="noopener">Ver online: ${esc(p.label || p.host)} →</a>` : ''}
-    </div>
-  </article>`;
-}
-
-const casesEl = document.getElementById('cases');
-const filtersEl = document.getElementById('filters');
-let current = 'Todos';
-function render(){
-  const list = P.filter(p => current === 'Todos' || p.cat === current);
-  casesEl.innerHTML = list.length ? list.map(card).join('') : '<p class="empty">Nenhum sistema nesta categoria.</p>';
-  filtersEl.innerHTML = CATS.map(([k, label]) => {
-    const n = k === 'Todos' ? P.length : P.filter(p => p.cat === k).length;
-    return `<button type="button" data-k="${k}" aria-pressed="${k === current}">${label} (${n})</button>`;
-  }).join('');
-}
-filtersEl.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  current = b.dataset.k; render();
-});
-render();
-
-const dlg = document.getElementById('zoom');
-casesEl.addEventListener('click', e => {
-  const b = e.target.closest('.shot'); if (!b) return;
-  document.getElementById('zoomImg').src = b.dataset.src;
-  document.getElementById('zoomImg').alt = b.dataset.cap;
-  document.getElementById('zoomCap').textContent = b.dataset.cap;
-  try { dlg.showModal(); } catch (err) { dlg.setAttribute('open', ''); }
-});
-document.getElementById('zoomClose').addEventListener('click', () => dlg.close());
-dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
-}
-</script>
+<dialog class="det" id="det" aria-labelledby="detTitulo">
+  <button class="ico-btn fechar" id="detFechar" type="button" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="corpo" id="detCorpo"></div>
+</dialog>
 </body>
 </html>

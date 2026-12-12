@@ -1,0 +1,44 @@
+# Cotidiana Soluções — portfólio (cotidianasolucoes.com.br)
+
+Site estático (sem build), publicado pelo Netlify a cada push na branch `main`.
+
+## Estrutura
+- `index.html` — página única: abertura, faixa de nomes, filme por rolagem, projetos, serviços, processo, contato.
+- `css/estilo.css` — visual escuro, celular primeiro. Cores: marinho `#03233f`, fundo `#050d18`, azul `#2f7fd0`, turquesa `#0fc0ac`. Fontes: Montserrat (títulos) e DM Sans (texto).
+- `js/projetos.js` — **dados dos projetos** (nome, tipo de serviço, resultado, funções, telas). Editar aqui para incluir/mudar projetos.
+- `js/app.js` — cards, filtros, modal de detalhes (`#projeto-<id>`), filme por rolagem, formulário e animações GSAP.
+- `js/som.js` — som ambiente opcional (desligado por padrão).
+- `img/` — telas em WebP: `<img>-d.webp` (computador, 1100×693) e `<img>-m.webp` (celular, 390×844).
+- `video/quadros/` + `video/quadros.json` — quadros do filme por rolagem. Hoje são **provisórios** (`"provisorio": true`).
+- `scripts/gerar_quadros_placeholder.py` — gera os quadros provisórios.
+- `capturas/` — rotina do GitHub Actions que tira prints (computador e celular) e registra erros do console. Não é publicada no site.
+- `obrigado.html`, `404.html`, `netlify.toml` (bloqueia `/capturas`, `/scripts` e este arquivo no site).
+
+## Diretrizes (pedido do Rodrigo, dez/2026)
+1. Visual de agência premium: moderno, escuro, elegante, boa tipografia, bastante espaço, 100% responsivo (celular primeiro).
+2. Portfólio: cada projeto em card com imagem, nome, tipo de serviço e resultado; ao clicar abre modal com detalhes.
+3. Movimento com GSAP + ScrollTrigger (grátis, via CDN jsDelivr, versão fixa): textos e cards aparecem ao rolar; hover nos cards com zoom leve e brilho; seção de "scroll de vídeo" (quadros num canvas controlados pela rolagem).
+4. Desempenho: imagens WebP com lazy loading e tamanho definido; no celular metade dos quadros do filme e sem efeitos de profundidade; respeitar `prefers-reduced-motion` (sem animação, filme estático).
+5. Contato: WhatsApp pelo link oficial `https://wa.me/5567998782528` e formulário simples (Netlify Forms, plano gratuito).
+6. Não contratar nem instalar nada pago sem autorização do Rodrigo.
+7. Preservar o que já funciona (contatos, miniatura de compartilhamento, filtros, dados dos projetos, rotina de capturas).
+8. Testar no computador e no celular antes de concluir e corrigir erros do console.
+9. Não citar nomes de ferramentas/fornecedores (Netlify, Neon, Supabase, Mercado Pago...) nos textos do site: descrever a função.
+10. Não usar dados reais de pessoas nas telas (usar versões de demonstração ou nomes fictícios).
+
+## Contatos (usar exatamente)
+WhatsApp (67) 99878-2528 · cotidianasolucoes@gmail.com · Instagram @cotidianasolucoes
+
+## Como trocar o filme provisório por um vídeo
+1. Grave/exporte o vídeo (ideal 6–10 s, 16:9).
+2. Gere os quadros em WebP (ffmpeg grátis):
+   `ffmpeg -i video.mp4 -vf "fps=8,scale=1280:-2" -c:v libwebp -quality 72 video/quadros/q_%04d.webp`
+3. Em `video/quadros.json`, ajuste `"total"` para o número de arquivos gerados e mude `"provisorio"` para `false`.
+4. Mantenha o total entre 40 e 90 quadros (cada um ~20–40 KB) para não pesar no celular.
+
+## Como trocar o som ambiente por uma música
+Salve um MP3 com direito de uso em `audio/trilha.mp3` e, em `js/som.js`, troque `var TRILHA = ''` por `var TRILHA = 'audio/trilha.mp3'`.
+
+## Testes
+- Local (no ambiente do Claude): `python3 /home/claude/tools/teste.py <pasta> /tmp/t 1366 860` e `... 390 844`.
+- Produção: alterar `capturas/urls.txt` dispara o GitHub Actions; ele salva prints e `*-console.txt` em `capturas/`.

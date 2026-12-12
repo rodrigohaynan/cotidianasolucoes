@@ -1,0 +1,195 @@
+/* Cotidiana Soluções — portfólio: projetos, modal, filme por rolagem, formulário e animações (GSAP + ScrollTrigger). */
+(function () {
+  'use strict';
+  var WA = '5567998782528';
+  var P = window.PROJETOS || [];
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var poucoMov = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var celular = matchMedia('(max-width: 759px)').matches;
+  var seta = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+
+  /* ---------- topo e menu ---------- */
+  var topo = $('#topo'), menu = $('#menu'), menuBtn = $('#menuBtn');
+  var aoRolar = function () { topo.classList.toggle('solido', window.scrollY > 20); };
+  window.addEventListener('scroll', aoRolar, { passive: true }); aoRolar();
+  menuBtn.addEventListener('click', function () {
+    var abrir = !menu.classList.contains('aberto');
+    menu.classList.toggle('aberto', abrir);
+    menuBtn.setAttribute('aria-expanded', abrir);
+    menuBtn.setAttribute('aria-label', abrir ? 'Fechar menu' : 'Abrir menu');
+  });
+  $$('a', menu).forEach(function (a) { a.addEventListener('click', function () { menu.classList.remove('aberto'); menuBtn.setAttribute('aria-expanded', 'false'); }); });
+
+  /* ---------- faixa de nomes ---------- */
+  var nomes = P.map(function (p) { return '<span>' + esc(p.name) + '</span>'; }).join('');
+  $('#trilho').innerHTML = nomes + nomes;
+
+  /* ---------- projetos ---------- */
+  var CATS = ['Todos', 'Plataformas', 'Gestão', 'Apps', 'Ferramentas'];
+  var atual = 'Todos';
+  var grade = $('#grade'), filtros = $('#filtros');
+
+  function card(p, i) {
+    return '<a class="card' + (i === 0 && atual === 'Todos' ? ' grande' : '') + '" href="#projeto-' + p.id + '" data-id="' + p.id + '">' +
+      '<div class="img"><span class="tipo">' + esc(p.servico) + '</span><img src="img/' + p.img + '-d.webp" alt="Tela do ' + esc(p.name) + '" width="1100" height="693" loading="lazy" decoding="async"></div>' +
+      '<div class="txt"><h3>' + esc(p.name) + seta + '</h3><p class="tag">' + esc(p.tag) + '</p>' +
+      '<p class="res"><b>Resultado</b><span>' + esc(p.resultado) + '</span></p></div></a>';
+  }
+  function desenhar() {
+    var lista = P.filter(function (p) { return atual === 'Todos' || p.cat === atual; });
+    grade.innerHTML = lista.map(card).join('');
+    filtros.innerHTML = CATS.map(function (c) {
+      var n = c === 'Todos' ? P.length : P.filter(function (p) { return p.cat === c; }).length;
+      return n ? '<button type="button" data-c="' + c + '" aria-pressed="' + (c === atual) + '">' + c + ' (' + n + ')</button>' : '';
+    }).join('');
+    if (window.gsap && !poucoMov) gsap.fromTo($$('.card', grade), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .55, stagger: .06, ease: 'power2.out' });
+  }
+  filtros.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; atual = b.dataset.c; desenhar(); });
+  /* brilho que segue o mouse no card */
+  grade.addEventListener('pointermove', function (e) {
+    var c = e.target.closest('.card'); if (!c) return;
+    var r = c.getBoundingClientRect();
+    c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  });
+  desenhar();
+
+  /* ---------- modal de detalhes ---------- */
+  var det = $('#det'), corpo = $('#detCorpo');
+  function abrir(id, semHash) {
+    var p = P.find(function (x) { return x.id === id; }); if (!p) return;
+    corpo.innerHTML =
+      '<p class="olho">' + esc(p.servico) + ' · ' + esc(p.tag) + '</p>' +
+      '<h2 id="detTitulo">' + esc(p.name) + '</h2>' +
+      '<p class="linha1">' + esc(p.one) + '</p>' +
+      '<p class="res-g"><b>Resultado</b><span>' + esc(p.resultado) + '</span></p>' +
+      '<div class="galeria"><img class="d" src="img/' + p.img + '-d.webp" alt="' + esc(p.name) + ' no computador" width="1100" height="693" decoding="async">' +
+      '<img class="m" src="img/' + p.img + '-m.webp" alt="' + esc(p.name) + ' no celular" width="390" height="844" decoding="async"></div>' +
+      '<div class="cols"><div><h3>O que o sistema faz</h3><ul>' + p.does.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul></div>' +
+      '<div><h3>Onde se aplica</h3><div class="chips">' + p.fit.map(function (f) { return '<span>' + esc(f) + '</span>'; }).join('') + '</div>' +
+      '<h3 style="margin-top:24px">Recursos</h3><p style="color:var(--soft)">' + esc(p.stack) + '</p></div></div>' +
+      (p.note ? '<p class="nota">' + esc(p.note) + '</p>' : '') +
+      '<div class="acoes-det">' + (p.url ? '<a class="btn btn-sec" href="' + esc(p.url) + '" target="_blank" rel="noopener">Ver online: ' + esc(p.label || p.name) + '</a>' : '') +
+      '<a class="btn btn-pri" href="https://wa.me/' + WA + '?text=' + encodeURIComponent('Olá, Cotidiana Soluções! Vi o projeto ' + p.name + ' no portfólio e quero algo parecido.') + '" target="_blank" rel="noopener">Quero algo assim</a></div>';
+    if (typeof det.showModal === 'function') { if (!det.open) det.showModal(); } else det.setAttribute('open', '');
+    det.scrollTop = 0;
+    if (!semHash && location.hash !== '#projeto-' + id) history.pushState(null, '', '#projeto-' + id);
+    if (window.gsap && !poucoMov) gsap.from(corpo.children, { opacity: 0, y: 18, duration: .45, stagger: .04, ease: 'power2.out' });
+  }
+  function fechar() {
+    if (det.open) det.close();
+    if (/^#projeto-/.test(location.hash)) history.pushState(null, '', location.pathname + '#projetos');
+  }
+  grade.addEventListener('click', function (e) { var c = e.target.closest('.card'); if (!c) return; e.preventDefault(); abrir(c.dataset.id); });
+  $('#detFechar').addEventListener('click', fechar);
+  det.addEventListener('click', function (e) { if (e.target === det) fechar(); });
+  det.addEventListener('cancel', function (e) { e.preventDefault(); fechar(); });
+  function rota() { var m = location.hash.match(/^#projeto-([\w-]+)/); if (m) abrir(m[1], true); else if (det.open) det.close(); }
+  window.addEventListener('popstate', rota); rota();
+
+  /* ---------- filme controlado pela rolagem (quadros num canvas) ---------- */
+  (function () {
+    var sec = $('#destaque'), cv = $('#filmeCanvas'), ctx = cv.getContext('2d'), barra = $('#filmeBarra');
+    var legs = $$('.leg', sec), quadros = [], cfg = null, ultimo = -1, pedido = false, progresso = 0;
+    function tamanho() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr); ultimo = -1; pintar();
+    }
+    function desenharImg(img) {
+      var W = cv.width, H = cv.height, iw = img.naturalWidth, ih = img.naturalHeight;
+      /* tela larga: preenche e sobe um pouco (espaço para a legenda); tela em pé (celular): mostra o quadro inteiro, mais acima */
+      var s = W >= H ? Math.max(W / iw, H / ih) : (W / iw) * 1.3;
+      var w = iw * s, h = ih * s, cy = W >= H ? H * .42 : H * .36;
+      ctx.fillStyle = '#050d18'; ctx.fillRect(0, 0, W, H);
+      ctx.drawImage(img, (W - w) / 2, cy - h / 2, w, h);
+    }
+    function pintar() {
+      pedido = false;
+      if (!quadros.length) return;
+      var i = Math.min(quadros.length - 1, Math.round(progresso * (quadros.length - 1)));
+      /* se o quadro ainda não carregou, usa o mais próximo já carregado */
+      for (var k = 0; k < quadros.length && !(quadros[i] && quadros[i].complete && quadros[i].naturalWidth); k++) i = Math.max(0, i - 1);
+      if (i !== ultimo && quadros[i] && quadros[i].naturalWidth) { desenharImg(quadros[i]); ultimo = i; }
+    }
+    function atualizar() {
+      var r = sec.getBoundingClientRect(), total = sec.offsetHeight - innerHeight;
+      progresso = total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 1;
+      barra.style.width = (progresso * 100) + '%';
+      var ativo = 0; legs.forEach(function (l, n) { if (progresso >= (n ? +legs[n - 1].dataset.ate : 0)) ativo = n; });
+      legs.forEach(function (l, n) { l.classList.toggle('on', n === ativo); });
+      if (!pedido) { pedido = true; requestAnimationFrame(pintar); }
+    }
+    function carregar() {
+      fetch('video/quadros.json').then(function (r) { return r.json(); }).then(function (c) {
+        cfg = c; if (c.provisorio) $('#filmeAviso').hidden = false;
+        var passo = celular ? 2 : 1;  /* no celular, metade dos quadros: mais leve */
+        for (var n = 1; n <= c.total; n += passo) {
+          var img = new Image(); img.decoding = 'async';
+          img.src = c.pasta + c.prefixo + String(n).padStart(c.digitos, '0') + '.' + c.extensao;
+          img.onload = function () { ultimo = -1; if (!pedido) { pedido = true; requestAnimationFrame(pintar); } };
+          quadros.push(img);
+        }
+        if (poucoMov) { progresso = 1; legs.forEach(function (l) { l.classList.remove('on'); }); legs[legs.length - 1].classList.add('on'); }
+      }).catch(function () { /* sem quadros: fica só o fundo e as legendas */ });
+    }
+    tamanho();
+    window.addEventListener('resize', tamanho);
+    if (!poucoMov) window.addEventListener('scroll', atualizar, { passive: true });
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { io.disconnect(); carregar(); } }, { rootMargin: '900px 0px' });
+      io.observe(sec);
+    } else carregar();
+    atualizar();
+  })();
+
+  /* ---------- formulário ---------- */
+  var form = $('#formContato'), status = $('#formStatus');
+  function textoWhats() {
+    return 'Olá, Cotidiana Soluções! Sou ' + (form.nome.value || '...') + '.\nPreciso de: ' + form.tipo.value + '.\n' + (form.mensagem.value || '') + '\nContato: ' + (form.contato.value || '');
+  }
+  $('#viaWhats').addEventListener('click', function () {
+    window.open('https://wa.me/' + WA + '?text=' + encodeURIComponent(textoWhats()), '_blank', 'noopener');
+  });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!form.reportValidity()) return;
+    status.className = 'status'; status.textContent = 'Enviando...';
+    var dados = new URLSearchParams(new FormData(form)).toString();
+    fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: dados })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        form.reset(); status.className = 'status ok';
+        status.textContent = 'Mensagem enviada! Respondemos em breve. Se preferir, chame no WhatsApp.';
+      })
+      .catch(function () {
+        status.className = 'status erro';
+        status.textContent = 'Não foi possível enviar agora. Use o botão "Enviar pelo WhatsApp".';
+      });
+  });
+
+  /* ---------- animações (GSAP + ScrollTrigger) ---------- */
+  function animar() {
+    var d = document.documentElement;
+    if (poucoMov || !window.gsap || !window.ScrollTrigger) { d.classList.remove('anim'); return; }
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.to('.hero h1 .linha > span', { y: 0, duration: 1, ease: 'power4.out', stagger: .12, delay: .1 });
+    $$('[data-rev]').forEach(function (el) {
+      gsap.to(el, { opacity: 1, y: 0, duration: .9, ease: 'power3.out',
+        scrollTrigger: { trigger: el, start: 'top 88%', once: true } });
+    });
+    var mm = gsap.matchMedia();
+    mm.add('(min-width: 960px)', function () {
+      /* profundidade leve no notebook e no celular da abertura (só no computador) */
+      gsap.to('#palco .note', { yPercent: -8, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+      gsap.to('#palco .cel', { yPercent: -22, rotate: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+      gsap.to('#trilha', { scaleX: 1, ease: 'none', scrollTrigger: { trigger: '#passos', start: 'top 75%', end: 'bottom 60%', scrub: true } });
+      gsap.set('#trilha', { scaleX: 0 });
+    });
+    mm.add('(max-width: 959px)', function () {
+      gsap.set('#trilha', { scaleY: 0 });
+      gsap.to('#trilha', { scaleY: 1, ease: 'none', scrollTrigger: { trigger: '#passos', start: 'top 75%', end: 'bottom 60%', scrub: true } });
+    });
+  }
+  if (document.readyState === 'complete') animar(); else window.addEventListener('load', animar);
+})();
