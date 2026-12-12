@@ -229,7 +229,9 @@ html.anim .hero h1 .linha>span{transform:translateY(105%)}
   .menu-btn{display:none}
   .topo .cta{display:inline-flex;min-height:44px;padding:0 18px;font-size:15px}
   .hero{padding:150px 0 96px;min-height:92vh;display:flex;align-items:center}
-  .hero .wrap{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center}
+  .hero .wrap{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center}
+  .hero h1{font-size:clamp(36px,calc((100vw - 112px)*.045),51px)}
+  .hero h1 .linha{white-space:nowrap}
   .grade-proj{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
   .grade-proj .card.grande{grid-column:span 2}
   .grade-proj .card.grande .img{aspect-ratio:16/8.4}
