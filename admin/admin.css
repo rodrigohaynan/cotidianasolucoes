@@ -343,3 +343,4 @@ a.kpi:hover{border-color:var(--line2)}
 .cap-ajuda summary h3::after{content:" ▾";color:var(--mute)}
 .cap-ajuda[open] summary h3::after{content:""}
 @media (min-width:861px){.cap-ajuda summary{pointer-events:none}}
+@media (max-width:860px){.cap-acoes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.cap-acoes .btn{padding:0 6px;font-size:12px}}
