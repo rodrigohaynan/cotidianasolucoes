@@ -1,0 +1,36 @@
+[
+  {
+    "nome": "ASPRA-MS",
+    "sigla": "ASPRA-MS",
+    "cor1": "#0f2d52",
+    "cor2": "#c9a227",
+    "estilo": "sobrio",
+    "simbolo": "ramo",
+    "palavras": "aspra",
+    "titulo": "Nota de pesar",
+    "abertura": "A diretoria da {marca} comunica, com profundo pesar, o falecimento",
+    "final": "Nossos sentimentos aos familiares e amigos. Que Deus conforte o coração de todos.",
+    "rodape": "ASPRA-MS",
+    "hashtags": "#notadepesar #luto",
+    "logo_fundo": "branco",
+    "numeros": [],
+    "logo": null
+  },
+  {
+    "nome": "Modelo genérico",
+    "padrao": true,
+    "sigla": "",
+    "cor1": "#1f2a37",
+    "cor2": "#c8b38a",
+    "estilo": "classico",
+    "simbolo": "ramo",
+    "palavras": "",
+    "titulo": "Nota de pesar",
+    "abertura": "Com profundo pesar, comunicamos o falecimento",
+    "final": "Nossos sentimentos aos familiares e amigos.",
+    "rodape": "",
+    "hashtags": "#notadepesar",
+    "numeros": [],
+    "logo": null
+  }
+]
