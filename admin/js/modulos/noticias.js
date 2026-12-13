@@ -74,7 +74,7 @@ export async function render(el) {
   const ajustes = h('div', { class: 'ps-ajustes', hidden: true }, h('label', {}, 'Zoom', zoom), h('label', {}, 'Para os lados', fx), h('label', {}, 'Para cima / baixo', fy));
 
   // cliente e extras
-  const selMarca = h('select', { 'aria-label': 'Cliente', onchange: () => { st.marcaId = selMarca.value; aplicaMarca(); mudou(); } });
+  const selMarca = h('select', { 'aria-label': 'Cliente', onchange: () => { st.marcaId = selMarca.value; sessionStorage.setItem('midia-marca', st.marcaId); aplicaMarca(); mudou(); } });
   const cta = h('input', { type: 'text', placeholder: CTA_PADRAO, oninput: () => mudou() });
   const fixas = h('input', { type: 'text', placeholder: 'Ex.: #aspra (entram em toda notícia deste cliente)', onchange: salvaFixas });
   const chapeu = h('input', { type: 'text', maxlength: 28, placeholder: 'Sai da 1ª tag', oninput: () => { chapeu.dataset.editado = '1'; desenha(); } });
@@ -101,7 +101,7 @@ export async function render(el) {
       h('section', { class: 'ps-col' },
         h('div', { class: 'cartao' },
           h('div', { class: 'ps-linha' }, h('label', { class: 'ps-marca' }, 'Cliente', selMarca),
-            h('a', { class: 'btn sec', href: '#/pesar', title: 'Logo, cores e WhatsApp de quem aprova ficam nas marcas (mesmas do robô de artes)' }, 'Marcas')),
+            h('a', { class: 'btn sec', href: '#/midia/pesar', title: 'Logo, cores e WhatsApp de quem aprova ficam nas marcas (mesmas do robô de artes)' }, 'Marcas')),
           h('div', { class: 'linha-btns' }, h('button', { class: 'btn mini sec', type: 'button', onclick: exemplo }, 'Ver exemplo'), h('button', { class: 'btn mini sec', type: 'button', onclick: limparTudo }, 'Nova notícia'))),
         passo(1, 'Título', h('label', {}, h('span', { class: 'nt-rot' }, 'Título da notícia', contTit), titulo)),
         passo(2, 'Texto', h('label', {}, h('span', { class: 'nt-rot' }, 'Texto completo', contTxt), texto)),
@@ -255,13 +255,13 @@ export async function render(el) {
     if (status === 'aguardando' && !c.ok && !await confirma('A legenda passou do limite do Instagram (' + c.avisos.slice(0, 2).join(' ') + ') Enviar assim mesmo?')) return;
     const m = marcaAtual();
     const reg = { marca_id: m.id || null, marca_nome: m.nome || '', titulo: titulo.value.trim(), texto: texto.value, tags: st.tags, imagem: st.imgSrc ? await reduz(st.imgSrc, 1080, 'image/jpeg', 0.8) : null,
-      ajuste: st.ajuste, modelo: st.modelo, formato: st.formato, chapeu: chapeu.value.trim(), cta: cta.value.trim(), legenda: leg.value, status, miniatura: await miniatura() };
+      ajuste: st.ajuste, modelo: st.modelo, formato: st.formato, modelo_post: st.modeloPost || null, chapeu: chapeu.value.trim(), cta: cta.value.trim(), legenda: leg.value, status, miniatura: await miniatura() };
     try {
       const salvo = st.id ? await q(sb.from(T_NOT).update(reg).eq('id', st.id).select().single()) : await q(sb.from(T_NOT).insert(reg).select().single());
       st.id = salvo.id;
       toast(status === 'aguardando' ? 'Enviada para aprovação.' : 'Notícia salva.');
       if (avisar && m.aprovador) {
-        const link = waLink(m.aprovador, `Post de notícia para aprovação (${m.nome}): ${reg.titulo}. Está no painel em Notícias.\n\n${leg.value}`);
+        const link = waLink(m.aprovador, `Post de notícia para aprovação (${m.nome}): ${reg.titulo}. Está no painel em Mídia.\n\n${leg.value}`);
         if (link) window.open(link, '_blank', 'noopener');
       }
       await carregaLista();
@@ -271,7 +271,7 @@ export async function render(el) {
   }
   function limparTudo() {
     titulo.value = ''; texto.value = ''; cta.value = ''; chapeu.value = ''; delete chapeu.dataset.editado;
-    st.tags = []; st.id = null; st.legEditada = false; tiraImg(); pintaTags();
+    st.tags = []; st.id = null; st.modeloPost = null; st.legEditada = false; tiraImg(); pintaTags();
     titulo.dispatchEvent(new Event('input')); texto.dispatchEvent(new Event('input')); titulo.focus();
   }
   function exemplo() {
@@ -281,7 +281,7 @@ export async function render(el) {
   }
   async function abrir(n) {
     limparTudo();
-    st.id = n.id;
+    st.id = n.id; st.modeloPost = n.modelo_post || null;
     if (n.marca_id && marcas.some(m => m.id === n.marca_id)) { st.marcaId = n.marca_id; selMarca.value = n.marca_id; aplicaMarca(); }
     titulo.value = n.titulo || ''; texto.value = n.texto || ''; cta.value = n.cta || ''; st.tags = [...(n.tags || [])];
     chapeu.value = n.chapeu || ''; if (n.chapeu) chapeu.dataset.editado = '1';
@@ -322,7 +322,8 @@ export async function render(el) {
     marcas = await q(sb.from(T_MARCAS).select('*').order('nome'));
     if (!marcas.length) { await q(sb.from(T_MARCAS).insert(MARCAS_INICIAIS)); marcas = await q(sb.from(T_MARCAS).select('*').order('nome')); }
     limpa(selMarca).append(...marcas.map(m => h('option', { value: m.id }, m.nome)));
-    st.marcaId = marcas[0]?.id || ''; selMarca.value = st.marcaId;
+    const salva = sessionStorage.getItem('midia-marca');
+    st.marcaId = marcas.some(m => m.id === salva) ? salva : (marcas[0]?.id || ''); selMarca.value = st.marcaId;
   }
 
   // ---------- início ----------
@@ -330,6 +331,17 @@ export async function render(el) {
   try {
     await carregaMarcas();
     aplicaMarca(); pintaTags(); atualizaLegenda(); desenha();
-    carregaLista();
+    await carregaLista();
+    // vindo de Posts padrão (modelo preenchido) ou da fila de aprovação (abrir um post)
+    const pre = sessionStorage.getItem('midia-preenche'); sessionStorage.removeItem('midia-preenche');
+    const abrirId = sessionStorage.getItem('midia-abrir'); sessionStorage.removeItem('midia-abrir');
+    if (pre) {
+      const p = JSON.parse(pre);
+      titulo.value = p.titulo || ''; texto.value = p.texto || ''; st.tags = [...(p.tags || [])];
+      if (p.chapeu) { chapeu.value = p.chapeu; chapeu.dataset.editado = '1'; }
+      st.modeloPost = p.modelo_post || null; if (p.modelo) { st.modelo = p.modelo; selModelo.value = p.modelo; }
+      pintaTags(); titulo.dispatchEvent(new Event('input')); texto.dispatchEvent(new Event('input'));
+      toast('Modelo aplicado. Ajuste o texto e, se quiser, coloque uma imagem.');
+    } else if (abrirId) { const n = lista.find(x => x.id === abrirId); if (n) abrir(n); }
   } catch (e) { erroEm(el, e); }
 }

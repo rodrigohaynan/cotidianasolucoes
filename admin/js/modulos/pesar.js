@@ -275,7 +275,7 @@ export async function render(el, ctx) {
       st.artId = salvo.id;
       toast(status === 'aguardando' ? 'Enviada para aprovação.' : 'Arte salva.');
       if (avisar && m.aprovador) {
-        const link = waLink(m.aprovador, `Arte de pesar para aprovação (${m.nome}): ${st.dados.nome}. Está no painel em Robô de artes de pesar.\n\n${leg.value}`);
+        const link = waLink(m.aprovador, `Arte de pesar para aprovação (${m.nome}): ${st.dados.nome}. Está no painel em Mídia > Artes de pesar.\n\n${leg.value}`);
         if (link) window.open(link, '_blank', 'noopener');
       }
       await carregaHist();
@@ -424,6 +424,8 @@ export async function render(el, ctx) {
     aplicaMarca();
     preencheForm({});
     desenha();
-    carregaHist();
+    await carregaHist();
+    const abrirId = sessionStorage.getItem('midia-abrir'); sessionStorage.removeItem('midia-abrir');
+    if (abrirId) { const a = artes.find(x => x.id === abrirId); if (a) abrir(a); }
   } catch (e) { erroEm(el, e); }
 }

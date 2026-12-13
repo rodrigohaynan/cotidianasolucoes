@@ -16,6 +16,7 @@ create table if not exists public.crm_noticias (
   formato text default 'feed' check (formato in ('feed','quadrado')),
   chapeu text,
   cta text,
+  modelo_post text,       -- id do modelo de Posts padrão (vazio = notícia)
   legenda text check (legenda is null or char_length(legenda) <= 2200),
   status text not null default 'rascunho' check (status in ('rascunho','aguardando','aprovada','postada','recusada')),
   miniatura text,

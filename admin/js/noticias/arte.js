@@ -134,7 +134,8 @@ export function desenhaNoticia(opts) {
     const ls = sub ? quebra(ctx, sub, larg).slice(0, quad ? 2 : 4) : [];
     const lhS = 50, hSub = ls.length ? ls.length * lhS + 40 : 0;
     const disp = H - 150 - topo - (chapeu ? 80 : 0) - hSub;
-    const T = ajusta(ctx, titulo, larg, { peso: 800, fam: FONTES.titulo, max: quad ? 84 : 96, min: 44, maxL: Math.max(3, Math.floor(disp / 90)) });
+    const curto = [...titulo].length <= 28;
+    const T = ajusta(ctx, titulo, larg, { peso: 800, fam: FONTES.titulo, max: curto ? (quad ? 120 : 132) : (quad ? 84 : 96), min: 44, maxL: Math.max(3, Math.floor(disp / 90)) });
     const lh = T.t * 1.1;
     let y = topo + Math.max(0, (disp - T.l.length * lh) / 2);
     if (chapeu) { pilula(ctx, chapeu, M, y, destaque, 24); y += 80; }
