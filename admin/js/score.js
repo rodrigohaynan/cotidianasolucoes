@@ -40,6 +40,7 @@ export function scoreCaptacao(tags, segmento) {
   if (social) { s += 6; m.push('+ ativo nas redes'); }
   if (tags.opening_hours) { s += 5; m.push('+ horário publicado (negócio ativo)'); }
   const p = SEGMENTOS.find(x => x.id === segmento)?.peso ?? 8; s += p; m.push(`+ segmento (${p})`);
+  if (tags['operator:type'] === 'public' || tags['operator:type'] === 'government' || /\b(SESAU|UBS|UPA|USF|CAPS|Prefeitura|Secretaria|Municipal|Estadual|Federal|SUS)\b/i.test(tags.name || '') ) { s -= 40; m.push('− órgão público'); }
   if (tags.brand || tags['brand:wikidata']) { s -= 25; m.push('− rede/franquia (decisão centralizada)'); }
   return { score: lim(s), motivo: m.join(' · ') };
 }
