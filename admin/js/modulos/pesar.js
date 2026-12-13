@@ -22,7 +22,7 @@ O velório será na Capela Pax Primavera, sala 2, a partir das 14h.
 Sepultamento amanhã às 9h no Cemitério Santo Antônio. Campo Grande-MS`;
 
 export const MARCAS_INICIAIS = [
-  { nome: 'ASPRA-MS', sigla: 'ASPRA-MS', cor1: '#0f2d52', cor2: '#c9a227', estilo: 'sobrio', simbolo: 'ramo', palavras: 'aspra', titulo: 'Nota de pesar',
+  { nome: 'ASPRA-MS', sigla: 'ASPRA-MS', cor1: '#0b5a2f', cor2: '#f5cf5c', slogan: 'ASPRA somos todos nós.', hashtags_noticias: '#asprams #somostodosnos', estilo: 'sobrio', simbolo: 'ramo', palavras: 'aspra', titulo: 'Nota de pesar',
     abertura: 'A diretoria da {marca} comunica, com profundo pesar, o falecimento', final: 'Nossos sentimentos aos familiares e amigos. Que Deus conforte o coração de todos.',
     rodape: 'ASPRA-MS', hashtags: '#notadepesar #luto', logo_fundo: 'branco' },
   { nome: 'Modelo genérico', sigla: '', cor1: '#1f2a37', cor2: '#c8b38a', estilo: 'classico', simbolo: 'ramo', palavras: '', titulo: 'Nota de pesar',
@@ -381,7 +381,7 @@ export async function render(el, ctx) {
       const form = h('form', { class: 'form', onsubmit: async e => {
         e.preventDefault();
         const fd = new FormData(form); const reg = {};
-        for (const k of ['nome', 'sigla', 'cor1', 'cor2', 'estilo', 'simbolo', 'logo_fundo', 'titulo', 'abertura', 'final', 'rodape', 'hashtags', 'palavras', 'aprovador']) reg[k] = (fd.get(k) ?? '').toString().trim();
+        for (const k of ['nome', 'sigla', 'cor1', 'cor2', 'estilo', 'simbolo', 'logo_fundo', 'titulo', 'abertura', 'final', 'rodape', 'slogan', 'hashtags', 'palavras', 'aprovador']) reg[k] = (fd.get(k) ?? '').toString().trim();
         reg.numeros = String(fd.get('numeros') || '').split(/[,;\n]/).map(s => s.replace(/\D/g, '')).filter(Boolean);
         reg.faixa = fx.checked; reg.logo = logo || null;
         if (!reg.nome) { msg.textContent = 'Dê um nome para a marca.'; return; }
@@ -399,6 +399,7 @@ export async function render(el, ctx) {
           h('label', {}, 'Estilo padrão', selE), h('label', {}, 'Símbolo', selS), h('label', {}, 'Fundo do logo', selF), h('label', { class: 'check' }, fx, 'Faixa de luto no canto'),
           ent('titulo', 'Título da arte', { placeholder: 'Nota de pesar / Nota de falecimento' }),
           ent('rodape', 'Rodapé', { placeholder: 'Ex.: nome completo da instituição' }),
+          ent('slogan', 'Assinatura dos posts', { placeholder: 'Ex.: ASPRA somos todos nós.' }),
           ent('abertura', 'Frase de abertura ({marca} vira a sigla)', { tag: 'textarea', rows: 2 }, true),
           ent('final', 'Frase final', { tag: 'textarea', rows: 2 }, true),
           ent('hashtags', 'Hashtags da legenda', { placeholder: '#notadepesar' }, true),

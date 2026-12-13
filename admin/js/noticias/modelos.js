@@ -11,6 +11,11 @@ function pascoa(ano) { // algoritmo de Meeus
 const domingo = (ano, mes, n) => { const d = new Date(ano, mes - 1, 1); d.setDate(1 + ((7 - d.getDay()) % 7) + 7 * (n - 1)); return d; };
 
 export const CATEGORIAS = [
+  { v: 'convenios', r: 'Convênios' },
+  { v: 'parceiros', r: 'Parceiros' },
+  { v: 'homenagens', r: 'Homenagens' },
+  { v: 'publicidade', r: 'Publicidade' },
+  { v: 'divulgacao', r: 'Divulgação' },
   { v: 'datas', r: 'Datas comemorativas' },
   { v: 'avisos', r: 'Avisos e comunicados' },
   { v: 'eventos', r: 'Eventos e convites' },
@@ -70,6 +75,75 @@ export const MODELOS_POST = [
     titulo: 'Você sabia? [benefício]', texto: 'Quem faz parte da {marca} tem acesso a [benefício].\n\nComo usar: [como usar]\n\nAproveite!' },
 ];
 
+// ---------- modelos exclusivos da ASPRA-MS ----------
+// Seguem o padrão do Instagram @aspra.ms (dez/2026): arte verde e dourada com o brasão no topo, chamada em
+// caixa alta, destaque grande dourado, botão dourado e a assinatura "ASPRA somos todos nós.".
+// Legendas no tom da associação: falam com "associado(a)", valorizam policiais e bombeiros militares
+// e terminam com a assinatura.
+const ASS = '\n\nASPRA somos todos nós.';
+export const MODELOS_ASPRA = [
+  // convênios
+  { id: 'aspra-convenio', cat: 'convenios', nome: 'Novo convênio com desconto', chapeu: 'Nova parceria', tags: ['Convênios', 'Benefícios'], campos: ['parceiro', 'desconto', 'o que oferece'],
+    arte: { destaque: 'Até [desconto]', titulo: 'de desconto', botao: 'Associado, informe-se sobre este benefício.', parceiro: true },
+    titulo: 'Nova parceria: até [desconto] de desconto em [parceiro]', texto: 'Nova parceria para os associados da ASPRA-MS! Agora você tem até [desconto] de desconto em [parceiro]: [o que oferece].\n\nBenefício exclusivo para associados em dia. Procure a ASPRA-MS e informe-se.' + ASS },
+  { id: 'aspra-convenio-lista', cat: 'convenios', nome: 'Convênios do mês', chapeu: 'Clube de vantagens', tags: ['Convênios', 'Benefícios'], campos: ['mês', 'convênios'],
+    arte: { botao: 'Confira todos os convênios' },
+    titulo: 'Convênios de [mês]', texto: 'Ser associado ASPRA-MS vale a pena! Confira os convênios em destaque em [mês]:\n\n[convênios]\n\nApresente sua carteirinha e aproveite.' + ASS },
+  { id: 'aspra-convenio-renovado', cat: 'convenios', nome: 'Convênio renovado', chapeu: 'Convênio renovado', tags: ['Convênios'], campos: ['parceiro', 'benefício'],
+    arte: { parceiro: true, botao: 'Benefício exclusivo para associados' },
+    titulo: 'Parceria renovada!', texto: 'A ASPRA-MS renovou a parceria com [parceiro]. O benefício continua: [benefício].\n\nMais uma vantagem para quem faz parte da nossa associação.' + ASS },
+  // parceiros
+  { id: 'aspra-parceiro-destaque', cat: 'parceiros', nome: 'Parceiro em destaque', chapeu: 'Parceiro ASPRA-MS', tags: ['Parceiros'], campos: ['parceiro', 'o que faz', 'endereço ou contato'],
+    arte: { parceiro: true, botao: 'Associado tem condição especial' },
+    titulo: 'Conheça [parceiro]', texto: 'Parceiro em destaque: [parceiro]. [o que faz]\n\n📍 [endereço ou contato]\n\nAssociado ASPRA-MS tem condição especial. Valorize quem valoriza a nossa categoria.' + ASS },
+  { id: 'aspra-parceiro-obrigado', cat: 'parceiros', nome: 'Agradecimento ao parceiro', chapeu: 'Gratidão', tags: ['Parceiros', 'Gratidão'], campos: ['parceiro', 'motivo'],
+    arte: { parceiro: true },
+    titulo: 'Obrigado, [parceiro]!', texto: 'A ASPRA-MS agradece a [parceiro] por [motivo]. Parcerias assim fortalecem a nossa categoria e fazem a diferença na vida dos associados.' + ASS },
+  { id: 'aspra-sorteio', cat: 'parceiros', nome: 'Sorteio semanal', chapeu: 'Sorteio semanal', tags: ['Sorteio', 'Associados'], campos: ['número', 'prêmio', 'parceiro', 'data do sorteio'],
+    arte: { destaque: '[número]º sorteio', titulo: 'Concorra a [prêmio]', botao: 'Participe até [data do sorteio]', parceiro: true },
+    titulo: '[número]º Sorteio Semanal: concorra a [prêmio]', texto: '[número]º SORTEIO SEMANAL! Concorra a [prêmio] com [parceiro].\n\nComo participar:\n1. Curta esta publicação\n2. Compartilhe com seus amigos\n3. Comente marcando policiais e bombeiros militares\n\nQuanto mais comentários, maiores as chances! Sorteio: [data do sorteio]. Exclusivo para associados da ASPRA-MS.' + ASS },
+  // homenagens
+  { id: 'aspra-parabeniza', cat: 'homenagens', nome: 'ASPRA-MS parabeniza (promoção, formatura)', chapeu: 'ASPRA-MS parabeniza', tags: ['Parabéns', 'Promoção'], campos: ['quem', 'motivo'],
+    arte: { moldura: 'larga', titulo: '[quem]' },
+    titulo: 'A ASPRA-MS parabeniza [quem]', texto: 'A ASPRA-MS parabeniza [quem] pela [motivo]. Conquista merecida, alcançada com muito esforço, dedicação e compromisso.' + ASS },
+  { id: 'aspra-aniversario', cat: 'homenagens', nome: 'Feliz aniversário (associado ou diretor)', chapeu: 'Feliz aniversário', tags: ['Aniversário', 'Parabéns'], campos: ['nome', 'cargo ou graduação', 'data'],
+    arte: { moldura: 'retrato', botao: '[data]', titulo: '[nome]' },
+    titulo: 'Feliz aniversário, [nome]!', texto: 'Hoje é dia de celebrar! A ASPRA-MS parabeniza [cargo ou graduação] [nome] por mais um ano de vida. Que seja repleto de saúde, conquistas e felicidade.' + ASS },
+  { id: 'aspra-soldado', cat: 'homenagens', nome: 'Dia do Soldado', quando: '08-25', chapeu: '25 de agosto', tags: ['Dia do Soldado', 'Praças'],
+    titulo: 'Dia do Soldado', texto: 'Hoje homenageamos cada soldado e praça que veste a farda com honra e coragem. A ASPRA-MS tem orgulho de representar vocês.' + ASS },
+  { id: 'aspra-bombeiro', cat: 'homenagens', nome: 'Dia do Bombeiro', quando: '07-02', chapeu: '2 de julho', tags: ['Dia do Bombeiro', 'Bombeiro Militar'],
+    titulo: 'Dia do Bombeiro', texto: 'A todos os bombeiros militares que arriscam a própria vida para salvar outras, a nossa homenagem e gratidão. Feliz Dia do Bombeiro!' + ASS },
+  { id: 'aspra-tiradentes', cat: 'homenagens', nome: 'Tiradentes, patrono das polícias militares', quando: '04-21', chapeu: '21 de abril', tags: ['Tiradentes', 'Polícia Militar'],
+    titulo: 'Dia de Tiradentes', texto: 'Tiradentes, patrono cívico da nação e das polícias militares, é exemplo de coragem e compromisso. Nossa homenagem a todos os policiais militares.' + ASS },
+  { id: 'aspra-veterano', cat: 'homenagens', nome: 'Homenagem ao veterano (reserva/reforma)', chapeu: 'Homenagem', tags: ['Veteranos', 'Reserva'], campos: ['nome', 'graduação', 'anos de serviço'],
+    arte: { moldura: 'retrato', titulo: '[nome]' },
+    titulo: 'Nossa homenagem ao [graduação] [nome]', texto: 'A ASPRA-MS presta homenagem ao [graduação] [nome], que dedicou [anos de serviço] anos à segurança da população sul-mato-grossense. Muito obrigado pelos serviços prestados!' + ASS },
+  // publicidade
+  { id: 'aspra-associe-se', cat: 'publicidade', nome: 'Seja associado', chapeu: 'Associe-se', tags: ['Associe-se', 'Praças'],
+    arte: { botao: 'Associe-se agora' },
+    titulo: 'Juntos somos mais fortes', texto: 'Policial ou bombeiro militar, venha fazer parte da ASPRA-MS! Associado tem assessoria jurídica, convênios com descontos, sede própria e uma associação que luta pelos direitos da categoria.\n\nChame a gente no WhatsApp e associe-se.' + ASS },
+  { id: 'aspra-juridico', cat: 'publicidade', nome: 'Jurídico ASPRA-MS', chapeu: 'Jurídico ASPRA-MS', tags: ['Jurídico', 'Associados'],
+    arte: { botao: 'Fale com o jurídico' },
+    titulo: 'Assessoria jurídica para o associado', texto: 'O associado ASPRA-MS conta com assessoria jurídica especializada nas demandas de policiais e bombeiros militares.\n\nAgende seu atendimento pelos canais oficiais da associação.' + ASS },
+  { id: 'aspra-vitoria', cat: 'publicidade', nome: 'Vitória do jurídico', chapeu: 'Vitória do jurídico ASPRA-MS', tags: ['Jurídico', 'Vitória'], campos: ['resultado', 'caso'],
+    arte: { destaque: '[resultado]', titulo: '[caso]' },
+    titulo: 'Vitória do jurídico ASPRA-MS: [caso]', texto: 'Mais uma vitória do jurídico ASPRA-MS! [resultado]: [caso].\n\nAssociado, a nossa equipe jurídica está do seu lado. Conte com a gente.' + ASS },
+  { id: 'aspra-sede', cat: 'publicidade', nome: 'Sede própria / espaço do associado', chapeu: 'Sede própria', tags: ['Sede própria', 'Lazer'], campos: ['o que tem'],
+    arte: { botao: 'Reserve pelo WhatsApp' },
+    titulo: 'Espaço do associado', texto: 'A sede própria da ASPRA-MS é sua! [o que tem].\n\nAssociado em dia pode reservar pelos canais oficiais.' + ASS },
+  // divulgação
+  { id: 'aspra-evento', cat: 'divulgacao', nome: 'Evento ASPRA-MS', chapeu: 'Evento', tags: ['Evento', 'Associados'], campos: ['evento', 'data', 'hora', 'local'],
+    arte: { botao: '[data] · [hora]' },
+    titulo: '[evento]', texto: 'A ASPRA-MS convida os associados e familiares para [evento].\n\n📅 [data]\n🕗 [hora]\n📍 [local]\n\nContamos com a sua presença!' + ASS },
+  { id: 'aspra-comunicado', cat: 'divulgacao', nome: 'Comunicado oficial', chapeu: 'Comunicado oficial', tags: ['Comunicado'], campos: ['assunto', 'detalhes'],
+    titulo: '[assunto]', texto: 'A diretoria da ASPRA-MS comunica aos associados: [detalhes]\n\nEm caso de dúvidas, fale com a associação pelos canais oficiais.' + ASS },
+  { id: 'aspra-conquista', cat: 'divulgacao', nome: 'Conquista para a categoria', chapeu: 'Conquista da categoria', tags: ['Conquista', 'Praças'], campos: ['conquista', 'detalhes'],
+    titulo: '[conquista]', texto: 'Conquista para a categoria! [detalhes]\n\nA ASPRA-MS segue firme na defesa dos direitos dos praças da PM e do Corpo de Bombeiros Militar de MS.' + ASS },
+  { id: 'aspra-imprensa', cat: 'divulgacao', nome: 'ASPRA-MS na imprensa', chapeu: 'ASPRA-MS na mídia', tags: ['Imprensa', 'Notícias'], campos: ['veículo', 'assunto'],
+    titulo: '[assunto]', texto: 'A ASPRA-MS foi destaque em [veículo] falando sobre [assunto].\n\nConfira a matéria completa no link da bio.' + ASS },
+].map(m => ({ ...m, marcas: 'aspra' }));
+MODELOS_POST.push(...MODELOS_ASPRA);
+
 // Data do modelo num ano
 export function dataDoModelo(m, ano) {
   if (!m.quando) return null;
@@ -85,6 +159,11 @@ export function proximaData(m, hoje = new Date()) {
   return d;
 }
 export const diasAte = (d, hoje = new Date()) => d ? Math.round((d - new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())) / 864e5) : null;
+
+// Valores de exemplo para as miniaturas dos modelos
+export const EXEMPLOS = { desconto: '50%', parceiro: 'Parceiro', 'o que oferece': '', número: '5', prêmio: '1 par de cortesias', 'data do sorteio': '18/12',
+  quem: '189 novos sargentos BM', nome: 'Nome do associado', data: '02 de dezembro', hora: '19h', evento: 'Confraternização', resultado: 'Recurso deferido', caso: 'Candidato aprovado',
+  assunto: 'Comunicado', conquista: 'Conquista da categoria', mês: 'dezembro', feriado: 'Natal', benefício: 'Benefício', veículo: 'Imprensa', 'cargo ou graduação': '', graduação: '' };
 
 // Troca {marca} e [campos]
 export function preenche(texto, marca = {}, valores = {}) {

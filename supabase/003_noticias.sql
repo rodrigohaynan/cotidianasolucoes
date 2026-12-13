@@ -32,3 +32,13 @@ revoke all on public.crm_noticias from anon;
 drop policy if exists equipe_tudo on public.crm_noticias;
 create policy equipe_tudo on public.crm_noticias for all to authenticated using (public.crm_e_membro()) with check (public.crm_e_membro());
 create index if not exists crm_noticias_criado_idx on public.crm_noticias(criado_em desc);
+
+-- Padrão da marca (dez/2026): assinatura dos posts e campos da arte institucional
+alter table public.crm_artes_marcas add column if not exists slogan text;
+alter table public.crm_noticias add column if not exists titulo_arte text;
+alter table public.crm_noticias add column if not exists destaque text;
+alter table public.crm_noticias add column if not exists botao text;
+alter table public.crm_noticias add column if not exists moldura text;
+alter table public.crm_noticias add column if not exists parceiro text;  -- logo do parceiro (data URL)
+alter table public.crm_noticias drop constraint if exists crm_noticias_modelo_check;
+alter table public.crm_noticias add constraint crm_noticias_modelo_check check (modelo in ('marca','foto','faixa','texto'));

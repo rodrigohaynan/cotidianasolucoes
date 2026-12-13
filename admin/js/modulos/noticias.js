@@ -5,7 +5,7 @@ import { h, limpa, toast, confirma, copia, waLink, dataHoraBR, carregando, erroE
 import { carregaFontes } from '../fontes-arte.js';
 import { desenhaNoticia, FORMATOS_N, MODELOS } from '../noticias/arte.js';
 import { geraLegenda, confere, separaTags, hashtag, montaHashtags, primeiraFrase, conta, LIMITE_LEGENDA, LIMITE_HASHTAGS, ANTES_DO_MAIS } from '../noticias/legenda.js';
-import { MARCAS_INICIAIS } from './pesar.js';
+import { carregaMarcas as buscaMarcas } from '../noticias/marcas.js';
 
 const T_MARCAS = 'crm_artes_marcas', T_NOT = 'crm_noticias';
 const STATUS = [
@@ -77,7 +77,14 @@ export async function render(el) {
   const selMarca = h('select', { 'aria-label': 'Cliente', onchange: () => { st.marcaId = selMarca.value; sessionStorage.setItem('midia-marca', st.marcaId); aplicaMarca(); mudou(); } });
   const cta = h('input', { type: 'text', placeholder: CTA_PADRAO, oninput: () => mudou() });
   const fixas = h('input', { type: 'text', placeholder: 'Ex.: #aspra (entram em toda notícia deste cliente)', onchange: salvaFixas });
-  const chapeu = h('input', { type: 'text', maxlength: 28, placeholder: 'Sai da 1ª tag', oninput: () => { chapeu.dataset.editado = '1'; desenha(); } });
+  const chapeu = h('input', { type: 'text', maxlength: 40, placeholder: 'Sai da 1ª tag', oninput: () => { chapeu.dataset.editado = '1'; desenha(); } });
+  const tituloArte = h('input', { type: 'text', maxlength: 120, placeholder: 'Vazio = usa o título', oninput: () => desenha() });
+  const destaque = h('input', { type: 'text', maxlength: 24, placeholder: 'Ex.: 50%, 5º sorteio (padrão da marca)', oninput: () => desenha() });
+  const botao = h('input', { type: 'text', maxlength: 60, placeholder: 'Ex.: Associado, informe-se (padrão da marca)', oninput: () => desenha() });
+  const selMoldura = h('select', { onchange: () => desenha() }, h('option', { value: 'larga' }, 'Larga'), h('option', { value: 'retrato' }, 'Retrato (pessoa)'));
+  const parcArq = h('input', { type: 'file', accept: 'image/*', style: { display: 'none' }, onchange: async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { st.parceiroSrc = await reduz(f, 600, 'image/png'); st.parceiro = await carregaImg(st.parceiroSrc); parcInfo.textContent = 'Logo do parceiro colocado (aparece no padrão da marca).'; desenha(); } catch { toast('Imagem inválida.', 'erro'); } } });
+  const parcInfo = h('span', { class: 'dica' }, 'Convênios e parceiros: o logo vai num selo branco na arte.');
 
   // ---------- prévia ----------
   const canvas = h('canvas', { class: 'ps-canvas nt-canvas', width: 1080, height: 1350, role: 'img', 'aria-label': 'Sugestão de imagem do post' });
@@ -109,10 +116,17 @@ export async function render(el) {
         passo(4, 'Imagem',
           h('div', { class: 'linha-btns' }, h('button', { class: 'btn sec', type: 'button', onclick: () => imgArq.click() }, 'Escolher imagem'),
             h('button', { class: 'btn mini sec', type: 'button', onclick: tiraImg }, 'Tirar imagem'), imgArq),
-          imgInfo, ajustes),
-        h('details', { class: 'ps-grupo' }, h('summary', {}, 'Mais opções'),
+          imgInfo, ajustes,
+          h('div', { class: 'linha-btns nt-parc' }, h('button', { class: 'btn sec', type: 'button', onclick: () => parcArq.click() }, 'Logo do parceiro'),
+            h('button', { class: 'btn mini sec', type: 'button', onclick: tiraParceiro }, 'Tirar logo'), parcArq),
+          parcInfo),
+        h('details', { class: 'ps-grupo nt-mais' }, h('summary', {}, 'Mais opções da arte'),
           h('div', { class: 'grade-form' },
             h('label', {}, 'Etiqueta na arte', chapeu),
+            h('label', {}, 'Título na arte', tituloArte),
+            h('label', {}, 'Destaque grande', destaque),
+            h('label', {}, 'Botão na arte', botao),
+            h('label', {}, 'Foto no padrão da marca', selMoldura),
             h('label', {}, 'Chamada no fim da legenda', cta),
             h('label', { class: 'cheio' }, 'Hashtags fixas deste cliente', fixas)))),
       h('section', { class: 'ps-col ps-previa' },
@@ -145,7 +159,7 @@ export async function render(el) {
 
   // ---------- funções ----------
   const marcaAtual = () => marcas.find(m => m.id === st.marcaId) || marcas[0] || {};
-  const noticia = () => ({ titulo: titulo.value, texto: texto.value, tags: st.tags, cta: cta.value.trim() || CTA_PADRAO });
+  const noticia = () => ({ titulo: titulo.value, texto: texto.value, tags: st.tags, cta: cta.value.trim() || (st.modeloPost ? '' : CTA_PADRAO) });
   const regrasMarca = () => ({ hashtags: marcaAtual().hashtags_noticias || '' });
 
   function aplicaMarca() { fixas.value = marcaAtual().hashtags_noticias || ''; st.logoDe = ''; pintaTags(); }
@@ -183,9 +197,10 @@ export async function render(el) {
       desenha();
     } catch { toast('Não consegui abrir essa imagem.', 'erro'); }
   }
+  function tiraParceiro() { st.parceiro = null; st.parceiroSrc = ''; parcInfo.textContent = 'Sem logo de parceiro.'; desenha(); }
   function tiraImg() { st.img = null; st.imgSrc = ''; ajustes.hidden = true; imgInfo.textContent = 'Sem imagem: a arte sai no modelo "só texto".'; desenha(); }
   function outroModelo() {
-    const ops = MODELOS.filter(m => st.img || !m.foto);
+    const ops = MODELOS.filter(m => st.img || !m.foto || m.v === 'marca');
     const i = ops.findIndex(m => m.v === st.modelo);
     st.modelo = ops[(i + 1) % ops.length].v; selModelo.value = st.modelo; desenha();
   }
@@ -220,8 +235,8 @@ export async function render(el) {
   async function desenhaEm(cv, formato = st.formato) {
     await carregaFontes();
     const logo = await logoDaMarca();
-    return desenhaNoticia({ canvas: cv, formato, modelo: st.modelo, titulo: titulo.value.trim(), chapeu: chapeu.value, subtitulo: primeiraFrase(texto.value),
-      marca: marcaAtual(), logo, imagem: st.img, ajuste: st.ajuste });
+    return desenhaNoticia({ canvas: cv, formato, modelo: st.modelo, titulo: tituloArte.value.trim() || titulo.value.trim(), chapeu: chapeu.value, subtitulo: st.modelo === 'marca' && st.modeloPost ? '' : primeiraFrase(texto.value),
+      marca: marcaAtual(), logo, imagem: st.img, ajuste: st.ajuste, destaque: destaque.value, botao: botao.value, parceiro: st.parceiro, moldura: selMoldura.value });
   }
   let pedido = 0;
   function desenha() { const n = ++pedido; requestAnimationFrame(async () => { if (n === pedido) await desenhaEm(canvas); }); }
@@ -255,7 +270,8 @@ export async function render(el) {
     if (status === 'aguardando' && !c.ok && !await confirma('A legenda passou do limite do Instagram (' + c.avisos.slice(0, 2).join(' ') + ') Enviar assim mesmo?')) return;
     const m = marcaAtual();
     const reg = { marca_id: m.id || null, marca_nome: m.nome || '', titulo: titulo.value.trim(), texto: texto.value, tags: st.tags, imagem: st.imgSrc ? await reduz(st.imgSrc, 1080, 'image/jpeg', 0.8) : null,
-      ajuste: st.ajuste, modelo: st.modelo, formato: st.formato, modelo_post: st.modeloPost || null, chapeu: chapeu.value.trim(), cta: cta.value.trim(), legenda: leg.value, status, miniatura: await miniatura() };
+      ajuste: st.ajuste, modelo: st.modelo, formato: st.formato, modelo_post: st.modeloPost || null, chapeu: chapeu.value.trim(), cta: cta.value.trim(), legenda: leg.value,
+      titulo_arte: tituloArte.value.trim(), destaque: destaque.value.trim(), botao: botao.value.trim(), moldura: selMoldura.value, parceiro: st.parceiroSrc || null, status, miniatura: await miniatura() };
     try {
       const salvo = st.id ? await q(sb.from(T_NOT).update(reg).eq('id', st.id).select().single()) : await q(sb.from(T_NOT).insert(reg).select().single());
       st.id = salvo.id;
@@ -271,6 +287,7 @@ export async function render(el) {
   }
   function limparTudo() {
     titulo.value = ''; texto.value = ''; cta.value = ''; chapeu.value = ''; delete chapeu.dataset.editado;
+    tituloArte.value = ''; destaque.value = ''; botao.value = ''; selMoldura.value = 'larga'; st.parceiro = null; st.parceiroSrc = ''; parcInfo.textContent = 'Convênios e parceiros: o logo vai num selo branco na arte.';
     st.tags = []; st.id = null; st.modeloPost = null; st.legEditada = false; tiraImg(); pintaTags();
     titulo.dispatchEvent(new Event('input')); texto.dispatchEvent(new Event('input')); titulo.focus();
   }
@@ -285,6 +302,8 @@ export async function render(el) {
     if (n.marca_id && marcas.some(m => m.id === n.marca_id)) { st.marcaId = n.marca_id; selMarca.value = n.marca_id; aplicaMarca(); }
     titulo.value = n.titulo || ''; texto.value = n.texto || ''; cta.value = n.cta || ''; st.tags = [...(n.tags || [])];
     chapeu.value = n.chapeu || ''; if (n.chapeu) chapeu.dataset.editado = '1';
+    tituloArte.value = n.titulo_arte || ''; destaque.value = n.destaque || ''; botao.value = n.botao || ''; selMoldura.value = n.moldura || 'larga';
+    if (n.parceiro) { st.parceiroSrc = n.parceiro; st.parceiro = await carregaImg(n.parceiro).catch(() => null); }
     st.formato = n.formato || 'feed'; abas.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.f === st.formato)); moldura.classList.toggle('quad', st.formato === 'quadrado');
     st.modelo = n.modelo || 'foto'; selModelo.value = st.modelo;
     if (n.imagem) { st.imgSrc = n.imagem; st.img = await carregaImg(n.imagem).catch(() => null); st.ajuste = n.ajuste || { zoom: 1, x: 0, y: 0 }; zoom.value = st.ajuste.zoom; fx.value = st.ajuste.x; fy.value = st.ajuste.y; ajustes.hidden = !st.img; }
@@ -319,8 +338,7 @@ export async function render(el) {
     catch (e) { erroEm(historico, e); }
   }
   async function carregaMarcas() {
-    marcas = await q(sb.from(T_MARCAS).select('*').order('nome'));
-    if (!marcas.length) { await q(sb.from(T_MARCAS).insert(MARCAS_INICIAIS)); marcas = await q(sb.from(T_MARCAS).select('*').order('nome')); }
+    marcas = await buscaMarcas();
     limpa(selMarca).append(...marcas.map(m => h('option', { value: m.id }, m.nome)));
     const salva = sessionStorage.getItem('midia-marca');
     st.marcaId = marcas.some(m => m.id === salva) ? salva : (marcas[0]?.id || ''); selMarca.value = st.marcaId;
@@ -340,6 +358,10 @@ export async function render(el) {
       titulo.value = p.titulo || ''; texto.value = p.texto || ''; st.tags = [...(p.tags || [])];
       if (p.chapeu) { chapeu.value = p.chapeu; chapeu.dataset.editado = '1'; }
       st.modeloPost = p.modelo_post || null; if (p.modelo) { st.modelo = p.modelo; selModelo.value = p.modelo; }
+      tituloArte.value = p.titulo_arte || ''; destaque.value = p.destaque || ''; botao.value = p.botao || ''; selMoldura.value = p.moldura || 'larga';
+      if (p.pedeParceiro || p.pedeFoto || p.destaque || p.botao) el.querySelector('.nt-mais').open = true;
+      if (p.pedeParceiro) parcInfo.textContent = 'Este modelo pede o logo do parceiro: clique em "Logo do parceiro".';
+      if (p.pedeFoto) imgInfo.textContent = 'Este modelo fica melhor com foto: clique em "Escolher imagem".';
       pintaTags(); titulo.dispatchEvent(new Event('input')); texto.dispatchEvent(new Event('input'));
       toast('Modelo aplicado. Ajuste o texto e, se quiser, coloque uma imagem.');
     } else if (abrirId) { const n = lista.find(x => x.id === abrirId); if (n) abrir(n); }
