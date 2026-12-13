@@ -73,16 +73,24 @@ export async function render(el) {
   // Agrupa por bairro (quando há) ou por quadrante de ~1,5 km e soma o potencial
   function desenhaRanking() {
     const regioes = {};
-    const soma = (chave, nome, lat, lng, score, tipo) => {
-      const r = regioes[chave] ||= { nome, lat: 0, lng: 0, n: 0, total: 0, clientes: 0, leads: 0 };
+    const soma = (chave, nome, lat, lng, score, tipo, rotulo) => {
+      const r = regioes[chave] ||= { nome, lat: 0, lng: 0, n: 0, total: 0, clientes: 0, leads: 0, rotulos: {} };
       r.n++; r.total += score || 0; r.lat += lat; r.lng += lng; r[tipo]++;
+      if (rotulo) r.rotulos[rotulo] = (r.rotulos[rotulo] || 0) + 1;
+    };
+    // nome da região: bairro (se houver) ou a rua que mais aparece
+    const rotuloDe = end => {
+      if (!end) return null;
+      const partes = end.split(',').map(x => x.trim()).filter(Boolean);
+      const bairro = partes.length > 2 ? partes[partes.length - 1] : null;
+      return bairro && !/\d/.test(bairro) ? bairro : partes[0];
     };
     const quad = (lat, lng) => `${(Math.round(lat * 70) / 70).toFixed(3)},${(Math.round(lng * 70) / 70).toFixed(3)}`;
     for (const c of clientes) if (c.lat != null && !['fechado', 'perdido'].includes(c.status)) {
       const k = c.bairro && c.bairro.length < 40 ? `${c.cidade}|${c.bairro}` : quad(c.lat, c.lng);
-      soma(k, c.bairro && c.bairro.length < 40 ? `${c.bairro} (${c.cidade || ''})` : null, c.lat, c.lng, c.score, 'clientes');
+      soma(k, c.bairro && c.bairro.length < 40 ? `${c.bairro} (${c.cidade || ''})` : null, c.lat, c.lng, c.score, 'clientes', rotuloDe(c.bairro));
     }
-    for (const c of capt) if (c.lat != null) soma(quad(c.lat, c.lng), null, c.lat, c.lng, c.score, 'leads');
+    for (const c of capt) if (c.lat != null) soma(quad(c.lat, c.lng), null, c.lat, c.lng, c.score, 'leads', rotuloDe(c.endereco));
     const lista = Object.values(regioes).filter(r => r.n >= 2).map(r => ({ ...r, lat: r.lat / r.n, lng: r.lng / r.n, media: r.total / r.n, forca: r.total }))
       .sort((a, b) => b.forca - a.forca).slice(0, 10);
     limpa(ranking).append(h('h2', {}, 'Regiões para atacar primeiro'));
@@ -91,7 +99,7 @@ export async function render(el) {
       tabindex: 0, onclick: () => mapa.setView([r.lat, r.lng], 15), onkeydown: e => { if (e.key === 'Enter') mapa.setView([r.lat, r.lng], 15); }
     },
       h('span', { class: 'score', style: { background: corScore(r.media) } }, Math.round(r.media)),
-      h('div', {}, h('strong', {}, r.nome || `Região ${i + 1}`), h('small', {}, `${r.leads} leads · ${r.clientes} clientes em aberto · força ${Math.round(r.forca)}`))))));
+      h('div', {}, h('strong', {}, r.nome || (Object.entries(r.rotulos).sort((a, b) => b[1] - a[1])[0]?.[0] ? 'Perto de ' + Object.entries(r.rotulos).sort((a, b) => b[1] - a[1])[0][0] : `Região ${i + 1}`)), h('small', {}, `${r.leads} leads · ${r.clientes} clientes em aberto · força ${Math.round(r.forca)}`))))));
     ranking.append(h('p', { class: 'dica' }, 'Força = soma dos scores da região. Clique para ver no mapa.'));
   }
 
