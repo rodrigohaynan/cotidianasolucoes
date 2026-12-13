@@ -337,3 +337,4 @@ a.kpi:hover{border-color:var(--line2)}
   .cap-linha .btn{width:100%}
   .cap-kpis{grid-template-columns:1fr 1fr}
 }
+[hidden]{display:none !important}

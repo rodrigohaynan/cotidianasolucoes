@@ -235,7 +235,11 @@ export async function render(el, ctx) {
       m.on('click', () => { const c = lista.querySelector(`[data-id="${i.id}"]`); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.add('pisca'); setTimeout(() => c.classList.remove('pisca'), 1200); } });
       grupo.addLayer(m); marcadores[i.id] = m; pts.push([i.lat, i.lng]);
     }
-    setTimeout(() => { mapa.invalidateSize(); if (pts.length) mapa.fitBounds(pts, { padding: [20, 20], maxZoom: 15 }); }, 50);
+    // enquadra o grupo principal (ignora pontos muito longe da maioria)
+    const med = a => { const o = [...a].sort((x, y) => x - y); return o[Math.floor(o.length / 2)]; };
+    const mLat = med(pts.map(p => p[0])), mLng = med(pts.map(p => p[1]));
+    const perto = pts.filter(p => Math.abs(p[0] - mLat) < .25 && Math.abs(p[1] - mLng) < .25);
+    setTimeout(() => { mapa.invalidateSize(); if (perto.length) mapa.fitBounds(perto, { padding: [20, 20], maxZoom: 15 }); }, 50);
   }
   function destaca(id) { const m = marcadores[id]; if (m) { m.setStyle({ radius: 11, weight: 3, color: '#fff' }); setTimeout(() => m.setStyle({ radius: 7, weight: 1, color: '#03233f' }), 900); } }
 
