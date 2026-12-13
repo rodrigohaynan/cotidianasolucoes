@@ -52,7 +52,7 @@ export async function render(el) {
       const tot = Object.values(porCat).reduce((a, b) => a + b, 0) || 1;
       limpa(cats);
       if (Object.keys(porCat).length) cats.append(h('h3', {}, 'Despesas por categoria'),
-        Object.entries(porCat).sort((a, b) => b[1] - a[1]).map(([c, v]) => h('div', { class: 'cat' },
+        ...Object.entries(porCat).sort((a, b) => b[1] - a[1]).map(([c, v]) => h('div', { class: 'cat' },
           h('span', {}, c), h('div', { class: 'barra-prog' }, h('i', { style: { width: (v / tot * 100) + '%' } })), h('b', {}, moeda(v)))));
       limpa(lista);
       if (!itens.length) { lista.append(h('p', { class: 'vazio' }, 'Nenhum lançamento neste mês.')); return; }

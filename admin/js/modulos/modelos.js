@@ -51,7 +51,7 @@ export async function render(el) {
     try {
       let itens = await q(sb.from('crm_modelos_contrato').select('*').order('nome'));
       if (!itens.length) { await q(sb.from('crm_modelos_contrato').insert({ nome: 'Prestação de serviços (padrão)', categoria: 'Outro', corpo: MODELO_BASE })); itens = await q(sb.from('crm_modelos_contrato').select('*').order('nome')); }
-      limpa(grade).append(itens.map(m => h('article', { class: 'cartao' },
+      limpa(grade).append(...itens.map(m => h('article', { class: 'cartao' },
         h('header', {}, h('h3', {}, m.nome), h('small', {}, m.categoria || '')),
         h('p', { class: 'texto-msg curto' }, m.corpo.slice(0, 220) + '…'),
         h('div', { class: 'linha-btns' },

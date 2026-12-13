@@ -82,7 +82,7 @@ async function telaItens(el) {
     const vis = itens.filter(i => !t || (i.rotulo + (i.categoria || '')).toLowerCase().includes(t));
     limpa(lista);
     if (!vis.length) { lista.append(h('p', { class: 'vazio' }, itens.length ? 'Nada encontrado.' : 'Nenhum acesso guardado ainda.')); return; }
-    lista.append(vis.map(i => linha(i)));
+    lista.append(...vis.map(i => linha(i)));
   }
   function linha(i) {
     const det = h('div', { class: 'cofre-det' });

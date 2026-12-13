@@ -39,7 +39,7 @@ export async function render(el, ctx) {
   }
   function desenha() {
     const t = busca.value.toLowerCase();
-    limpa(grade).append(itens.filter(i => !t || (i.titulo + i.texto + (i.categoria || '')).toLowerCase().includes(t)).map(i =>
+    limpa(grade).append(...itens.filter(i => !t || (i.titulo + i.texto + (i.categoria || '')).toLowerCase().includes(t)).map(i =>
       h('article', { class: 'cartao' },
         h('header', {}, h('h3', {}, i.titulo), h('small', {}, [i.categoria, i.canal].filter(Boolean).join(' · '))),
         h('p', { class: 'texto-msg' }, i.texto),
