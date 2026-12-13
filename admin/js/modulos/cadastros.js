@@ -24,7 +24,7 @@ export const CFG = {
       { k: 'instagram', rot: 'Instagram', dica: '@perfil' },
       { k: 'site', rot: 'Site', tipo: 'url' },
       { k: 'origem', rot: 'Origem', tipo: 'sel', opcoes: ['Indicação', 'Instagram', 'WhatsApp', 'Site', 'Robô de captação', 'Visita', 'Outro'] },
-      { k: 'score', rot: 'Score (0–100)', tipo: 'numero', min: 0, lista: true },
+      { k: 'score', rot: 'Score (0–100)', tipo: 'numero', min: 0, passo: 1, lista: true },
       { k: 'lat', rot: 'Latitude', tipo: 'numero' },
       { k: 'lng', rot: 'Longitude', tipo: 'numero' },
       { k: 'observacoes', rot: 'Observações', tipo: 'area' },

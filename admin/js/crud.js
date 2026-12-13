@@ -24,7 +24,7 @@ async function campoForm(c, v) {
   let el;
   switch (c.tipo) {
     case 'area': el = h('textarea', { name: nome, rows: c.linhas || 4 }); el.value = v ?? ''; break;
-    case 'numero': case 'moeda': el = h('input', { name: nome, type: 'number', step: c.tipo === 'moeda' ? '0.01' : '1', min: c.min }); el.value = v ?? ''; break;
+    case 'numero': case 'moeda': el = h('input', { name: nome, type: 'number', step: c.tipo === 'moeda' ? '0.01' : (c.passo || 'any'), min: c.min }); el.value = v ?? ''; break;
     case 'data': el = h('input', { name: nome, type: 'date' }); el.value = v ?? ''; break;
     case 'datahora': el = h('input', { name: nome, type: 'datetime-local' }); el.value = paraLocal(v); break;
     case 'bool': el = h('input', { name: nome, type: 'checkbox' }); el.checked = !!v; break;

@@ -239,6 +239,7 @@ async function navega() {
   document.querySelectorAll('.menu a').forEach(a => a.classList.toggle('ativo', a.dataset.id === m.id));
   document.getElementById('tituloModulo').textContent = m.rot;
   document.title = m.rot + ' · Cotidiana Admin';
+  document.querySelectorAll('.modal-fundo').forEach(m => m.remove());
   const el = limpa(document.getElementById('conteudo'));
   el.append(h('p', { class: 'vazio' }, 'Carregando…'));
   try {
