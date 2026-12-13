@@ -488,3 +488,62 @@ label.ps-suposto::after{content:'deduzido: confira';font-size:11px;color:var(--a
 .ps-logo-prev{width:80px;height:80px;object-fit:contain;background:#fff;border-radius:12px;padding:6px}
 input[type=color]{padding:4px;height:42px;cursor:pointer}
 @media(max-width:600px){.ps-linha{flex-wrap:wrap}.ps-marca-linha{grid-template-columns:auto 1fr auto}.ps-marca-linha .ps-cores{display:none}}
+
+/* Notícias e posts */
+.nt-passo h3{display:flex;align-items:center;gap:10px}
+.nt-num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(15,192,172,.14);color:var(--teal2);font:800 13px var(--fh)}
+.nt-rot{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.nt-cont{color:var(--mute);font-size:12px;font-weight:500}
+.nt-chips{display:flex;flex-wrap:wrap;gap:6px}
+.nt-chips:empty{display:none}
+.nt-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 11px;border-radius:999px;background:rgba(15,192,172,.12);color:var(--teal2);font-size:13px;font-weight:600}
+.nt-chip.fora{background:rgba(255,255,255,.05);color:var(--mute);text-decoration:line-through}
+.nt-chip button{background:none;border:0;color:inherit;cursor:pointer;width:22px;height:22px;border-radius:50%;font-size:15px;line-height:1}
+.nt-chip button:hover{background:rgba(255,255,255,.1)}
+.nt-contador{display:flex;gap:12px;font-size:12px;color:var(--teal2);font-weight:600}
+.nt-contador .ruim{color:#ff9a86}
+.nt-avisos{margin:0;padding-left:18px;color:#ffd28a;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.nt-avisos:empty{display:none}
+.ps-moldura.quad .ps-canvas{aspect-ratio:1}
+.ps-item img.quad{aspect-ratio:1}
+.nt-salvar{padding-top:10px;border-top:1px solid var(--line)}
+
+/* Área Mídia */
+.md-abas{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:-4px 0 18px;scrollbar-width:none}
+.md-abas::-webkit-scrollbar{display:none}
+.md-aba{flex:none;padding:10px 14px;color:var(--soft);text-decoration:none;font:700 14px var(--fh);white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
+.md-aba:hover{color:var(--ink)}
+.md-aba.on{color:var(--ink);border-bottom-color:var(--teal)}
+.md-resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.md-num{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column}
+.md-num strong{font:800 26px var(--fh);color:var(--c)}
+.md-num span{font-size:13px;color:var(--soft)}
+.md-leg{font-size:13px;color:var(--soft);white-space:pre-line}
+.pp-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.pp-proximas .vazio{text-align:left}
+.pp-item{padding:10px;gap:8px}
+.pp-item img{width:100%;height:auto;aspect-ratio:4/5;border-radius:8px;background:var(--bg2)}
+.pp-item h3{font-size:14px}
+@media(max-width:600px){.pp-grade{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.md-ferr .btn{flex:none}
+@media(max-width:600px){.md-ferr{flex-wrap:wrap}.md-ferr select{flex:1 1 100%}.md-ferr .esp{display:none}.md-ferr .btn{flex:1}}
+.pp-item{position:relative}
+.pp-selo{position:absolute;top:16px;left:16px;padding:3px 9px;border-radius:999px;background:#f5cf5c;color:#06331b;font:800 10px var(--fh);letter-spacing:.04em;text-transform:uppercase}
+.nt-parc{margin-top:6px}
+
+/* Mídia > Robô do WhatsApp */
+.rb-grade{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+@media(min-width:1100px){.rb-grade{grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr)}}
+.rb-sim,.rb-config{display:flex;flex-direction:column;gap:12px}
+.rb-exemplos{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rb-exemplos small{color:var(--mute);font-size:12px}
+.rb-resultado{display:flex;flex-direction:column;gap:12px}
+.rb-resultado:empty{display:none}
+.rb-diag{padding:10px 14px;border-radius:12px;background:rgba(15,192,172,.1);border:1px solid rgba(15,192,172,.35);font-size:14px}
+.rb-diag.nao{background:rgba(226,101,79,.1);border-color:rgba(226,101,79,.4)}
+.rb-artes{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.rb-canvas{width:100%;max-width:340px;height:auto;border-radius:8px;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.rb-canvas.story{max-width:200px}
+.rb-modos{display:flex;flex-direction:column;gap:8px}
+.rb-modo{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:center;gap:10px;color:var(--ink)}
+@media(max-width:600px){.rb-modo{grid-template-columns:1fr}}

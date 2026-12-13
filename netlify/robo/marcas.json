@@ -2,8 +2,8 @@
   {
     "nome": "ASPRA-MS",
     "sigla": "ASPRA-MS",
-    "cor1": "#0f2d52",
-    "cor2": "#c9a227",
+    "cor1": "#0b5a2f",
+    "cor2": "#f5cf5c",
     "estilo": "sobrio",
     "simbolo": "ramo",
     "palavras": "aspra",
@@ -14,7 +14,10 @@
     "hashtags": "#notadepesar #luto",
     "logo_fundo": "branco",
     "numeros": [],
-    "logo": null
+    "logo": null,
+    "slogan": "ASPRA somos todos nós.",
+    "hashtags_noticias": "#asprams #somostodosnos",
+    "modo_robo": "fila"
   },
   {
     "nome": "Modelo genérico",
@@ -31,6 +34,7 @@
     "rodape": "",
     "hashtags": "#notadepesar",
     "numeros": [],
-    "logo": null
+    "logo": null,
+    "modo_robo": "fila"
   }
 ]
