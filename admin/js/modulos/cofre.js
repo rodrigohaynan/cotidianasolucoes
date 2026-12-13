@@ -98,12 +98,12 @@ async function telaItens(el) {
               h('code', { class: secreto ? 'borrado' : '', onclick: e => e.currentTarget.classList.toggle('borrado') }, val),
               h('button', { class: 'btn mini sec', type: 'button', onclick: () => { ultimoUso = Date.now(); copia(val, rot + ' copiado. Será limpo em 30 s.'); setTimeout(() => navigator.clipboard.writeText('').catch(() => { }), 30000); } }, 'Copiar')) : null;
             const codigo = h('code', {}, '······');
-            det.append(campo('Usuário / login', d.usuario), campo('Senha', d.senha, true),
+            det.append(...[campo('Usuário / login', d.usuario), campo('Senha', d.senha, true),
               d.url ? h('div', { class: 'cofre-campo' }, h('small', {}, 'Endereço'), h('a', { href: /^https?:/.test(d.url) ? d.url : 'https://' + d.url, target: '_blank', rel: 'noopener noreferrer' }, d.url)) : null,
               d.totp ? h('div', { class: 'cofre-campo' }, h('small', {}, 'Código 2FA agora'), codigo, h('button', { class: 'btn mini sec', type: 'button', onclick: () => copia(codigo.dataset.v || '') }, 'Copiar')) : null,
               d.notas ? h('div', { class: 'cofre-campo cheio' }, h('small', {}, 'Notas'), h('p', {}, d.notas)) : null,
               h('div', { class: 'linha-btns' }, h('small', { class: 'dica' }, 'Atualizado em ' + dataBR(i.atualizado_em)), h('span', { class: 'esp' }),
-                h('button', { class: 'btn mini sec', type: 'button', onclick: () => editar(i, d) }, 'Editar')));
+                h('button', { class: 'btn mini sec', type: 'button', onclick: () => editar(i, d) }, 'Editar'))].filter(Boolean));
             if (d.totp) {
               const tick = async () => { try { const r = await totp(d.totp); codigo.textContent = r.codigo.replace(/(\d{3})/, '$1 ') + `  (${r.resta}s)`; codigo.dataset.v = r.codigo; } catch (e) { codigo.textContent = e.message; } };
               tick(); timer = setInterval(() => { if (!document.body.contains(codigo) || !chave) return clearInterval(timer); tick(); }, 1000);
