@@ -1,0 +1,8 @@
+{
+  "name": "cotidianasolucoes",
+  "private": true,
+  "description": "Site e painel da Cotidiana Soluções. Dependências só das funções do servidor (robô de artes de pesar).",
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1"
+  }
+}
