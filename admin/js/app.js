@@ -17,6 +17,7 @@ const MODULOS = [
   { id: 'caixa', rot: 'Caixa', ico: 'M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6', arq: 'caixa' },
   { id: 'plataformas', rot: 'Plataformas e redes', ico: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20', arq: 'cadastros' },
   { id: 'mensagens', rot: 'Mensagens e automações', ico: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z', arq: 'mensagens' },
+  { id: 'noticias', rot: 'Notícias e posts', ico: 'M4 4h13a1 1 0 0 1 1 1v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2zM18 8h2a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2M8 8h6M8 12h6M8 16h4', arq: 'noticias' },
   { id: 'pesar', rot: 'Robô de artes de pesar', ico: 'M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM12 7v6M9.5 9.5h5M8 17h8', arq: 'pesar' },
   { id: 'captacao', rot: 'Robô de captação', ico: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3', arq: 'captacao' },
   { id: 'mapa', rot: 'Mapa e potencial', ico: 'M1 6v16l7-4 8 4 7-4V2l-7 4-8-4zM8 2v16M16 6v16', arq: 'mapa' },

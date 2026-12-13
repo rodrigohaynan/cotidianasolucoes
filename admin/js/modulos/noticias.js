@@ -1,0 +1,335 @@
+// Notícias: título > texto > tags > imagem. O painel já sugere a arte do post de feed do Instagram
+// (com a identidade do cliente) e a legenda dentro dos limites do Instagram, e manda para aprovação.
+import { sb, q } from '../supa.js';
+import { h, limpa, toast, confirma, copia, waLink, dataHoraBR, carregando, erroEm } from '../ui.js';
+import { carregaFontes } from '../fontes-arte.js';
+import { desenhaNoticia, FORMATOS_N, MODELOS } from '../noticias/arte.js';
+import { geraLegenda, confere, separaTags, hashtag, montaHashtags, primeiraFrase, conta, LIMITE_LEGENDA, LIMITE_HASHTAGS, ANTES_DO_MAIS } from '../noticias/legenda.js';
+import { MARCAS_INICIAIS } from './pesar.js';
+
+const T_MARCAS = 'crm_artes_marcas', T_NOT = 'crm_noticias';
+const STATUS = [
+  { v: 'rascunho', r: 'Rascunho', c: '#6f879b' },
+  { v: 'aguardando', r: 'Aguardando aprovação', c: '#e0a43a' },
+  { v: 'aprovada', r: 'Aprovada', c: '#0fc0ac' },
+  { v: 'postada', r: 'Postada', c: '#2f7fd0' },
+  { v: 'recusada', r: 'Recusada', c: '#e2654f' },
+];
+const stt = v => STATUS.find(s => s.v === v) || STATUS[0];
+const CTA_PADRAO = 'Leia a matéria completa no link da bio.';
+
+// Exemplo fictício para testar
+const EXEMPLO = {
+  titulo: 'Associação inaugura novo espaço de atendimento jurídico para associados',
+  texto: 'A partir desta segunda-feira, os associados contam com um novo espaço de atendimento jurídico na sede da associação. O atendimento será de segunda a sexta, das 8h às 17h, com agendamento prévio pelo WhatsApp.\n\nSegundo a diretoria, a mudança reduz o tempo de espera e permite acompanhar os processos com mais proximidade. O espaço conta com sala reservada e equipe dedicada.\n\nPara agendar, basta enviar nome completo e número de matrícula. O serviço é gratuito para associados em dia.',
+  tags: ['Jurídico', 'Associados', 'Atendimento'],
+};
+
+function carregaImg(src) {
+  return new Promise((ok, falha) => { if (!src) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = falha; i.src = src; });
+}
+async function reduz(arquivoOuSrc, max = 1080, tipo = 'image/jpeg', qual = 0.82) {
+  const src = typeof arquivoOuSrc === 'string' ? arquivoOuSrc : await new Promise((ok, falha) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = falha; r.readAsDataURL(arquivoOuSrc); });
+  const img = await carregaImg(src);
+  const e = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * e); c.height = Math.round(img.height * e);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL(tipo, qual);
+}
+function logoEscuro(img) {
+  try {
+    const c = document.createElement('canvas'); c.width = 40; c.height = 40; const x = c.getContext('2d'); x.drawImage(img, 0, 0, 40, 40);
+    const p = x.getImageData(0, 0, 40, 40).data; let s = 0, n = 0;
+    for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 100) { s += (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11); n++; }
+    return n ? s / n < 110 : false;
+  } catch { return false; }
+}
+const baixa = (url, nome) => { const a = h('a', { href: url, download: nome }); document.body.append(a); a.click(); a.remove(); };
+const slug = s => String(s || 'noticia').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+
+export async function render(el) {
+  carregaFontes();
+  let marcas = [], lista = [];
+  const st = { marcaId: '', tags: [], img: null, imgSrc: '', ajuste: { zoom: 1, x: 0, y: 0 }, formato: 'feed', modelo: 'foto', id: null, logo: null, logoDe: '', legEditada: false };
+
+  // ---------- 1. título ----------
+  const titulo = h('textarea', { rows: 2, maxlength: 160, placeholder: 'Ex.: Associação inaugura novo espaço de atendimento', oninput: () => { contTit.textContent = `${conta(titulo.value)}/160`; mudou(); } });
+  const contTit = h('small', { class: 'nt-cont' }, '0/160');
+  // ---------- 2. texto ----------
+  const texto = h('textarea', { rows: 9, placeholder: 'Cole ou escreva o texto da notícia.', oninput: () => { contTxt.textContent = `${conta(texto.value).toLocaleString('pt-BR')} caracteres`; mudou(); } });
+  const contTxt = h('small', { class: 'nt-cont' }, '0 caracteres');
+  // ---------- 3. tags ----------
+  const chips = h('div', { class: 'nt-chips' });
+  const tagIn = h('input', { type: 'text', placeholder: 'Digite e aperte Enter (ou separe por vírgula)', enterkeyhint: 'done',
+    onkeydown: e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTags(tagIn.value); } else if (e.key === 'Backspace' && !tagIn.value && st.tags.length) { st.tags.pop(); pintaTags(); mudou(); } },
+    onblur: () => addTags(tagIn.value),
+    onpaste: e => { const t = e.clipboardData?.getData('text') || ''; if (/[,;\n#]/.test(t)) { e.preventDefault(); addTags(t); } } });
+  const infoTags = h('small', { class: 'dica' });
+  // ---------- 4. imagem ----------
+  const imgArq = h('input', { type: 'file', accept: 'image/*', style: { display: 'none' }, onchange: e => { if (e.target.files[0]) poeImg(e.target.files[0]); e.target.value = ''; } });
+  const imgInfo = h('span', { class: 'dica' }, 'Sem imagem: a arte sai no modelo "só texto". Dá para colar com Ctrl+V.');
+  const zoom = h('input', { type: 'range', min: 1, max: 3, step: 0.05, value: 1, 'aria-label': 'Zoom da imagem', oninput: () => { st.ajuste.zoom = +zoom.value; desenha(); } });
+  const fx = h('input', { type: 'range', min: -100, max: 100, step: 1, value: 0, 'aria-label': 'Imagem para os lados', oninput: () => { st.ajuste.x = +fx.value; desenha(); } });
+  const fy = h('input', { type: 'range', min: -100, max: 100, step: 1, value: 0, 'aria-label': 'Imagem para cima ou para baixo', oninput: () => { st.ajuste.y = +fy.value; desenha(); } });
+  const ajustes = h('div', { class: 'ps-ajustes', hidden: true }, h('label', {}, 'Zoom', zoom), h('label', {}, 'Para os lados', fx), h('label', {}, 'Para cima / baixo', fy));
+
+  // cliente e extras
+  const selMarca = h('select', { 'aria-label': 'Cliente', onchange: () => { st.marcaId = selMarca.value; aplicaMarca(); mudou(); } });
+  const cta = h('input', { type: 'text', placeholder: CTA_PADRAO, oninput: () => mudou() });
+  const fixas = h('input', { type: 'text', placeholder: 'Ex.: #aspra (entram em toda notícia deste cliente)', onchange: salvaFixas });
+  const chapeu = h('input', { type: 'text', maxlength: 28, placeholder: 'Sai da 1ª tag', oninput: () => { chapeu.dataset.editado = '1'; desenha(); } });
+
+  // ---------- prévia ----------
+  const canvas = h('canvas', { class: 'ps-canvas nt-canvas', width: 1080, height: 1350, role: 'img', 'aria-label': 'Sugestão de imagem do post' });
+  const moldura = h('div', { class: 'ps-moldura' }, canvas);
+  const abas = h('div', { class: 'msg-abas ps-abas' }, Object.entries(FORMATOS_N).map(([k, f]) => h('button', { type: 'button', class: 'msg-aba' + (k === 'feed' ? ' on' : ''), 'data-f': k,
+    onclick: () => { st.formato = k; abas.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.f === k)); moldura.classList.toggle('quad', k === 'quadrado'); desenha(); } }, f.r)));
+  const selModelo = h('select', { 'aria-label': 'Modelo da arte', onchange: () => { st.modelo = selModelo.value; desenha(); } }, MODELOS.map(m => h('option', { value: m.v }, m.r)));
+  const leg = h('textarea', { rows: 12, class: 'ps-legenda', 'aria-label': 'Legenda do post', oninput: () => { st.legEditada = true; conferir(); } });
+  const contLeg = h('div', { class: 'nt-contador' });
+  const avisosLeg = h('ul', { class: 'nt-avisos' });
+  const podeCompartilhar = !!(navigator.canShare && navigator.share);
+
+  const historico = h('div', { class: 'cartoes ps-hist' });
+  const filtroHist = h('select', { 'aria-label': 'Filtrar por situação', onchange: () => desenhaHist() }, h('option', { value: '' }, 'Todas'), STATUS.map(s => h('option', { value: s.v }, s.r)));
+
+  const passo = (n, tit, ...filhos) => h('div', { class: 'cartao nt-passo' }, h('h3', {}, h('span', { class: 'nt-num' }, n), tit), ...filhos);
+
+  el.append(
+    h('p', { class: 'dica ps-intro' }, 'Preencha a notícia na ordem: título, texto, tags e imagem. O painel já sugere a imagem do post de feed com a identidade do cliente e a legenda dentro dos limites do Instagram (2.200 caracteres e 5 hashtags).'),
+    h('div', { class: 'ps-grade' },
+      h('section', { class: 'ps-col' },
+        h('div', { class: 'cartao' },
+          h('div', { class: 'ps-linha' }, h('label', { class: 'ps-marca' }, 'Cliente', selMarca),
+            h('a', { class: 'btn sec', href: '#/pesar', title: 'Logo, cores e WhatsApp de quem aprova ficam nas marcas (mesmas do robô de artes)' }, 'Marcas')),
+          h('div', { class: 'linha-btns' }, h('button', { class: 'btn mini sec', type: 'button', onclick: exemplo }, 'Ver exemplo'), h('button', { class: 'btn mini sec', type: 'button', onclick: limparTudo }, 'Nova notícia'))),
+        passo(1, 'Título', h('label', {}, h('span', { class: 'nt-rot' }, 'Título da notícia', contTit), titulo)),
+        passo(2, 'Texto', h('label', {}, h('span', { class: 'nt-rot' }, 'Texto completo', contTxt), texto)),
+        passo(3, 'Tags', chips, tagIn, infoTags),
+        passo(4, 'Imagem',
+          h('div', { class: 'linha-btns' }, h('button', { class: 'btn sec', type: 'button', onclick: () => imgArq.click() }, 'Escolher imagem'),
+            h('button', { class: 'btn mini sec', type: 'button', onclick: tiraImg }, 'Tirar imagem'), imgArq),
+          imgInfo, ajustes),
+        h('details', { class: 'ps-grupo' }, h('summary', {}, 'Mais opções'),
+          h('div', { class: 'grade-form' },
+            h('label', {}, 'Etiqueta na arte', chapeu),
+            h('label', {}, 'Chamada no fim da legenda', cta),
+            h('label', { class: 'cheio' }, 'Hashtags fixas deste cliente', fixas)))),
+      h('section', { class: 'ps-col ps-previa' },
+        h('div', { class: 'cartao ps-fixo' },
+          h('h3', {}, 'Sugestão de post (feed)'),
+          abas,
+          h('label', {}, 'Modelo', selModelo),
+          moldura,
+          h('div', { class: 'linha-btns' },
+            h('button', { class: 'btn pri', type: 'button', onclick: baixar }, 'Baixar imagem'),
+            podeCompartilhar ? h('button', { class: 'btn wa', type: 'button', onclick: compartilhar }, 'Compartilhar') : null,
+            h('button', { class: 'btn mini sec', type: 'button', onclick: outroModelo }, 'Outra sugestão')),
+          h('label', {}, h('span', { class: 'nt-rot' }, 'Legenda sugerida', contLeg), leg),
+          avisosLeg,
+          h('div', { class: 'linha-btns' },
+            h('button', { class: 'btn sec', type: 'button', onclick: () => copia(leg.value, 'Legenda copiada.') }, 'Copiar legenda'),
+            h('button', { class: 'btn mini sec', type: 'button', onclick: () => { st.legEditada = false; atualizaLegenda(); } }, 'Refazer legenda')),
+          h('div', { class: 'linha-btns nt-salvar' },
+            h('button', { class: 'btn sec', type: 'button', onclick: () => salvar('rascunho') }, 'Salvar'),
+            h('button', { class: 'btn pri', type: 'button', onclick: () => salvar('aguardando', true) }, 'Enviar para aprovação'))))),
+    h('div', { class: 'ps-hist-topo' }, h('h2', {}, 'Notícias'), filtroHist),
+    historico);
+
+  const colar = e => {
+    if (!el.isConnected) return removeEventListener('paste', colar);
+    const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+    if (item) { e.preventDefault(); poeImg(item.getAsFile()); }
+  };
+  addEventListener('paste', colar);
+
+  // ---------- funções ----------
+  const marcaAtual = () => marcas.find(m => m.id === st.marcaId) || marcas[0] || {};
+  const noticia = () => ({ titulo: titulo.value, texto: texto.value, tags: st.tags, cta: cta.value.trim() || CTA_PADRAO });
+  const regrasMarca = () => ({ hashtags: marcaAtual().hashtags_noticias || '' });
+
+  function aplicaMarca() { fixas.value = marcaAtual().hashtags_noticias || ''; st.logoDe = ''; pintaTags(); }
+  async function salvaFixas() {
+    const m = marcaAtual(); if (!m.id) return;
+    const v = fixas.value.trim();
+    try { await q(sb.from(T_MARCAS).update({ hashtags_noticias: v }).eq('id', m.id)); m.hashtags_noticias = v; pintaTags(); mudou(); }
+    catch (e) { toast('Não consegui salvar as hashtags: ' + e.message, 'erro'); }
+  }
+
+  function addTags(t) {
+    const novas = separaTags(t);
+    tagIn.value = '';
+    if (!novas.length) return;
+    for (const n of novas) if (!st.tags.some(x => hashtag(x) === hashtag(n))) st.tags.push(n);
+    pintaTags(); mudou();
+  }
+  function pintaTags() {
+    const { usadas } = montaHashtags(st.tags, marcaAtual().hashtags_noticias || '');
+    limpa(chips).append(...st.tags.map((t, i) => h('span', { class: 'nt-chip' + (usadas.includes(hashtag(t)) ? '' : ' fora') }, hashtag(t),
+      h('button', { type: 'button', 'aria-label': 'Tirar ' + t, onclick: () => { st.tags.splice(i, 1); pintaTags(); mudou(); } }, '×'))));
+    const fixasN = montaHashtags([], marcaAtual().hashtags_noticias || '', 99).usadas.length;
+    infoTags.textContent = `As tags viram hashtags na legenda. O Instagram aceita ${LIMITE_HASHTAGS} por post` + (fixasN ? ` (${fixasN} fixa${fixasN > 1 ? 's' : ''} do cliente entra${fixasN > 1 ? 'm' : ''} antes das suas).` : '.') +
+      (st.tags.length + fixasN > LIMITE_HASHTAGS ? ' As riscadas ficam de fora.' : '');
+    if (!chapeu.dataset.editado) chapeu.value = st.tags[0] || '';
+  }
+
+  async function poeImg(arq) {
+    try {
+      st.imgSrc = await reduz(arq, 1400);
+      st.img = await carregaImg(st.imgSrc);
+      st.ajuste = { zoom: 1, x: 0, y: 0 }; zoom.value = 1; fx.value = 0; fy.value = 0;
+      ajustes.hidden = false; imgInfo.textContent = 'Imagem colocada. Ajuste o enquadramento se precisar.';
+      if (st.modelo === 'texto') { st.modelo = 'foto'; selModelo.value = 'foto'; }
+      desenha();
+    } catch { toast('Não consegui abrir essa imagem.', 'erro'); }
+  }
+  function tiraImg() { st.img = null; st.imgSrc = ''; ajustes.hidden = true; imgInfo.textContent = 'Sem imagem: a arte sai no modelo "só texto".'; desenha(); }
+  function outroModelo() {
+    const ops = MODELOS.filter(m => st.img || !m.foto);
+    const i = ops.findIndex(m => m.v === st.modelo);
+    st.modelo = ops[(i + 1) % ops.length].v; selModelo.value = st.modelo; desenha();
+  }
+
+  function atualizaLegenda() {
+    if (!st.legEditada) {
+      const r = geraLegenda(noticia(), regrasMarca());
+      leg.value = titulo.value.trim() ? r.legenda : '';
+      st.cortado = r.cortado;
+    }
+    conferir();
+  }
+  function conferir() {
+    const c = confere(leg.value);
+    limpa(contLeg).append(
+      h('span', { class: c.caracteres > LIMITE_LEGENDA ? 'ruim' : '' }, `${c.caracteres.toLocaleString('pt-BR')}/${LIMITE_LEGENDA.toLocaleString('pt-BR')}`),
+      h('span', { class: c.hashtags > LIMITE_HASHTAGS ? 'ruim' : '' }, `${c.hashtags}/${LIMITE_HASHTAGS} hashtags`));
+    const av = [...c.avisos];
+    if (!st.legEditada && st.cortado) av.unshift('O texto era maior que o limite: a legenda traz um resumo. O texto completo fica no link.');
+    limpa(avisosLeg).append(...av.map(a => h('li', {}, a)));
+  }
+  function mudou() { atualizaLegenda(); desenha(); }
+
+  async function logoDaMarca() {
+    const m = marcaAtual();
+    if (st.logoDe === (m.id + (m.logo || '').length)) return st.logo;
+    st.logoDe = m.id + (m.logo || '').length;
+    st.logo = m.logo ? await carregaImg(m.logo).catch(() => null) : null;
+    if (st.logo && m.logo_fundo !== 'branco' && m.logo_fundo !== 'nenhum') m.logo_escuro = logoEscuro(st.logo);
+    return st.logo;
+  }
+  async function desenhaEm(cv, formato = st.formato) {
+    await carregaFontes();
+    const logo = await logoDaMarca();
+    return desenhaNoticia({ canvas: cv, formato, modelo: st.modelo, titulo: titulo.value.trim(), chapeu: chapeu.value, subtitulo: primeiraFrase(texto.value),
+      marca: marcaAtual(), logo, imagem: st.img, ajuste: st.ajuste });
+  }
+  let pedido = 0;
+  function desenha() { const n = ++pedido; requestAnimationFrame(async () => { if (n === pedido) await desenhaEm(canvas); }); }
+
+  const paraBlob = (cv, tipo = 'image/jpeg') => new Promise(ok => cv.toBlob(ok, tipo, 0.92));
+  const nomeArq = () => `noticia-${slug(titulo.value)}-${st.formato}.jpg`;
+  async function baixar() {
+    if (!titulo.value.trim()) return toast('Escreva o título primeiro.', 'erro');
+    const url = URL.createObjectURL(await paraBlob(await desenhaEm(document.createElement('canvas'))));
+    baixa(url, nomeArq()); setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+  async function compartilhar() {
+    if (!titulo.value.trim()) return toast('Escreva o título primeiro.', 'erro');
+    const arq = new File([await paraBlob(await desenhaEm(document.createElement('canvas')))], nomeArq(), { type: 'image/jpeg' });
+    try {
+      // a legenda vai copiada: o Instagram não aceita texto junto com a imagem compartilhada
+      try { await navigator.clipboard.writeText(leg.value); toast('Legenda copiada. É só colar no Instagram.'); } catch { }
+      if (navigator.canShare({ files: [arq] })) await navigator.share({ files: [arq] });
+      else toast('Este aparelho não compartilha imagens. Use Baixar.', 'erro');
+    } catch (e) { if (e.name !== 'AbortError') toast('Não consegui compartilhar.', 'erro'); }
+  }
+  async function miniatura() {
+    const cv = await desenhaEm(document.createElement('canvas'));
+    const c = document.createElement('canvas'); c.width = 324; c.height = Math.round(324 * cv.height / cv.width);
+    c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.72);
+  }
+  async function salvar(status, avisar = false) {
+    if (!titulo.value.trim()) return toast('Escreva o título primeiro.', 'erro');
+    const c = confere(leg.value);
+    if (status === 'aguardando' && !c.ok && !await confirma('A legenda passou do limite do Instagram (' + c.avisos.slice(0, 2).join(' ') + ') Enviar assim mesmo?')) return;
+    const m = marcaAtual();
+    const reg = { marca_id: m.id || null, marca_nome: m.nome || '', titulo: titulo.value.trim(), texto: texto.value, tags: st.tags, imagem: st.imgSrc ? await reduz(st.imgSrc, 1080, 'image/jpeg', 0.8) : null,
+      ajuste: st.ajuste, modelo: st.modelo, formato: st.formato, chapeu: chapeu.value.trim(), cta: cta.value.trim(), legenda: leg.value, status, miniatura: await miniatura() };
+    try {
+      const salvo = st.id ? await q(sb.from(T_NOT).update(reg).eq('id', st.id).select().single()) : await q(sb.from(T_NOT).insert(reg).select().single());
+      st.id = salvo.id;
+      toast(status === 'aguardando' ? 'Enviada para aprovação.' : 'Notícia salva.');
+      if (avisar && m.aprovador) {
+        const link = waLink(m.aprovador, `Post de notícia para aprovação (${m.nome}): ${reg.titulo}. Está no painel em Notícias.\n\n${leg.value}`);
+        if (link) window.open(link, '_blank', 'noopener');
+      }
+      await carregaLista();
+    } catch (e) {
+      toast(/quota|exceed/i.test(e.message) ? 'Memória do navegador cheia. Apague notícias antigas ou use uma imagem menor.' : 'Não consegui salvar: ' + e.message, 'erro');
+    }
+  }
+  function limparTudo() {
+    titulo.value = ''; texto.value = ''; cta.value = ''; chapeu.value = ''; delete chapeu.dataset.editado;
+    st.tags = []; st.id = null; st.legEditada = false; tiraImg(); pintaTags();
+    titulo.dispatchEvent(new Event('input')); texto.dispatchEvent(new Event('input')); titulo.focus();
+  }
+  function exemplo() {
+    limparTudo();
+    titulo.value = EXEMPLO.titulo; texto.value = EXEMPLO.texto; st.tags = [...EXEMPLO.tags]; pintaTags();
+    titulo.dispatchEvent(new Event('input')); texto.dispatchEvent(new Event('input'));
+  }
+  async function abrir(n) {
+    limparTudo();
+    st.id = n.id;
+    if (n.marca_id && marcas.some(m => m.id === n.marca_id)) { st.marcaId = n.marca_id; selMarca.value = n.marca_id; aplicaMarca(); }
+    titulo.value = n.titulo || ''; texto.value = n.texto || ''; cta.value = n.cta || ''; st.tags = [...(n.tags || [])];
+    chapeu.value = n.chapeu || ''; if (n.chapeu) chapeu.dataset.editado = '1';
+    st.formato = n.formato || 'feed'; abas.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.f === st.formato)); moldura.classList.toggle('quad', st.formato === 'quadrado');
+    st.modelo = n.modelo || 'foto'; selModelo.value = st.modelo;
+    if (n.imagem) { st.imgSrc = n.imagem; st.img = await carregaImg(n.imagem).catch(() => null); st.ajuste = n.ajuste || { zoom: 1, x: 0, y: 0 }; zoom.value = st.ajuste.zoom; fx.value = st.ajuste.x; fy.value = st.ajuste.y; ajustes.hidden = !st.img; }
+    pintaTags();
+    contTit.textContent = `${conta(titulo.value)}/160`; contTxt.textContent = `${conta(texto.value).toLocaleString('pt-BR')} caracteres`;
+    leg.value = n.legenda || ''; st.legEditada = !!n.legenda;
+    conferir(); desenha(); el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ---------- lista ----------
+  function desenhaHist() {
+    const f = filtroHist.value;
+    const vis = lista.filter(n => !f || n.status === f);
+    if (!vis.length) { limpa(historico).append(h('p', { class: 'vazio' }, lista.length ? 'Nada com esse filtro.' : 'Nenhuma notícia salva ainda.')); return; }
+    limpa(historico).append(...vis.map(n => {
+      const S = stt(n.status);
+      return h('article', { class: 'cartao ps-item' },
+        n.miniatura ? h('img', { src: n.miniatura, alt: 'Post: ' + n.titulo, width: 324, height: n.formato === 'quadrado' ? 324 : 405, loading: 'lazy', class: n.formato === 'quadrado' ? 'quad' : '' }) : null,
+        h('header', {}, h('h3', {}, n.titulo), h('small', {}, [n.marca_nome, dataHoraBR(n.criado_em)].filter(Boolean).join(' · '))),
+        h('div', { class: 'msg-etqs' }, h('span', { class: 'tag', style: { '--c': S.c } }, S.r)),
+        h('div', { class: 'linha-btns' },
+          h('button', { class: 'btn mini sec', type: 'button', onclick: () => abrir(n) }, 'Abrir'),
+          n.status !== 'aprovada' && n.status !== 'postada' ? h('button', { class: 'btn mini pri', type: 'button', onclick: () => muda(n, 'aprovada') }, 'Aprovar') : null,
+          n.status === 'aprovada' ? h('button', { class: 'btn mini sec', type: 'button', onclick: () => muda(n, 'postada') }, 'Marcar postada') : null,
+          n.status === 'aguardando' ? h('button', { class: 'btn mini perigo', type: 'button', onclick: () => muda(n, 'recusada') }, 'Recusar') : null,
+          h('button', { class: 'btn mini perigo', type: 'button', onclick: async () => { if (await confirma(`Excluir a notícia "${n.titulo}"?`)) { await q(sb.from(T_NOT).delete().eq('id', n.id)); carregaLista(); } } }, 'Excluir')));
+    }));
+  }
+  async function muda(n, status) { await q(sb.from(T_NOT).update({ status }).eq('id', n.id)); toast(stt(status).r + '.'); carregaLista(); }
+  async function carregaLista() {
+    try { lista = await q(sb.from(T_NOT).select('*').order('criado_em', { ascending: false }).limit(60)); desenhaHist(); }
+    catch (e) { erroEm(historico, e); }
+  }
+  async function carregaMarcas() {
+    marcas = await q(sb.from(T_MARCAS).select('*').order('nome'));
+    if (!marcas.length) { await q(sb.from(T_MARCAS).insert(MARCAS_INICIAIS)); marcas = await q(sb.from(T_MARCAS).select('*').order('nome')); }
+    limpa(selMarca).append(...marcas.map(m => h('option', { value: m.id }, m.nome)));
+    st.marcaId = marcas[0]?.id || ''; selMarca.value = st.marcaId;
+  }
+
+  // ---------- início ----------
+  carregando(historico);
+  try {
+    await carregaMarcas();
+    aplicaMarca(); pintaTags(); atualizaLegenda(); desenha();
+    carregaLista();
+  } catch (e) { erroEm(el, e); }
+}

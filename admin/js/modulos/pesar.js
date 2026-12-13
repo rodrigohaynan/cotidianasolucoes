@@ -4,7 +4,8 @@
 import { sb, q } from '../supa.js';
 import { h, limpa, modal, toast, confirma, copia, waLink, dataHoraBR, carregando, erroEm } from '../ui.js';
 import { extrai, legenda, achaMarca, ABERTURA_PADRAO } from '../pesar/extrai.js';
-import { desenhaArte, FORMATOS, ESTILOS, SIMBOLOS, FONTES } from '../pesar/arte.js';
+import { desenhaArte, FORMATOS, ESTILOS, SIMBOLOS } from '../pesar/arte.js';
+import { carregaFontes } from '../fontes-arte.js';
 
 const T_MARCAS = 'crm_artes_marcas', T_ARTES = 'crm_artes';
 const STATUS = [
@@ -20,7 +21,7 @@ const EXEMPLO = `Bom dia, pessoal. Faleceu hoje o associado 1º Sgt PM RR João 
 O velório será na Capela Pax Primavera, sala 2, a partir das 14h.
 Sepultamento amanhã às 9h no Cemitério Santo Antônio. Campo Grande-MS`;
 
-const MARCAS_INICIAIS = [
+export const MARCAS_INICIAIS = [
   { nome: 'ASPRA-MS', sigla: 'ASPRA-MS', cor1: '#0f2d52', cor2: '#c9a227', estilo: 'sobrio', simbolo: 'ramo', palavras: 'aspra', titulo: 'Nota de pesar',
     abertura: 'A diretoria da {marca} comunica, com profundo pesar, o falecimento', final: 'Nossos sentimentos aos familiares e amigos. Que Deus conforte o coração de todos.',
     rodape: 'ASPRA-MS', hashtags: '#notadepesar #luto', logo_fundo: 'branco' },
@@ -72,20 +73,6 @@ function logoEscuro(img) {
     for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 100) { s += (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11); n++; }
     return n ? s / n < 110 : false;
   } catch { return false; }
-}
-let fontesProntas = null;
-function carregaFontes() {
-  // fontes servidas pelo próprio site (as mesmas que o robô do WhatsApp usa)
-  fontesProntas ||= Promise.all([
-    ['Cormorant', FONTES.nome, '700', 'normal'], ['Cormorant', FONTES.nome, '600', 'normal'], ['Cormorant', FONTES.nome, '600', 'italic', '600i'],
-    ['DMSans', FONTES.texto, '400'], ['DMSans', FONTES.texto, '500'], ['DMSans', FONTES.texto, '700'],
-    ['Montserrat', FONTES.titulo, '700'], ['Montserrat', FONTES.titulo, '800'],
-  ].map(([arq, fam, peso, estilo = 'normal', suf]) => {
-    const f = new FontFace(fam, `url(/admin/fontes/${arq}-${suf || peso}.ttf)`, { weight: peso, style: estilo });
-    document.fonts.add(f);
-    return f.load().catch(() => null);
-  }));
-  return fontesProntas;
 }
 const baixa = (url, nome) => { const a = h('a', { href: url, download: nome }); document.body.append(a); a.click(); a.remove(); };
 const slug = s => String(s || 'arte').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
