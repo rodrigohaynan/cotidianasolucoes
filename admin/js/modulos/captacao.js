@@ -4,8 +4,6 @@ import { h, limpa, toast, carregando, erroEm, etiqueta, waLink } from '../ui.js'
 import { UFS } from '../crud.js';
 import { SEGMENTOS, scoreCaptacao, corScore } from '../score.js';
 
-const OVERPASS = 'https://overpass-api.de/api/interpreter';
-const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
 
 export async function render(el) {
   const seg = h('select', { required: true }, SEGMENTOS.map(s => h('option', { value: s.id }, s.r)));
@@ -26,17 +24,15 @@ export async function render(el) {
     status, res);
 
   async function buscar(segId, cid, est) {
-    carregando(res, 'Localizando a cidade…'); status.textContent = '';
+    carregando(res, 'Procurando estabelecimentos… (pode levar até 1 minuto)'); status.textContent = '';
     try {
-      const g = await (await fetch(`${NOMINATIM}?format=json&limit=1&countrycodes=br&city=${encodeURIComponent(cid)}&state=${encodeURIComponent(est)}`, { headers: { 'Accept-Language': 'pt-BR' } })).json();
-      if (!g.length) throw new Error('Cidade não encontrada.');
-      const [s, n, w, e] = g[0].boundingbox.map(Number);
       const S = SEGMENTOS.find(x => x.id === segId);
-      const filtros = S.osm.map(([k, v]) => `nwr["${k}"~"^(${v})$"]["name"](${s},${w},${n},${e});`).join('');
-      carregando(res, 'Procurando estabelecimentos…');
-      const r = await fetch(OVERPASS, { method: 'POST', body: 'data=' + encodeURIComponent(`[out:json][timeout:40];(${filtros});out center tags 400;`) });
-      if (!r.ok) throw new Error('O serviço de mapas está ocupado. Tente de novo em 1 minuto.');
-      const dados = await r.json();
+      const { data: ses } = await sb.auth.getSession();
+      const r = await fetch('/api/captacao', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ses.session?.access_token },
+        body: JSON.stringify({ cidade: cid, uf: est, filtros: S.osm }) });
+      const dados = await r.json().catch(() => ({ erro: 'Resposta inválida do servidor.' }));
+      if (!r.ok) throw new Error(dados.erro || 'Falha na busca.');
+      dados.elements = dados.elementos;
       const achados = dados.elements.map(x => {
         const t = x.tags || {}; const sc = scoreCaptacao(t, segId);
         return {
