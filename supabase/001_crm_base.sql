@@ -207,9 +207,37 @@ create table if not exists public.crm_captacao (
   motivo_score text,
   importado boolean not null default false,
   descartado boolean not null default false,
+  bairro text,
+  email text,
+  instagram text,
+  cnpj text,
+  porte text,
+  capital_social numeric,
+  cnae text,
+  situacao text,
+  observacao text,
+  enriquecido boolean not null default false,
   criado_em timestamptz not null default now(),
   unique (fonte, fonte_id)
 );
+create index if not exists crm_captacao_cidade on public.crm_captacao (uf, cidade);
+
+-- Panorama de mercado por cidade e segmento (importado de levantamentos/planilhas; dados agregados)
+create table if not exists public.crm_mercado (
+  id uuid primary key default gen_random_uuid(),
+  cidade text not null,
+  uf text not null,
+  segmento text not null,
+  potencial text,
+  ativas int,
+  novas_12m int,
+  ideia_oferta text,
+  mei int, me int, epp int, demais int,
+  idade_media numeric,
+  bairro_principal text,
+  criado_em timestamptz not null default now()
+);
+create index if not exists crm_mercado_cidade on public.crm_mercado (uf, cidade);
 
 -- Gatilhos, RLS e políticas
 do $$
@@ -221,7 +249,7 @@ begin
     execute format('create trigger %1$s_tocar before update on public.%1$s for each row execute function public.crm_tocar()', t);
   end loop;
 
-  foreach t in array array['crm_equipe','crm_clientes','crm_agenda','crm_tarefas','crm_caixa','crm_contratos','crm_modelos_contrato','crm_mensagens','crm_plataformas','crm_cofre_config','crm_cofre','crm_captacao']
+  foreach t in array array['crm_equipe','crm_clientes','crm_agenda','crm_tarefas','crm_caixa','crm_contratos','crm_modelos_contrato','crm_mensagens','crm_plataformas','crm_cofre_config','crm_cofre','crm_captacao','crm_mercado']
   loop
     execute format('alter table public.%s enable row level security', t);
     execute format('revoke all on public.%s from anon', t);

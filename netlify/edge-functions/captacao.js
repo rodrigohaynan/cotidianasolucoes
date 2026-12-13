@@ -41,7 +41,7 @@ export default async (req) => {
   const geo = g.ok ? await g.json() : [];
   if (!geo.length) return json(404, { erro: 'Cidade não encontrada.' });
   const [s, n, w, e] = geo[0].boundingbox.map(Number);
-  const ql = `[out:json][timeout:15];(${filtros.map(([k, v]) => `nwr["${k}"~"^(${v})$"]["name"](${s},${w},${n},${e});`).join('')});out center tags 400;`;
+  const ql = `[out:json][timeout:15];(${filtros.map(([k, v]) => (v === '.' ? `nwr["${k}"]["name"]` : `nwr["${k}"~"^(${v})$"]["name"]`) + `(${s},${w},${n},${e});`).join('')});out center tags 2000;`;
 
   const erros = [];
   for (const url of OVERPASS) {
@@ -53,7 +53,7 @@ export default async (req) => {
       if (!r.ok || !t.trim().startsWith('{')) { erros.push(`${new URL(url).host}: ${r.status} ${t.slice(0, 80)}`); continue; }
       const d = JSON.parse(t);
       if (!Array.isArray(d.elements)) { erros.push(`${new URL(url).host}: ${d.error || d.remark || 'sem dados'}`); continue; }
-      return json(200, { cidade: geo[0].display_name, elementos: d.elements });
+      return json(200, { cidade: geo[0].display_name, caixa: [s, w, n, e], elementos: d.elements });
     } catch (err) { erros.push(`${new URL(url).host}: ${err.message}`); }
   }
   return json(502, { erro: 'O serviço público de mapas está ocupado. Tente de novo em alguns minutos. (' + erros.join(' / ') + ')' });
