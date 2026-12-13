@@ -222,6 +222,28 @@ create table if not exists public.crm_captacao (
 );
 create index if not exists crm_captacao_cidade on public.crm_captacao (uf, cidade);
 
+-- Projetos da Cotidiana (próprios e oferecidos/feitos para clientes)
+create table if not exists public.crm_projetos (
+  id uuid primary key default gen_random_uuid(),
+  nome text not null,
+  origem text not null default 'proprio' check (origem in ('proprio','oferecido','cliente')),
+  cliente_nome text,
+  cliente_id uuid references public.crm_clientes(id) on delete set null,
+  status text not null default 'desenvolvimento',
+  servico text,
+  categoria text,
+  area text,
+  responsavel text,
+  url text,
+  resultado text,
+  descricao text,
+  destaque boolean not null default false,
+  observacoes text,
+  criado_por text default (auth.jwt()->>'email'),
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);
+
 -- Panorama de mercado por cidade e segmento (importado de levantamentos/planilhas; dados agregados)
 create table if not exists public.crm_mercado (
   id uuid primary key default gen_random_uuid(),
@@ -243,13 +265,13 @@ create index if not exists crm_mercado_cidade on public.crm_mercado (uf, cidade)
 do $$
 declare t text;
 begin
-  foreach t in array array['crm_clientes','crm_agenda','crm_tarefas','crm_caixa','crm_contratos','crm_modelos_contrato','crm_mensagens','crm_plataformas','crm_cofre']
+  foreach t in array array['crm_clientes','crm_agenda','crm_tarefas','crm_caixa','crm_contratos','crm_modelos_contrato','crm_mensagens','crm_plataformas','crm_cofre','crm_projetos']
   loop
     execute format('drop trigger if exists %1$s_tocar on public.%1$s', t);
     execute format('create trigger %1$s_tocar before update on public.%1$s for each row execute function public.crm_tocar()', t);
   end loop;
 
-  foreach t in array array['crm_equipe','crm_clientes','crm_agenda','crm_tarefas','crm_caixa','crm_contratos','crm_modelos_contrato','crm_mensagens','crm_plataformas','crm_cofre_config','crm_cofre','crm_captacao','crm_mercado']
+  foreach t in array array['crm_equipe','crm_clientes','crm_agenda','crm_tarefas','crm_caixa','crm_contratos','crm_modelos_contrato','crm_mensagens','crm_plataformas','crm_cofre_config','crm_cofre','crm_captacao','crm_mercado','crm_projetos']
   loop
     execute format('alter table public.%s enable row level security', t);
     execute format('revoke all on public.%s from anon', t);

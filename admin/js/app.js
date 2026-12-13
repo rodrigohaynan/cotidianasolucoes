@@ -12,6 +12,7 @@ const MODULOS = [
   { id: 'agenda', rot: 'Agenda', ico: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', arq: 'agenda' },
   { id: 'clientes', rot: 'Clientes e leads', ico: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8', arq: 'cadastros' },
   { id: 'contratos', rot: 'Contratos fechados', ico: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4', arq: 'cadastros' },
+  { id: 'projetos', rot: 'Projetos', ico: 'M2 7h20v13a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20', arq: 'projetos' },
   { id: 'modelos', rot: 'Modelos de contrato', ico: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5', arq: 'modelos' },
   { id: 'caixa', rot: 'Caixa', ico: 'M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6', arq: 'caixa' },
   { id: 'plataformas', rot: 'Plataformas e redes', ico: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20', arq: 'cadastros' },
