@@ -9,6 +9,8 @@ import { carregaLeaflet } from './mapa.js';
 
 const MSG_PADRAO = 'Olá! Tudo bem? Sou {meu_nome}, da Cotidiana Soluções. Vi a {empresa} aqui em {cidade} e acredito que um site, sistema ou gestão de redes sob medida pode ajudar no dia a dia de vocês. Posso te mostrar em 10 minutos alguns projetos que fizemos?';
 const NOMES_UF = { AC: 'Acre', AL: 'Alagoas', AP: 'Amapá', AM: 'Amazonas', BA: 'Bahia', CE: 'Ceará', DF: 'Distrito Federal', ES: 'Espírito Santo', GO: 'Goiás', MA: 'Maranhão', MT: 'Mato Grosso', MS: 'Mato Grosso do Sul', MG: 'Minas Gerais', PA: 'Pará', PB: 'Paraíba', PR: 'Paraná', PE: 'Pernambuco', PI: 'Piauí', RJ: 'Rio de Janeiro', RN: 'Rio Grande do Norte', RS: 'Rio Grande do Sul', RO: 'Rondônia', RR: 'Roraima', SC: 'Santa Catarina', SP: 'São Paulo', SE: 'Sergipe', TO: 'Tocantins' };
+const igUser = t => String(t).replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').split(/[/?#]/)[0];
+const igLink = t => 'https://www.instagram.com/' + igUser(t) + '/';
 const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\b(ltda|me|epp|eireli|s\/?a|sa)\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const soDig = t => String(t || '').replace(/\D/g, '');
 const espera = ms => new Promise(ok => setTimeout(ok, ms));
@@ -305,7 +307,7 @@ export async function render(el, ctx) {
           i.telefone ? h('span', {}, '📞 ', i.telefone) : h('span', { class: 'dica' }, 'sem telefone'),
           i.email ? h('a', { href: 'mailto:' + i.email }, '✉ ', i.email) : null,
           i.site ? h('a', { href: /^https?:/.test(i.site) ? i.site : 'https://' + i.site, target: '_blank', rel: 'noopener noreferrer' }, '🌐 site') : h('span', { class: 'oport' }, 'sem site'),
-          i.instagram ? h('span', {}, '📷 ', i.instagram) : null,
+          i.instagram ? h('a', { href: igLink(i.instagram), target: '_blank', rel: 'noopener' }, '📷 @', igUser(i.instagram)) : null,
           h('small', { class: 'dica' }, 'fonte: ' + fonte))),
       h('div', { class: 'cap-acoes' },
         w ? h('a', { class: 'btn mini wa', href: w, target: '_blank', rel: 'noopener', title: 'Abre o WhatsApp com a mensagem de primeiro contato' }, 'WhatsApp') : null,
