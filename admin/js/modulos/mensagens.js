@@ -234,13 +234,13 @@ export async function render(el, ctx) {
       conta.textContent = lim ? `${n} / ${lim} caracteres` : `${n} caracteres`;
       conta.classList.toggle('alerta', !!lim && n > lim);
       const ex = { nome: 'Maria Souza', empresa: 'Loja Exemplo', segmento: 'Varejo', cidade: 'Itapoá' };
-      const extra = { produto: 'o produto', valor: 'R$ 199,90', link: 'https://…', data: '20/12', horario: '14h', marca: dono.value ? (nomeCliente(dono.value) || 'cliente') : 'Cotidiana Soluções' };
+      const extra = { produto: 'Kit Limpeza', valor: 'R$ 199,90', link: 'https://…', data: '20/12', horario: '14h', marca: dono.value ? (nomeCliente(dono.value) || 'cliente') : 'Cotidiana Soluções' };
       const C = canal(c);
-      limpa(previa).append(h('div', { class: 'msg-cel-topo', style: { '--c': C.c } }, C.ico + ' ' + C.r),
+      limpa(previa).append(...[h('div', { class: 'msg-cel-topo', style: { '--c': C.c } }, C.ico + ' ' + C.r),
         c === 'instagram_comentario' && publica.value ? bolha('💬 ' + preenche(publica.value, ex, ctx.membro, extra), 'publica') : null,
         bolha(preenche(texto.value || 'Digite a mensagem…', ex, ctx.membro, extra), 'eu'),
         lerBotoes().length ? h('div', { class: 'msg-botoes' }, lerBotoes().map(b => h('span', {}, b))) : null,
-        ...(tp === 'sequencia' ? lerPassos().flatMap(p => [h('div', { class: 'msg-cel-espera' }, '⏱ ' + espera(p) + ' sem resposta'), bolha(preenche(p.texto, ex, ctx.membro, extra), 'eu')]) : []));
+        ...(tp === 'sequencia' ? lerPassos().flatMap(p => [h('div', { class: 'msg-cel-espera' }, '⏱ ' + espera(p) + ' sem resposta'), bolha(preenche(p.texto, ex, ctx.membro, extra), 'eu')]) : [])].filter(Boolean));
     }
     [tipo, can, dono, gat].forEach(s => { s.onchange = atualiza; });
     texto.oninput = atualiza; publica.oninput = atualiza;
