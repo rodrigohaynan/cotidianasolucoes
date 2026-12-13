@@ -355,7 +355,7 @@ a.kpi:hover{border-color:var(--line2)}
 .ms-botao .seta{color:var(--mute);font-size:12px}
 .ms-caixa{position:absolute;z-index:30;top:calc(100% + 6px);left:0;right:0;min-width:280px;background:var(--card2);border:1px solid var(--line2);border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.5);padding:8px;display:flex;flex-direction:column;gap:6px}
 .ms-opcoes{max-height:300px;overflow:auto;display:flex;flex-direction:column}
-.ms-op{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:14px}
+.ms-op{display:flex;flex-direction:row;align-items:center;text-align:left;color:var(--ink);gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:14px}
 .ms-op:hover{background:rgba(255,255,255,.05)}
 .ms-op.on{background:rgba(15,192,172,.12)}
 .ms-op span{flex:1}

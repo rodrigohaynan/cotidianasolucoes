@@ -440,7 +440,7 @@ export async function render(el, ctx) {
       limpa(previa).append('Lendo…');
       try {
         lido = await lerPlanilha(f);
-        if (!cidI.value && lido.cidade) cidI.value = lido.cidade;
+        if (lido.cidade) cidI.value = lido.cidade;
         if (lido.uf) ufI.value = lido.uf;
         limpa(previa).append(h('strong', {}, `${lido.empresas.length} empresas/condomínios`), ` e ${lido.mercado.length} segmentos com panorama de mercado.`,
           lido.total ? h('div', {}, `Total de empresas ativas informado: ${lido.total}`) : null,
