@@ -1,7 +1,8 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
-import { SUPA_URL, SUPA_CHAVE } from './config.js';
+import { SUPA_URL, SUPA_CHAVE, MODO_TESTE } from './config.js';
+import { sbTeste } from './teste.js';
 
-export const sb = createClient(SUPA_URL, SUPA_CHAVE, {
+export const sb = MODO_TESTE ? sbTeste : createClient(SUPA_URL, SUPA_CHAVE, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'cotidiana-admin' }
 });
 

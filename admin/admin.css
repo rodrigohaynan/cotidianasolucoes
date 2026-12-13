@@ -264,3 +264,8 @@ a.kpi:hover{border-color:var(--line2)}
   .tabela .motivo{max-width:none}
 }
 @media (max-width:480px){.kpis{grid-template-columns:1fr 1fr}.kpi strong{font-size:20px}.modal-fundo{padding:0;align-items:end}.modal{border-radius:20px 20px 0 0;max-height:94vh}}
+
+/* modo teste */
+.selo-teste{font:700 11px var(--fh);letter-spacing:.08em;color:var(--navy);background:var(--amber);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.eu.teste{flex-direction:column;align-items:stretch;gap:8px}
+.eu.teste small{color:var(--mute);font-size:11px}

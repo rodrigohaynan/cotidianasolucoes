@@ -1,5 +1,7 @@
 import { sb, q, traduz, equipe } from './supa.js';
-import { h, limpa, toast } from './ui.js';
+import { h, limpa, toast, confirma } from './ui.js';
+import { MODO_TESTE } from './config.js';
+import { exportar, importar, zerar } from './teste.js';
 
 const raiz = document.getElementById('app');
 
@@ -172,7 +174,9 @@ async function iniciar() {
 
   try {
     const lista = await equipe(true);
-    membro = lista.find(e => e.email.toLowerCase() === (usuario.email || '').toLowerCase());
+    const meuEmail = MODO_TESTE ? (localStorage.getItem('teste-eu') || 'rodrigo@teste') : (usuario.email || '');
+    window.__equipe = lista;
+    membro = lista.find(e => e.email.toLowerCase() === meuEmail.toLowerCase());
   } catch (e) { membro = null; }
   if (!membro) {
     telaAcesso(h('div', {},
@@ -194,7 +198,7 @@ function montaCasca() {
         h('a', { class: 'marca', href: '#/painel' }, h('img', { src: '/img/simbolo.webp', alt: '', width: 32, height: 28 }),
           h('span', {}, 'Cotidiana', h('small', {}, 'PAINEL INTERNO'))),
         nav,
-        h('div', { class: 'eu' },
+        MODO_TESTE ? blocoTesteSinc() : h('div', { class: 'eu' },
           h('span', { class: 'bolinha', style: { background: membro.cor } }),
           h('div', {}, h('strong', {}, membro.nome), h('small', {}, '2FA ativo')),
           h('button', { class: 'ico', type: 'button', title: 'Sair', 'aria-label': 'Sair', onclick: sair }, '⎋'))),
@@ -202,9 +206,29 @@ function montaCasca() {
         h('header', { class: 'barra' },
           h('button', { class: 'ico menu-btn', type: 'button', 'aria-label': 'Abrir menu', onclick: () => document.body.classList.toggle('menu-aberto') }, '☰'),
           h('h1', { id: 'tituloModulo' }, ''),
+          MODO_TESTE ? h('span', { class: 'selo-teste', title: 'Sem login. Os dados ficam só neste navegador.' }, 'MODO TESTE') : null,
           h('a', { class: 'ver-site', href: '/', target: '_blank', rel: 'noopener' }, 'Ver site')),
         h('main', { id: 'conteudo', class: 'conteudo' }))),
     h('div', { class: 'veu', onclick: () => document.body.classList.remove('menu-aberto') }));
+}
+
+// Modo teste: escolher quem está usando e guardar/levar os dados de teste
+function blocoTesteSinc() {
+  const eq = (window.__equipe || []);
+  const sel = h('select', { 'aria-label': 'Quem está usando', onchange: e => { localStorage.setItem('teste-eu', e.target.value); location.reload(); } },
+    eq.map(p => h('option', { value: p.email }, p.nome)));
+  sel.value = membro.email;
+  const arq = h('input', { type: 'file', accept: 'application/json', style: { display: 'none' }, onchange: async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { await importar(f); toast('Dados importados.'); setTimeout(() => location.reload(), 600); } catch { toast('Arquivo inválido.', 'erro'); }
+  } });
+  return h('div', { class: 'eu teste' },
+    h('label', {}, 'Usando como', sel),
+    h('div', { class: 'linha-btns' },
+      h('button', { class: 'btn mini sec', type: 'button', title: 'Baixa um arquivo com todos os dados de teste', onclick: exportar }, 'Exportar'),
+      h('button', { class: 'btn mini sec', type: 'button', title: 'Carrega dados exportados de outro aparelho', onclick: () => arq.click() }, 'Importar'),
+      h('button', { class: 'btn mini perigo', type: 'button', onclick: async () => { if (await confirma('Apagar todos os dados de teste deste navegador?')) { zerar(); location.reload(); } } }, 'Zerar')),
+    h('small', {}, 'Modo teste: sem login, dados só neste navegador.'), arq);
 }
 
 const cache = {};
@@ -232,7 +256,7 @@ window.addEventListener('hashchange', () => { if (location.hash.startsWith('#/')
 // Sai sozinho depois de 30 minutos sem uso
 let ultimo = Date.now();
 ['click', 'keydown', 'pointermove', 'touchstart'].forEach(ev => addEventListener(ev, () => { ultimo = Date.now(); }, { passive: true }));
-setInterval(() => { if (membro && Date.now() - ultimo > 30 * 60 * 1000) { membro = null; sair(); toast('Sessão encerrada por inatividade.'); } }, 30000);
+setInterval(() => { if (!MODO_TESTE && membro && Date.now() - ultimo > 30 * 60 * 1000) { membro = null; sair(); toast('Sessão encerrada por inatividade.'); } }, 30000);
 
 sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') telaNovaSenha(); });
 

@@ -11,17 +11,24 @@ const OVERPASS = [
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
 
+// MODO TESTE (painel sem login): aceita pedidos vindos do próprio site. Mudar para false junto com admin/js/config.js.
+const MODO_TESTE = true;
+const ORIGENS = /^https:\/\/((www\.)?cotidianasolucoes\.com\.br|[\w-]+--cotidianasolucoes\.netlify\.app|cotidianasolucoes\.netlify\.app)$/;
+
 const json = (status, obj) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
 export default async (req) => {
   const prazo = Date.now() + 9500; // funções gratuitas têm ~10 s
   if (req.method !== 'POST') return json(405, { erro: 'Use POST.' });
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  const teste = MODO_TESTE && ORIGENS.test(req.headers.get('origin') || '');
+  if (!teste) {
   if (!token) return json(401, { erro: 'Entre no painel primeiro.' });
   const u = await fetch(`${SUPA_URL}/auth/v1/user`, { headers: { apikey: SUPA_CHAVE, authorization: `Bearer ${token}` } });
   if (!u.ok) return json(401, { erro: 'Sessão expirada. Entre de novo.' });
   // confere 2FA no token
   try { const p = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()); if (p.aal !== 'aal2') return json(403, { erro: '2FA obrigatório.' }); } catch { return json(401, { erro: 'Token inválido.' }); }
+  }
 
   let corpo;
   try { corpo = await req.json(); } catch { return json(400, { erro: 'Pedido inválido.' }); }
