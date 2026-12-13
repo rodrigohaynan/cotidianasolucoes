@@ -5,7 +5,7 @@ import { scoreCliente, corScore } from '../score.js';
 import { STATUS_CLIENTE } from './cadastros.js';
 
 let leafletPronto = null;
-function carregaLeaflet() {
+export function carregaLeaflet() {
   if (window.L) return Promise.resolve();
   if (leafletPronto) return leafletPronto;
   leafletPronto = new Promise((ok, falha) => {
@@ -40,7 +40,7 @@ export async function render(el) {
     try {
       [clientes, capt] = await Promise.all([
         q(sb.from('crm_clientes').select('*')),
-        q(sb.from('crm_captacao').select('*').eq('importado', false).order('score', { ascending: false }).limit(1500)),
+        q(sb.from('crm_captacao').select('*').eq('importado', false).not('descartado', 'is', true).order('score', { ascending: false }).limit(1500)),
       ]);
       desenha(true);
     } catch (e) { erroEm(ranking, e); }

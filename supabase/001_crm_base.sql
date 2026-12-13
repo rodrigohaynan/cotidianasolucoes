@@ -206,6 +206,7 @@ create table if not exists public.crm_captacao (
   score int,
   motivo_score text,
   importado boolean not null default false,
+  descartado boolean not null default false,
   criado_em timestamptz not null default now(),
   unique (fonte, fonte_id)
 );

@@ -33,7 +33,7 @@ export default async (req) => {
   let corpo;
   try { corpo = await req.json(); } catch { return json(400, { erro: 'Pedido inválido.' }); }
   const { cidade, uf, filtros } = corpo || {};
-  if (!cidade || !uf || !Array.isArray(filtros) || !filtros.length || filtros.length > 4) return json(400, { erro: 'Informe cidade, UF e segmento.' });
+  if (!cidade || !uf || !Array.isArray(filtros) || !filtros.length || filtros.length > 16) return json(400, { erro: 'Informe cidade, UF e segmento.' });
   for (const [k, v] of filtros) if (!/^[a-z_:]+$/.test(k) || !/^[a-z_|.]+$/.test(v)) return json(400, { erro: 'Segmento inválido.' });
 
   const g = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&city=${encodeURIComponent(cidade)}&state=${encodeURIComponent(uf)}`,
