@@ -47,8 +47,8 @@ export async function render(el, ctx) {
 
   el.append(
     h('section', { class: 'cap-topo' }, formBusca,
-      h('aside', { class: 'cap-ajuda' },
-        h('h3', {}, 'Como o robô pontua'),
+      h('details', { class: 'cap-ajuda', open: innerWidth > 860 },
+        h('summary', {}, h('h3', {}, 'Como o robô pontua')),
         h('ul', {},
           h('li', {}, h('b', {}, '+20'), ' tem telefone público (dá para contatar)'),
           h('li', {}, h('b', {}, '+20'), ' não tem site (oportunidade de venda)'),

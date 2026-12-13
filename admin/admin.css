@@ -338,3 +338,8 @@ a.kpi:hover{border-color:var(--line2)}
   .cap-kpis{grid-template-columns:1fr 1fr}
 }
 [hidden]{display:none !important}
+.cap-ajuda summary{cursor:pointer;list-style:none}
+.cap-ajuda summary::-webkit-details-marker{display:none}
+.cap-ajuda summary h3::after{content:" ▾";color:var(--mute)}
+.cap-ajuda[open] summary h3::after{content:""}
+@media (min-width:861px){.cap-ajuda summary{pointer-events:none}}
