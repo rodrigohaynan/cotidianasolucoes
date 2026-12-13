@@ -73,10 +73,19 @@ export async function render(el, ctx) {
       const segs = segIds.map(id => SEGMENTOS.find(s => s.id === id));
       const filtrosOsm = segs.flatMap(s => s.osm);
       const { data: ses } = await sb.auth.getSession();
-      const r = await fetch('/api/captacao', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ses.session?.access_token },
-        body: JSON.stringify({ cidade: cid, uf: est, filtros: filtrosOsm }) });
-      const dados = await r.json().catch(() => ({ erro: 'Resposta inválida do servidor.' }));
-      if (!r.ok) throw new Error(dados.erro || 'Falha na busca.');
+      // os serviços públicos de mapas às vezes ficam lotados: tenta até 3 vezes sozinho
+      let r, dados;
+      for (let tentativa = 1; tentativa <= 3; tentativa++) {
+        r = await fetch('/api/captacao', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ses.session?.access_token },
+          body: JSON.stringify({ cidade: cid, uf: est, filtros: filtrosOsm }) });
+        dados = await r.json().catch(() => ({ erro: 'Resposta inválida do servidor.' }));
+        if (r.ok || r.status !== 502 || tentativa === 3) break;
+        console.warn('Captação, tentativa', tentativa, dados.erro);
+        clearInterval(tique);
+        for (let s = 10; s > 0; s--) { desenhaProg(`Serviço de mapas lotado. Tentando de novo em ${s}s (tentativa ${tentativa + 1} de 3)…`); await new Promise(ok => setTimeout(ok, 1000)); }
+        desenhaProg();
+      }
+      if (!r.ok) { console.warn('Captação falhou:', dados.erro); throw new Error(r.status === 502 ? 'O serviço público de mapas está lotado agora. Tente de novo em alguns minutos.' : (dados.erro || 'Falha na busca.')); }
       clearInterval(tique); p = 2; desenhaProg();
       // descobre o segmento de cada estabelecimento pelas etiquetas
       const segDe = t => segs.find(s => s.osm.some(([k, v]) => t[k] && (v === '.' || new RegExp('^(' + v + ')$').test(t[k])))) || segs[0];
