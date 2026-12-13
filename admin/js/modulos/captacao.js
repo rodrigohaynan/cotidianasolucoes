@@ -95,7 +95,7 @@ export async function render(el, ctx) {
           fonte: 'openstreetmap', fonte_id: `${x.type}/${x.id}`, nome: t.name, segmento: S.r, cidade: cid, uf: est,
           endereco: [t['addr:street'], t['addr:housenumber'], t['addr:suburb'] || t['addr:neighbourhood']].filter(Boolean).join(', ') || null,
           telefone: t.phone || t['contact:phone'] || t['contact:whatsapp'] || t.mobile || null,
-          site: t.website || t['contact:website'] || t['contact:instagram'] || null,
+          site: t.website || t['contact:website'] || null,
           lat: x.lat ?? x.center?.lat, lng: x.lon ?? x.center?.lon, score: sc.score, motivo_score: sc.motivo,
         };
       }).filter(a => a.nome);
