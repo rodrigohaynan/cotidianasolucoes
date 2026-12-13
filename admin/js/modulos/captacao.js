@@ -83,7 +83,7 @@ export async function render(el, ctx) {
       const achados = dados.elementos.map(x => {
         const t = x.tags || {}; const S = segDe(t); const sc = scoreCaptacao(t, S.id);
         return {
-          fonte: 'openstreetmap', fonte_id: `${x.type}/${x.id}`, nome: t.name, segmento: S.r, cidade: t['addr:city'] || cid, uf: est,
+          fonte: 'openstreetmap', fonte_id: `${x.type}/${x.id}`, nome: t.name, segmento: S.r, cidade: cid, uf: est,
           endereco: [t['addr:street'], t['addr:housenumber'], t['addr:suburb'] || t['addr:neighbourhood']].filter(Boolean).join(', ') || null,
           telefone: t.phone || t['contact:phone'] || t['contact:whatsapp'] || t.mobile || null,
           site: t.website || t['contact:website'] || t['contact:instagram'] || null,
@@ -124,7 +124,7 @@ export async function render(el, ctx) {
     }
     historico.append(h('span', { class: 'rot' }, 'Buscas salvas:'),
       h('button', { type: 'button', class: 'chip botao' + (!estado.segmento && !estado.cidade ? ' on' : ''), onclick: () => { estado.segmento = ''; estado.cidade = ''; desenhaHistorico(); desenha(); } }, 'Todas', h('b', {}, itens.length)),
-      gs.map(g => h('button', {
+      ...gs.map(g => h('button', {
         type: 'button', class: 'chip botao' + (estado.segmento === g.seg && estado.cidade === g.cid ? ' on' : ''),
         onclick: () => { estado.segmento = g.seg; estado.cidade = g.cid; desenhaHistorico(); desenha(); }
       }, `${g.seg.split(',')[0]} · ${g.cid}`, h('b', {}, g.n))));
