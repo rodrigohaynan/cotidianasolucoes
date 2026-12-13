@@ -530,3 +530,20 @@ input[type=color]{padding:4px;height:42px;cursor:pointer}
 .pp-item{position:relative}
 .pp-selo{position:absolute;top:16px;left:16px;padding:3px 9px;border-radius:999px;background:#f5cf5c;color:#06331b;font:800 10px var(--fh);letter-spacing:.04em;text-transform:uppercase}
 .nt-parc{margin-top:6px}
+
+/* Mídia > Robô do WhatsApp */
+.rb-grade{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+@media(min-width:1100px){.rb-grade{grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr)}}
+.rb-sim,.rb-config{display:flex;flex-direction:column;gap:12px}
+.rb-exemplos{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rb-exemplos small{color:var(--mute);font-size:12px}
+.rb-resultado{display:flex;flex-direction:column;gap:12px}
+.rb-resultado:empty{display:none}
+.rb-diag{padding:10px 14px;border-radius:12px;background:rgba(15,192,172,.1);border:1px solid rgba(15,192,172,.35);font-size:14px}
+.rb-diag.nao{background:rgba(226,101,79,.1);border-color:rgba(226,101,79,.4)}
+.rb-artes{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.rb-canvas{width:100%;max-width:340px;height:auto;border-radius:8px;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.rb-canvas.story{max-width:200px}
+.rb-modos{display:flex;flex-direction:column;gap:8px}
+.rb-modo{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:center;gap:10px;color:var(--ink)}
+@media(max-width:600px){.rb-modo{grid-template-columns:1fr}}

@@ -1,0 +1,45 @@
+// Robô de pedidos de post: do texto do cliente até o post pronto (arte + legenda + registro para a fila).
+// Mesmo código no painel (navegador) e no robô do WhatsApp (servidor).
+import { entendePedido, ePedido } from './pedido.js';
+import { extrai, legenda as legendaPesar } from '../pesar/extrai.js';
+import { desenhaArte } from '../pesar/arte.js';
+import { desenhaNoticia } from '../noticias/arte.js';
+import { geraLegenda, primeiraFrase } from '../noticias/legenda.js';
+
+export { ePedido };
+
+// opts: { texto, marca, logo, imagem, novoCanvas(w,h), hoje }
+// devolve { pedido, tabela, registro, legenda, artes: { feed: canvas, story?: canvas } }
+export function gerarPost({ texto, marca = {}, logo = null, imagem = null, novoCanvas, hoje = new Date() }) {
+  const pedido = entendePedido(texto, marca, { hoje });
+  const artes = {};
+  if (pedido.tipo === 'pesar') {
+    const dados = extrai(texto, { hoje });
+    for (const f of ['feed', 'story']) artes[f] = desenhaArte({ canvas: novoCanvas(10, 10), formato: f, dados, marca, logo, foto: imagem, novoCanvas });
+    const leg = legendaPesar(dados, marca);
+    const falta = { nome: 'nome', velorio_local: 'local do velório', sepult_local: 'local do sepultamento' };
+    pedido.faltando = dados.faltando.map(k => falta[k]);
+    pedido.titulo = 'Nota de pesar: ' + ([dados.graduacao, dados.nome].filter(Boolean).join(' ') || '…');
+    return { pedido, tabela: 'crm_artes', legenda: leg, artes,
+      registro: { marca_id: marca.id || null, marca_nome: marca.nome || '', nome: dados.nome || 'Sem nome', dados, mensagem: texto, legenda: leg,
+        estilo: marca.estilo || 'sobrio', simbolo: marca.simbolo || 'ramo', faixa: !!marca.faixa, ajuste: { zoom: 1, x: 0, y: 0, pb: false } } };
+  }
+  const modelo = imagem && pedido.modelo !== 'marca' ? 'foto' : pedido.modelo;
+  const formato = 'feed';
+  const op = { formato, modelo, titulo: pedido.titulo_arte || pedido.titulo, chapeu: pedido.chapeu, subtitulo: modelo === 'marca' && pedido.modelo_post ? '' : primeiraFrase(pedido.texto),
+    marca, logo, imagem, ajuste: { zoom: 1, x: 0, y: 0 }, destaque: pedido.destaque || '', botao: pedido.botao || '', parceiro: null, moldura: pedido.moldura || 'larga' };
+  artes.feed = desenhaNoticia({ canvas: novoCanvas(10, 10), ...op });
+  const { legenda } = geraLegenda({ titulo: pedido.titulo, texto: pedido.texto, tags: pedido.tags, cta: pedido.cta || '' }, { hashtags: marca.hashtags_noticias || marca.hashtags || '' });
+  return { pedido, tabela: 'crm_noticias', legenda, artes,
+    registro: { marca_id: marca.id || null, marca_nome: marca.nome || '', titulo: pedido.titulo, texto: pedido.texto, tags: pedido.tags, ajuste: op.ajuste,
+      modelo, formato, modelo_post: pedido.modelo_post || null, chapeu: pedido.chapeu || '', cta: pedido.cta || '', legenda,
+      titulo_arte: pedido.titulo_arte || '', destaque: pedido.destaque || '', botao: pedido.botao || '', moldura: pedido.moldura || 'larga', parceiro: null, mensagem: texto } };
+}
+
+// Resposta curta para o cliente no WhatsApp
+export function textoResposta(p, modo, marca = {}) {
+  const falta = (p.faltando || []).filter(Boolean);
+  const aviso = falta.length ? `\n\n⚠️ Faltou: ${falta.join(', ')}. Se puder, mande essas informações que a gente completa.` : '';
+  if (modo === 'fila') return `Recebido! ✅ Já estamos preparando o post (${p.nomeTipo.toLowerCase()}). Assim que a equipe revisar, enviamos aqui.${aviso}`;
+  return `Aqui está o modelo do post (${p.nomeTipo.toLowerCase()}) ✅\n\nConfira a arte e a legenda. Para mudar algo, é só responder com a correção.${aviso}`;
+}

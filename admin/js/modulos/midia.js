@@ -1,13 +1,15 @@
 // Área Mídia: tudo de posts num lugar só, em abas.
 // Fila de aprovação · Posts padrão · Notícias e posts · Artes de pesar
 import { sb, q } from '../supa.js';
-import { h, limpa, toast, copia, dataHoraBR, carregando, erroEm } from '../ui.js';
+import { h, limpa, toast, copia, dataHoraBR, carregando, erroEm, waLink } from '../ui.js';
+import { buscaPedidos, enviaAoCliente, chave as chaveRobo } from '../robo/sinc.js';
 
 export const ABAS = [
   { id: 'fila', r: 'Fila de aprovação', arq: 'midia' },
   { id: 'padrao', r: 'Posts padrão', arq: 'padrao' },
   { id: 'noticias', r: 'Notícias e posts', arq: 'noticias' },
   { id: 'pesar', r: 'Artes de pesar', arq: 'pesar' },
+  { id: 'robo', r: 'Robô do WhatsApp', arq: 'robo' },
 ];
 const STATUS = { rascunho: ['Rascunho', '#6f879b'], aguardando: ['Aguardando aprovação', '#e0a43a'], aprovada: ['Aprovado', '#0fc0ac'], postada: ['Postado', '#2f7fd0'], recusada: ['Recusado', '#e2654f'] };
 
@@ -37,16 +39,20 @@ async function fila(el) {
     h('div', { class: 'ps-hist-topo' }, h('h2', {}, 'Aprovados, falta postar')), aprovados);
 
   let itens = [];
-  async function carrega() {
+  async function carrega(buscar = false) {
     carregando(aguardando);
+    if (buscar && chaveRobo()) {
+      try { const n = await buscaPedidos(); if (n) toast(`${n} pedido${n > 1 ? 's' : ''} novo${n > 1 ? 's' : ''} do WhatsApp na fila.`); }
+      catch (e) { toast('Robô do WhatsApp: ' + e.message, 'erro'); }
+    }
     try {
       const [nots, artes] = await Promise.all([
         q(sb.from('crm_noticias').select('*').order('criado_em', { ascending: false }).limit(200)).catch(() => []),
         q(sb.from('crm_artes').select('*').order('criado_em', { ascending: false }).limit(200)).catch(() => []),
       ]);
       itens = [
-        ...nots.map(n => ({ t: 'crm_noticias', aba: 'noticias', tipo: n.modelo_post ? 'Post padrão' : 'Notícia', id: n.id, titulo: n.titulo, marca: n.marca_nome, status: n.status, legenda: n.legenda, mini: n.miniatura, quad: n.formato === 'quadrado', em: n.atualizado_em || n.criado_em })),
-        ...artes.map(a => ({ t: 'crm_artes', aba: 'pesar', tipo: 'Arte de pesar', id: a.id, titulo: a.nome, marca: a.marca_nome, status: a.status, legenda: a.legenda, mini: a.miniatura, em: a.atualizado_em || a.criado_em })),
+        ...nots.map(n => ({ t: 'crm_noticias', aba: 'noticias', tipo: n.origem === 'whatsapp' ? 'Pedido pelo WhatsApp' : n.modelo_post ? 'Post padrão' : 'Notícia', rec: n, de: n.whatsapp_de, quem: n.whatsapp_nome, id: n.id, titulo: n.titulo, marca: n.marca_nome, status: n.status, legenda: n.legenda, mini: n.miniatura, quad: n.formato === 'quadrado', em: n.atualizado_em || n.criado_em })),
+        ...artes.map(a => ({ t: 'crm_artes', aba: 'pesar', tipo: a.origem === 'whatsapp' ? 'Pesar pelo WhatsApp' : 'Arte de pesar', rec: a, de: a.whatsapp_de, quem: a.whatsapp_nome, id: a.id, titulo: a.nome, marca: a.marca_nome, status: a.status, legenda: a.legenda, mini: a.miniatura, em: a.atualizado_em || a.criado_em })),
       ].sort((a, b) => String(b.em).localeCompare(String(a.em)));
       const ms = [...new Set(itens.map(i => i.marca).filter(Boolean))].sort();
       const atual = filtro.value;
@@ -69,19 +75,29 @@ async function fila(el) {
     const leg = String(i.legenda || '');
     return h('article', { class: 'cartao ps-item' },
       i.mini ? h('img', { src: i.mini, alt: i.titulo, width: 324, height: i.quad ? 324 : 405, loading: 'lazy', class: i.quad ? 'quad' : '' }) : null,
-      h('header', {}, h('h3', {}, i.titulo), h('small', {}, [i.tipo, i.marca, dataHoraBR(i.em)].filter(Boolean).join(' · '))),
+      h('header', {}, h('h3', {}, i.titulo), h('small', {}, [i.tipo, i.marca, i.quem ? 'pedido de ' + i.quem : '', dataHoraBR(i.em)].filter(Boolean).join(' · '))),
       h('div', { class: 'msg-etqs' }, h('span', { class: 'tag', style: { '--c': cor } }, rot)),
       leg ? h('p', { class: 'md-leg' }, leg.length > 160 ? leg.slice(0, 160) + '…' : leg) : null,
       h('div', { class: 'linha-btns' },
         i.status === 'aguardando' ? h('button', { class: 'btn mini pri', type: 'button', onclick: () => muda(i, 'aprovada') }, 'Aprovar') : null,
         i.status === 'aguardando' ? h('button', { class: 'btn mini perigo', type: 'button', onclick: () => muda(i, 'recusada') }, 'Recusar') : null,
         i.status === 'aprovada' ? h('button', { class: 'btn mini pri', type: 'button', onclick: () => muda(i, 'postada') }, 'Marcar postado') : null,
+        i.de && i.status === 'aprovada' ? h('button', { class: 'btn mini wa', type: 'button', title: 'Manda a arte e a legenda para quem pediu, no WhatsApp', onclick: e => enviar(i, e.currentTarget) }, 'Enviar ao cliente') : null,
         leg ? h('button', { class: 'btn mini sec', type: 'button', onclick: () => copia(leg, 'Legenda copiada.') }, 'Copiar legenda') : null,
         h('button', { class: 'btn mini sec', type: 'button', onclick: () => { sessionStorage.setItem('midia-abrir', i.id); location.hash = '#/midia/' + i.aba; } }, 'Abrir')));
+  }
+  async function enviar(i, btn) {
+    btn.disabled = true; btn.textContent = 'Enviando…';
+    try { await enviaAoCliente(i.rec, i.t); toast('Post enviado no WhatsApp de ' + (i.quem || i.de) + '.'); }
+    catch (e) {
+      toast(e.message, 'erro');
+      if (e.janela) { const l = waLink(i.de, i.legenda || ''); if (l) window.open(l, '_blank', 'noopener'); }
+    }
+    btn.disabled = false; btn.textContent = 'Enviar ao cliente';
   }
   async function muda(i, status) {
     try { await q(sb.from(i.t).update({ status }).eq('id', i.id)); toast(STATUS[status][0] + '.'); carrega(); }
     catch (e) { toast('Não consegui mudar: ' + e.message, 'erro'); }
   }
-  await carrega();
+  await carrega(true);
 }
