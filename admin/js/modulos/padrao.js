@@ -5,6 +5,7 @@ import { carregaFontes } from '../fontes-arte.js';
 import { desenhaNoticia, variacaoPara } from '../noticias/arte.js';
 import { MODELOS_POST, CATEGORIAS, proximaData, diasAte, preenche, EXEMPLOS, roteiroDe, serveParaMarca, fraseDaSemana } from '../noticias/modelos.js';
 import { carregaMarcas, eAspra } from '../noticias/marcas.js';
+import { listaImagens } from '../noticias/imagens.js';
 
 // Exemplos nos campos que o modelo pede
 const DICAS = { data: 'Ex.: sexta, 20/12', hora: 'Ex.: 19h', 'contra o quê': 'Ex.: às declarações do secretário sobre a categoria', 'o que aconteceu': 'Ex.: Na última sexta (19/12), ...',
@@ -50,6 +51,19 @@ export async function render(el) {
   let usados = [];
   const usadoEm = m => { const mc = marcaAtual(); const u = usados.find(n => n.modelo_post === m.id && (n.marca_id === mc.id || n.marca_nome === mc.nome)); return u ? new Date(u.criado_em) : null; };
   let logo = null, logoDe = '';
+  // fotos reais do banco do cliente (primeiro recurso do padrão de agência)
+  const fotos = new Map();
+  const fotosDe = mc => { if (!fotos.has(mc.id)) fotos.set(mc.id, listaImagens(mc).then(l => Promise.all(l.slice(0, 8).map(i => carregaImg(i.imagem).then(img => ({ img, src: i.imagem })).catch(() => null)))).then(l => l.filter(Boolean)).catch(() => [])); return fotos.get(mc.id); };
+  const hash = t => { let n = 0; for (const c of String(t)) n = (n * 31 + c.charCodeAt(0)) >>> 0; return n; };
+  // modelo de agência para cada post padrão: nota vira comunicado, sorteio tem o seu, com foto alterna tela cheia/recorte/colagem, sem foto é tipográfico
+  function modeloDe(m, nFotos) {
+    const a = m.arte?.modelo;
+    if (a === 'plataforma' || a === 'sorteio' || a === 'comunicado') return a;
+    if (a === 'nota') return 'comunicado';
+    if (!nFotos) return 'tipografico';
+    const ops = nFotos > 1 ? ['tela-cheia', 'recorte', 'colagem'] : ['tela-cheia', 'recorte'];
+    return ops[hash(m.id) % ops.length];
+  }
   async function mini(m) {
     const mc = marcaAtual(), chave = mc.id + '|' + m.id;
     if (minis.has(chave)) return minis.get(chave);
@@ -59,20 +73,21 @@ export async function render(el) {
     const vals = { ...EXEMPLOS, ...daMarca(m, mc) };
     const a = m.arte || {}, ex = v => preenche(v, mc, vals).replace(/\[[^\]]*\]/g, '').trim();
     const tela = ePlataforma(m) ? await telaDe(mc) : null;
-    const story = m.formato === 'story';
-    const cv = desenhaNoticia({ canvas: document.createElement('canvas'), formato: story ? 'story' : 'feed', modelo: a.modelo || 'marca', variacao: variacaoPara(m.id, mc), titulo: ex(a.titulo || m.titulo), chapeu: ex(m.chapeu), destaque: ex(a.destaque || ''), botao: ex(a.botao || ''), subtitulo: '',
+    const story = (m.formato || 'story') === 'story';
+    const fs = await fotosDe(mc), f1 = fs.length ? fs[hash(m.id) % fs.length] : null, f2 = fs.length > 1 ? fs[(hash(m.id) + 1) % fs.length] : null;
+    const cv = desenhaNoticia({ canvas: document.createElement('canvas'), formato: story ? 'story' : 'feed', modelo: modeloDe(m, fs.length), imagem: f1?.img || null, imagem2: f2?.img || null, variacao: variacaoPara(m.id, mc), titulo: ex(a.titulo || m.titulo), chapeu: ex(m.chapeu), destaque: ex(a.destaque || ''), botao: ex(a.botao || ''), subtitulo: '',
       itens: ex(a.itens || ''), tela, corpo: ex(m.texto).replace(/\n\nASPRA somos todos nós\.$/, ''), assinatura: 'Diretoria da ' + (mc.sigla || mc.nome || 'entidade'), local_data: new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }), marca: mc, logo: logoImg });
     const c = document.createElement('canvas'); c.width = 270; c.height = story ? 480 : 338; c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
     const url = c.toDataURL('image/jpeg', 0.75); minis.set(chave, url); return url;
   }
   function cartao(m, extra) {
-    const img = h('img', { alt: '', width: 270, height: m.formato === 'story' ? 480 : 338, loading: 'lazy', class: m.formato === 'story' ? 'story' : '' });
+    const img = h('img', { alt: '', width: 270, height: (m.formato || 'story') === 'story' ? 480 : 338, loading: 'lazy', class: (m.formato || 'story') === 'story' ? 'story' : '' });
     mini(m).then(u => { img.src = u; });
     const cat = CATEGORIAS.find(c => c.v === m.cat);
     return h('article', { class: 'cartao pp-item' + (m.marcas ? ' exclusivo' : '') }, img,
       usadoEm(m) ? h('span', { class: 'pp-selo usado' }, 'Usado em ' + usadoEm(m).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })) :
       m.marcas || m.seg || m.segs ? h('span', { class: 'pp-selo' }, m.marcas ? 'Padrão ' + (marcaAtual().sigla || marcaAtual().nome) : 'Para ' + (marcaAtual().sigla || marcaAtual().nome)) : null,
-      h('header', {}, h('h3', {}, m.nome), h('small', {}, extra || (m.formato === 'story' ? 'Story / Reels 9:16' : cat?.r) || '')),
+      h('header', {}, h('h3', {}, m.nome), h('small', {}, extra || ((m.formato || 'story') === 'story' ? 'Story / Status 9:16' : cat?.r) || '')),
       h('button', { class: 'btn mini pri', type: 'button', onclick: () => usar(m) }, 'Usar modelo'));
   }
   // modelos gerais + os do tipo de cliente (imobiliária, limpeza...) + os exclusivos da marca; os do cliente aparecem primeiro
@@ -100,10 +115,11 @@ export async function render(el) {
 
   function usar(m) {
     const mc = marcaAtual();
-    const vai = (valores = {}) => {
+    const vai = async (valores = {}) => {
+      const fs = await fotosDe(mc), f1 = fs.length ? fs[hash(m.id) % fs.length] : null, f2 = fs.length > 1 ? fs[(hash(m.id) + 1) % fs.length] : null;
       sessionStorage.setItem('midia-marca', mc.id || '');
       const a = m.arte || {}, p = v => v ? preenche(v, mc, valores) : '';
-      sessionStorage.setItem('midia-preenche', JSON.stringify({ titulo: p(m.titulo), texto: preenche(m.texto || '', mc, naLegenda(valores)), itens: p(a.itens), tags: m.tags, chapeu: p(m.chapeu), modelo_post: m.id, modelo: a.modelo || 'marca', formato: m.formato || 'feed', roteiro: roteiroDe(m, mc, valores), variacao: variacaoPara(m.id + Date.now(), mc),
+      sessionStorage.setItem('midia-preenche', JSON.stringify({ titulo: p(m.titulo), texto: preenche(m.texto || '', mc, naLegenda(valores)), itens: p(a.itens), tags: m.tags, chapeu: p(m.chapeu), modelo_post: m.id, modelo: modeloDe(m, fs.length), foto: f1?.src || '', foto2: f2?.src || '', formato: m.formato || 'story', roteiro: roteiroDe(m, mc, valores), variacao: variacaoPara(m.id + Date.now(), mc),
         titulo_arte: p(a.titulo), destaque: p(a.destaque), botao: p(a.botao), moldura: a.moldura || 'larga', pedeParceiro: !!a.parceiro, pedeFoto: !!a.moldura }));
       location.hash = '#/midia/noticias';
     };

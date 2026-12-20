@@ -5,7 +5,7 @@ import { MARCAS_INICIAIS } from '../modulos/pesar.js';
 const T = 'crm_artes_marcas';
 const LOGO_V = 'v3-oficial'; // mude quando trocar os arquivos de admin/img/marcas/ para os painéis atualizarem
 // Padrão visual da ASPRA-MS conferido no Instagram @aspra.ms (dez/2026): verde e dourado, assinatura "ASPRA somos todos nós."
-export const PADRAO_ASPRA = { cor1: '#0b5a2f', cor2: '#f5cf5c', slogan: 'ASPRA somos todos nós.', hashtags_noticias: '#asprams #somostodosnos' };
+export const PADRAO_ASPRA = { cor1: '#0b5a2f', cor2: '#c9a44c', slogan: 'ASPRA somos todos nós.', hashtags_noticias: '#asprams #somostodosnos' };
 export const eAspra = m => /aspra/i.test(`${m?.nome || ''} ${m?.sigla || ''} ${m?.palavras || ''}`);
 
 // Logo de exemplo (arquivo do site) vira imagem embutida, para valer também no robô do servidor
@@ -39,6 +39,8 @@ export async function carregaMarcas() {
       if (logo) { const novo = { logo, logo_fundo: i.logo_fundo ?? '', logo_padrao: LOGO_V }; Object.assign(m, novo); try { await q(sb.from(T).update(novo).eq('id', m.id)); } catch { } }
     }
   }
+  // padrão de agência (dez/2026): dourado sólido e sóbrio da ASPRA (#c9a44c) no lugar do dourado claro antigo
+  for (const m of marcas) if (eAspra(m) && (m.cor2 || '').toLowerCase() === '#f5cf5c') { try { await q(sb.from(T).update({ cor2: '#c9a44c' }).eq('id', m.id)); m.cor2 = '#c9a44c'; } catch { } }
   // marca da ASPRA criada antes com as cores provisórias (azul): passa para o verde e dourado oficiais
   for (const m of marcas) {
     if (eAspra(m) && (m.cor1 || '').toLowerCase() === '#0f2d52') {

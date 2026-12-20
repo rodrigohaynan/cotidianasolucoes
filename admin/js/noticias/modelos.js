@@ -203,6 +203,9 @@ export const MODELOS_POST = [
   // ---------- eventos ----------
   { id: 'convite', cat: 'eventos', nome: 'Convite para evento', chapeu: 'Convite', tags: ['Evento', 'Convite'], campos: ['evento', 'data', 'hora', 'local'],
     titulo: 'Você é nosso convidado: [evento]', texto: 'A {marca} convida você para [evento].\n\n📅 [data]\n🕗 [hora]\n📍 [local]\n\nContamos com a sua presença!' },
+  { id: 'sorteio', cat: 'eventos', nome: 'Sorteio', chapeu: 'Sorteio', tags: ['Sorteio'], campos: ['prêmio', 'data do sorteio'],
+    arte: { modelo: 'sorteio', titulo: '[prêmio]', destaque: 'Sorteio em [data do sorteio]' },
+    titulo: 'Sorteio: [prêmio]', texto: 'Vamos sortear [prêmio]! O resultado sai em [data do sorteio].\n\nComo participar:\n1. Siga a {marca}\n2. Curta esta publicação\n3. Marque nos comentários quem também merece ganhar\n\nCada comentário vale uma participação. Boa sorte!' },
   { id: 'assembleia', segs: ['associacao'], cat: 'eventos', nome: 'Convocação de assembleia', chapeu: 'Convocação', tags: ['Assembleia', 'Convocação'], campos: ['data', 'hora', 'local', 'pauta'],
     titulo: 'Convocação: Assembleia Geral', texto: 'A {marca} convoca seus associados para a Assembleia Geral.\n\n📅 [data]\n🕗 [hora]\n📍 [local]\n\nPauta: [pauta]\n\nSua participação é muito importante.' },
   { id: 'cobertura', cat: 'eventos', nome: 'Como foi o evento', chapeu: 'Aconteceu', tags: ['Evento'], campos: ['evento'],
@@ -243,7 +246,7 @@ export const MODELOS_ASPRA = [
     arte: { parceiro: true },
     titulo: 'Obrigado, [parceiro]!', texto: 'A ASPRA-MS agradece a [parceiro] por [motivo]. Parcerias assim fortalecem a nossa categoria e fazem a diferença na vida dos associados.' + ASS },
   { id: 'aspra-sorteio', cat: 'parceiros', nome: 'Sorteio semanal', chapeu: 'Sorteio semanal', tags: ['Sorteio', 'Associados'], campos: ['número', 'prêmio', 'parceiro', 'data do sorteio'],
-    arte: { destaque: '[número]º sorteio', titulo: 'Concorra a [prêmio]', botao: 'Participe até [data do sorteio]', parceiro: true },
+    arte: { modelo: 'sorteio', destaque: 'Sorteio em [data do sorteio]', titulo: '[prêmio]', parceiro: true },
     titulo: '[número]º Sorteio Semanal: concorra a [prêmio]', texto: '[número]º SORTEIO SEMANAL! Concorra a [prêmio] com [parceiro].\n\nComo participar:\n1. Curta esta publicação\n2. Compartilhe com seus amigos\n3. Comente marcando policiais e bombeiros militares\n\nQuanto mais comentários, maiores as chances! Sorteio: [data do sorteio]. Exclusivo para associados da ASPRA-MS.' + ASS },
   // homenagens
   { id: 'aspra-parabeniza', cat: 'homenagens', nome: 'ASPRA-MS parabeniza (promoção, formatura)', chapeu: 'ASPRA-MS parabeniza', tags: ['Parabéns', 'Promoção'], campos: ['quem', 'motivo'],

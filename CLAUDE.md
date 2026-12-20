@@ -53,3 +53,19 @@ WhatsApp (67) 99878-2528 · cotidianasolucoes@gmail.com · Instagram @cotidianas
 ## Testes
 - Local (no ambiente do Claude): `python3 /home/claude/tools/teste.py <pasta> /tmp/t 1366 860` e `... 390 844`.
 - Produção: alterar `capturas/urls.txt` dispara o GitHub Actions; ele salva prints e `*-console.txt` em `capturas/`.
+
+## Regras de trabalho e padrão visual da Mídia (Rodrigo, 20/12/2026)
+- Antes de mexer: branch nova e backup (ex.: `backup/midia-antes-padrao-agencia`). Preservar o que funciona.
+- Só soluções grátis (nada de serviço, assinatura ou API paga). WhatsApp e Instagram só por integração oficial.
+- Testar cada mudança no computador e no celular. Ao final, mostrar antes/depois (Story, Reels, Feed) e a lista do que mudou.
+- Padrão de agência (`admin/js/noticias/agencia.js`, modelos `tela-cheia`, `recorte`, `tipografico`, `colagem`, `comunicado`, `sorteio`; pesar continua em `pesar/arte.js`):
+  1. Foto real sempre que houver, primeiro do banco de imagens do cliente; sem foto, layout tipográfico em fundo sólido (`modeloSemFoto`).
+  2. Proibido imagem de IA de pessoas, policiais, bombeiros ou cenas, e degradê genérico com linhas douradas diagonais como fundo padrão.
+  3. Sem botões falsos na arte: chamada para ação só na legenda.
+  4. Máximo 25 palavras na arte (título até 6 palavras + 1 linha de apoio). `conferePadrao` avisa no editor.
+  5. Letra mínima 42px em 1080×1920; maiúsculas só no título.
+  6. Dourado sólido (ASPRA `#c9a44c`), sem brilho/relevo/3D. No máximo 2 fontes (Oswald no título, DM Sans no texto).
+  7. Logo pequeno no canto.
+  8. Zona segura 9:16: 250px no topo e 340px na base; guia liga/desliga no editor.
+  9. Mais espaço vazio. A semana alterna modelos, nunca 2 dias seguidos iguais.
+- Modelos antigos continuam disponíveis como "Clássico: …" (não apagar).
