@@ -1,5 +1,6 @@
 // Notícias: título > texto > tags > imagem. O painel já sugere a arte do post de feed do Instagram
 // (com a identidade do cliente) e a legenda dentro dos limites do Instagram, e manda para aprovação.
+import { aposSalvar } from '../midia/fluxo.js';
 import { sb, q } from '../supa.js';
 import { h, limpa, toast, confirma, copia, waLink, dataHoraBR, carregando, erroEm, modal } from '../ui.js';
 import { escolheDoBanco } from './marcas-midia.js';
@@ -409,6 +410,7 @@ export async function render(el) {
     try {
       const salvo = st.id ? await q(sb.from(T_NOT).update(reg).eq('id', st.id).select().single()) : await q(sb.from(T_NOT).insert(reg).select().single());
       st.id = salvo.id;
+      await aposSalvar(T_NOT, salvo).catch(e => toast(e.message, 'erro'));
       toast(status === 'aguardando' ? 'Enviada para aprovação.' : 'Notícia salva.');
       if (avisar && m.aprovador) {
         const link = waLink(m.aprovador, `Post de notícia para aprovação (${m.nome}): ${reg.titulo}. Está no painel em Mídia.\n\n${leg.value}`);

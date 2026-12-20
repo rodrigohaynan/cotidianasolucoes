@@ -1,6 +1,7 @@
 // Robô de artes de pesar: cola a mensagem que chegou (ou recebe do WhatsApp), o robô lê os dados
 // e monta a arte de nota de pesar/falecimento com a identidade do cliente (logo e cores).
 // Sai pronta para baixar (feed e story), compartilhar e mandar para aprovação.
+import { aposSalvar } from '../midia/fluxo.js';
 import { sb, q } from '../supa.js';
 import { h, limpa, modal, toast, confirma, copia, waLink, dataHoraBR, carregando, erroEm } from '../ui.js';
 import { extrai, legenda, achaMarca, ABERTURA_PADRAO } from '../pesar/extrai.js';
@@ -292,6 +293,7 @@ export async function render(el, ctx) {
     try {
       const salvo = st.artId ? await q(sb.from(T_ARTES).update(reg).eq('id', st.artId).select().single()) : await q(sb.from(T_ARTES).insert(reg).select().single());
       st.artId = salvo.id;
+      await aposSalvar(T_ARTES, salvo).catch(e => toast(e.message, 'erro'));
       toast(status === 'aguardando' ? 'Enviada para aprovação.' : 'Arte salva.');
       if (avisar && m.aprovador) {
         const link = waLink(m.aprovador, `Arte de pesar para aprovação (${m.nome}): ${st.dados.nome}. Está no painel em Mídia > Artes de pesar.\n\n${leg.value}`);

@@ -105,7 +105,7 @@ export async function render(el) {
       const datas = datasEntre(mc, dia(sem.semana), fim);
       limpa(grade).append(h('div', { class: 'cartao sm-vazio' },
         h('h3', {}, `Semana de ${ddmm(sem.semana)} a ${ddmm(iso(new Date(dia(sem.semana).getTime() + 5 * 864e5)))}`),
-        h('p', { class: 'dica' }, `6 dias com story e reels, 3 opções em cada peça (36 artes) no padrão de ${mc.nome || 'cliente'}, com legendas e roteiros prontos. ` + (eSeguranca(mc) ? 'Inclui as datas da PM-MS e do Corpo de Bombeiros Militar de MS.' : '')),
+        h('p', { class: 'dica' }, `6 dias com story e capa de Reels: 12 peças com 1 opção pronta cada, no padrão de ${mc.nome || 'cliente'}, com legendas e roteiros. Em cada peça dá para gerar até 3 opções. A capa de Reels é arte estática: o vídeo é produzido à parte. ` + (eSeguranca(mc) ? 'Inclui as datas da PM-MS e do Corpo de Bombeiros Militar de MS.' : '')),
         datas.length ? h('p', { class: 'sm-com' }, 'Nesta semana: ' + datas.map(d => `${d.nome} (${ddmm(d.data)})`).join(' · ')) : null,
         h('button', { class: 'btn pri', type: 'button', onclick: gera }, 'Montar a semana')));
       return;
@@ -193,9 +193,14 @@ export async function render(el) {
     if (lem.length) avisos.append(h('div', { class: 'sm-lembretes' }, h('strong', {}, 'Próximas datas'),
       ...lem.slice(0, 8).map(l => h('span', { class: 'tag', style: { '--c': l.faltam <= 14 ? '#e0a43a' : '#6f879b' } }, `${ddmm(l.data)} · ${l.nome}`))));
   }
+  // texto real: quantas opções cada peça tem de fato (não promete 3 quando só existe 1)
+  function opcoesTxt() {
+    const ns = pecas().map(p => p.s.opcoes.length), max = Math.max(0, ...ns), min = Math.min(...ns);
+    return max > 1 ? `Algumas peças têm ${min === max ? max : 'até ' + max} opções de horário e estilo (a 1ª é a nossa recomendação).` : 'Cada peça tem 1 opção pronta.';
+  }
   function msgCobranca(lista, mc) {
     const linhas = lista.slice(0, 12).map(p => `• ${p.dia} ${ddmm(p.data)} – ${p.tipo}${p.status === 'ajustes' ? ' (ajuste pedido)' : ''}`);
-    return `Olá${sem.aprovador_nome ? ', ' + sem.aprovador_nome : ''}! Aqui é a Cotidiana Soluções. As mídias da semana de ${ddmm(sem.semana)} da ${mc.sigla || mc.nome} estão esperando aprovação:\n\n${linhas.join('\n')}\n\nCada uma tem 3 opções de horário e estilo (a 1ª é a nossa recomendação). É só escolher e aprovar na tela de Aprovação de mídia${sem.destino ? ': ' + sem.destino : ''}.\n\nObrigado!`;
+    return `Olá${sem.aprovador_nome ? ', ' + sem.aprovador_nome : ''}! Aqui é a Cotidiana Soluções. As mídias da semana de ${ddmm(sem.semana)} da ${mc.sigla || mc.nome} estão esperando aprovação:\n\n${linhas.join('\n')}\n\n${opcoesTxt()} É só escolher e aprovar na tela de Aprovação de mídia${sem.destino ? ': ' + sem.destino : ''}.\n\nObrigado!`;
   }
 
   // faixa da semana: a recomendada de cada peça, num relance; toque leva ao dia

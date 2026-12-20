@@ -5,7 +5,7 @@ import { MODELOS_POST, dataDoModelo, serveParaMarca, fraseDaSemana } from '../no
 import { eAspra } from '../noticias/marcas.js';
 
 export const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-export const TIPOS = [{ v: 'story', r: 'Story' }, { v: 'reels', r: 'Reels' }];
+export const TIPOS = [{ v: 'story', r: 'Story' }, { v: 'reels', r: 'Capa de Reels' }];
 // Estilo padrão de cada uma das 3 opções (lista completa em semana-arte.js)
 export const ESTILOS_PADRAO = ['marca', 'editorial', 'destaque'];
 // Rodízio de layouts da semana: cada tipo (story/reels) muda de layout todo dia, nunca 2 dias seguidos iguais.

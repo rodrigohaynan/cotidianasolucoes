@@ -35,7 +35,7 @@ export function analisa(posts, artes, marca, hoje = new Date(), semanas = []) {
   const total = sem.length + pes.length + aprovEsta;
   const achados = []; let nota = 100;
   const add = (tipo, txt, dica, peso, link) => { achados.push({ tipo, txt, dica, link }); nota -= peso; };
-  const L = { semana: ['#/midia/semana', 'Abrir a Semana'], padrao: ['#/midia/padrao', 'Ver modelos'], reels: ['#/midia/padrao', 'Modelos de reels'], fila: ['#/midia/fila', 'Abrir a fila'], noticias: ['#/midia/noticias', 'Abrir o editor'] };
+  const L = { semana: ['#/midia/semana', 'Abrir a Semana'], padrao: ['#/midia/padrao', 'Ver modelos'], reels: ['#/midia/padrao', 'Modelos de reels'], fila: ['#/midia/aprovacao', 'Abrir a Central de aprovação'], noticias: ['#/midia/noticias', 'Abrir o editor'] };
 
   if (!total && !pecasEsta.length) { add('erro', 'Nenhum post nos últimos 7 dias.', 'Monte a semana em "Semana de mídias": 6 dias com story e reels, as datas entram sozinhas.', 45, L.semana); }
   else if (!total) add('aviso', `Semana montada (${pecasEsta.length} peças), mas nada aprovado ainda.`, 'Envie para aprovação ou cobre quem aprova. Sem aprovação, nada vai ao ar.', 20, L.semana);
@@ -106,9 +106,9 @@ export async function render(el) {
   }
   carregando(corpo);
   try {
-    [marcas, posts, artes, semanas] = await Promise.all([carregaMarcas(), q(sb.from('crm_noticias').select('*').order('criado_em', { ascending: false }).limit(300)).catch(() => []),
-      q(sb.from('crm_artes').select('id,marca_id,marca_nome,status,criado_em,atualizado_em').order('criado_em', { ascending: false }).limit(200)).catch(() => []),
-      q(sb.from('crm_midia_semanas').select('*').order('semana', { ascending: false }).limit(60)).catch(() => [])]);
+    [marcas, posts, artes, semanas] = await Promise.all([carregaMarcas(), q(sb.from('crm_noticias').select('*').order('criado_em', { ascending: false }).limit(300)),
+      q(sb.from('crm_artes').select('id,marca_id,marca_nome,status,criado_em,atualizado_em').order('criado_em', { ascending: false }).limit(200)),
+      q(sb.from('crm_midia_semanas').select('*').order('semana', { ascending: false }).limit(60))]);
     sel.append(...marcas.map(m => h('option', { value: m.id }, m.nome)));
     const salva = sessionStorage.getItem('midia-marca'); if (marcas.some(m => m.id === salva)) sel.value = salva;
     pinta();

@@ -169,6 +169,7 @@ async function iniciar() {
   const { data: s } = await sb.auth.getSession();
   if (!s.session) return telaLogin();
   usuario = s.session.user;
+  window.__eu = usuario.email || '';
 
   const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal.currentLevel !== 'aal2') {
