@@ -11,7 +11,7 @@ import { listaImagens } from '../noticias/imagens.js';
 const DICAS = { data: 'Ex.: sexta, 20/12', hora: 'Ex.: 19h', 'contra o quê': 'Ex.: às declarações do secretário sobre a categoria', 'o que aconteceu': 'Ex.: Na última sexta (19/12), ...',
   'a quem': 'Ex.: aos familiares do soldado Fulano', motivo: 'Ex.: pelo apoio na campanha do agasalho', 'quem foi': 'Ex.: ex-presidente da associação',
   'tema do vídeo': 'Ex.: Seus direitos na reserva', 'tipo de imóvel': 'Ex.: Casa 3 quartos com piscina', 'bairro e cidade': 'Ex.: Centro, Itapoá-SC', preço: 'Ex.: R$ 650 mil', destaques: 'Ex.: 200 m da praia, 2 vagas, churrasqueira',
-  diária: 'Ex.: R$ 390', produto: 'Ex.: Desinfetante 5 L', 'para que serve': 'Ex.: limpa e perfuma pisos e banheiros', frase: 'Ex.: Atendimento rápido e produto excelente', cliente: 'Ex.: Maria, de Campo Grande', dias: 'Ex.: 5', pergunta: 'Ex.: Qual convênio você quer ver aqui?' };
+  diária: 'Ex.: R$ 390', produto: 'Ex.: Desinfetante 5 L', 'para que serve': 'Ex.: limpa e perfuma pisos e banheiros', frase: 'Ex.: Atendimento rápido e produto excelente', cliente: 'Ex.: Maria, de Campo Grande', dias: 'Ex.: 5', pergunta: 'Ex.: Qual convênio você quer ver aqui?', 'o que dá para fazer': 'Comece com um verbo. Ex.: usar sua carteirinha nos parceiros' };
 const fmtData = d => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 const faltam = n => n === 0 ? 'é hoje' : n === 1 ? 'amanhã' : `faltam ${n} dias`;
 

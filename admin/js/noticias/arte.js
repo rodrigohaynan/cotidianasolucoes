@@ -654,8 +654,15 @@ function desenhaPlataforma(ctx, o) {
     const fc = FONTES.condensada || FONTES.titulo; let t = story ? 124 : 84, L;
     for (; t > 56; t -= 3) { ctx.font = fonte(700, t, fc); L = quebra(ctx, tit.toUpperCase(), largT); if (L.length <= 3) break; }
     ctx.fillStyle = '#fff'; ctx.font = fonte(700, t, fc); L.forEach((l, i) => ctx.fillText(l, M, yy + (i + 0.88) * t * 1.02)); yy += L.length * t * 1.02 + 34;
+    // linha de apoio (texto da notícia), em caixa normal
+    const sub = String(o.subtitulo || '').replace(/\*/g, '').trim();
+    if (sub && sub.toLowerCase() !== tit.toLowerCase()) {
+      ctx.font = fonte(400, 44, FONTES.texto); let ls = quebra(ctx, sub, largT); const mx = story ? 3 : 4;
+      if (ls.length > mx) { ls = ls.slice(0, mx); ls[mx - 1] = ls[mx - 1].replace(/[\s,;:]*\S*$/, '') + '…'; }
+      ctx.fillStyle = 'rgba(255,255,255,.88)'; ls.forEach((l, i) => ctx.fillText(l, M, yy + 40 + i * 56)); yy += ls.length * 56 + 34;
+    }
     ctx.font = fonte(500, 42, FONTES.texto);
-    for (const it of (story ? itens.slice(0, 2) : itens)) {
+    for (const it of itens.slice(0, sub ? (story ? 0 : 2) : (story ? 2 : 3))) {
       const ls = quebra(ctx, it, largT - 60).slice(0, 2);
       ctx.fillStyle = ouro; ctx.beginPath(); ctx.arc(M + 18, yy + 20, 18, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = fundo; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(M + 10, yy + 20); ctx.lineTo(M + 16, yy + 27); ctx.lineTo(M + 27, yy + 13); ctx.stroke();

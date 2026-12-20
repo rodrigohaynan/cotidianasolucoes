@@ -54,7 +54,7 @@ export async function render(el) {
   const st = { marcaId: '', tags: [], img: null, imgSrc: '', ajuste: { modo: 'preencher', zoom: 1, px: 0, py: 0 }, ajuste2: { modo: 'preencher', zoom: 1, px: 0, py: 0 }, ajusteFundo: { zoom: 1, x: 0, y: 0 }, logoLivre: null, tela: null, telaDe: '', formato: 'story', modelo: 'tipografico', img2: null, img2Src: '', id: null, logo: null, logoDe: '', legEditada: false };
 
   // ---------- 1. título ----------
-  const titulo = h('textarea', { rows: 2, maxlength: 160, placeholder: 'Ex.: Associação inaugura novo espaço de atendimento', oninput: () => { contTit.textContent = `${conta(titulo.value)}/160`; mudou(); } });
+  const titulo = h('textarea', { rows: 2, maxlength: 160, placeholder: 'Ex.: Associação inaugura novo espaço de atendimento', oninput: () => { contTit.textContent = `${conta(titulo.value)}/160`; if (!tituloArte.dataset.editado) tituloArte.value = ''; mudou(); } });
   const contTit = h('small', { class: 'nt-cont' }, '0/160');
   // ---------- 2. texto ----------
   const texto = h('textarea', { rows: 9, placeholder: 'Cole ou escreva o texto da notícia.', oninput: () => { contTxt.textContent = `${conta(texto.value).toLocaleString('pt-BR')} caracteres`; mudou(); } });
@@ -91,7 +91,7 @@ export async function render(el) {
   const cta = h('input', { type: 'text', placeholder: CTA_PADRAO, oninput: () => mudou() });
   const fixas = h('input', { type: 'text', placeholder: 'Ex.: #aspra (entram em toda notícia deste cliente)', onchange: salvaFixas });
   const chapeu = h('input', { type: 'text', maxlength: 40, placeholder: 'Sai da 1ª tag', oninput: () => { chapeu.dataset.editado = '1'; desenha(); } });
-  const tituloArte = h('input', { type: 'text', maxlength: 120, placeholder: 'Vazio = usa o título', oninput: () => desenha() });
+  const tituloArte = h('input', { type: 'text', maxlength: 120, placeholder: 'Vazio = usa o título', oninput: () => { tituloArte.dataset.editado = tituloArte.value ? '1' : ''; desenha(); } });
   const destaque = h('input', { type: 'text', maxlength: 24, placeholder: 'Ex.: 50%, 5º sorteio (padrão da marca)', oninput: () => desenha() });
   const botao = h('input', { type: 'text', maxlength: 60, placeholder: 'Ex.: Associado, informe-se (padrão da marca)', oninput: () => desenha() });
   const assinatura = h('input', { type: 'text', maxlength: 80, placeholder: 'Ex.: Diretoria da ASPRA-MS (nota oficial)', oninput: () => desenha() });
@@ -357,7 +357,7 @@ export async function render(el) {
     const logo = await logoDaMarca(), tela = await telaDaMarca();
     return desenhaNoticia({ canvas: cv, formato, modelo: st.modelo, titulo: tituloArte.value.trim() || titulo.value.trim(), chapeu: chapeu.value, subtitulo: apoio.value.trim() || (['marca', 'editorial'].includes(st.modelo) && st.modeloPost ? '' : primeiraFrase(texto.value)), imagem2: st.img2,
       marca: marcaAtual(), logo, imagem: st.img, ajuste: st.ajuste, ajuste2: st.ajuste2, destaque: destaque.value, botao: botao.value, parceiro: st.parceiro, moldura: selMoldura.value,
-      fundo: st.fundo, ajusteFundo: st.ajusteFundo, escurece: +escurece.value, variacao: selVar.value, logoPos: selPos.value || '', logoLivre: st.logoLivre, tela, itens: itens.value, escala,
+      fundo: st.fundo, ajusteFundo: st.ajusteFundo, escurece: +escurece.value, variacao: selVar.value, logoPos: selPos.value || '', logoLivre: st.logoLivre, tela, itens: itens.value || marcaAtual().plataforma_itens || '', escala,
       corpo: texto.value, assinatura: assinatura.value.trim() || assinaturaPadrao(), local_data: localData.value.trim() || localPadrao() });
   }
   function assinaturaPadrao() { const m = marcaAtual(); return 'Diretoria da ' + (m.sigla || m.nome || 'entidade'); }
@@ -421,7 +421,7 @@ export async function render(el) {
   }
   function limparTudo() {
     titulo.value = ''; texto.value = ''; cta.value = ''; chapeu.value = ''; delete chapeu.dataset.editado;
-    tituloArte.value = ''; destaque.value = ''; botao.value = ''; selMoldura.value = 'larga'; assinatura.value = ''; localData.value = ''; roteiro.value = ''; selVar.value = 'auto'; selPos.value = ''; itens.value = ''; apoio.value = ''; st.logoLivre = null; pintaLivre(); tiraFundo(); st.parceiro = null; st.parceiroSrc = ''; parcInfo.textContent = 'Convênios e parceiros: o logo vai num selo branco na arte.';
+    tituloArte.value = ''; delete tituloArte.dataset.editado; destaque.value = ''; botao.value = ''; selMoldura.value = 'larga'; assinatura.value = ''; localData.value = ''; roteiro.value = ''; selVar.value = 'auto'; selPos.value = ''; itens.value = ''; apoio.value = ''; st.logoLivre = null; pintaLivre(); tiraFundo(); st.parceiro = null; st.parceiroSrc = ''; parcInfo.textContent = 'Convênios e parceiros: o logo vai num selo branco na arte.';
     st.tags = []; st.id = null; st.modeloPost = null; st.legEditada = false; tiraImg(); pintaTags();
     titulo.dispatchEvent(new Event('input')); texto.dispatchEvent(new Event('input')); titulo.focus();
   }
@@ -436,7 +436,7 @@ export async function render(el) {
     if (n.marca_id && marcas.some(m => m.id === n.marca_id)) { st.marcaId = n.marca_id; selMarca.value = n.marca_id; aplicaMarca(); }
     titulo.value = n.titulo || ''; texto.value = n.texto || ''; cta.value = n.cta || ''; st.tags = [...(n.tags || [])];
     chapeu.value = n.chapeu || ''; if (n.chapeu) chapeu.dataset.editado = '1';
-    tituloArte.value = n.titulo_arte || ''; destaque.value = n.destaque || ''; botao.value = n.botao || ''; selMoldura.value = n.moldura || 'larga';
+    tituloArte.value = n.titulo_arte || ''; if (n.titulo_arte) tituloArte.dataset.editado = '1'; else delete tituloArte.dataset.editado; destaque.value = n.destaque || ''; botao.value = n.botao || ''; selMoldura.value = n.moldura || 'larga';
     assinatura.value = n.assinatura || ''; localData.value = n.local_data || ''; roteiro.value = n.roteiro || ''; selVar.value = n.variacao || 'auto'; selPos.value = n.logo_pos || ''; itens.value = n.itens || ''; apoio.value = n.apoio || '';
     if (n.imagem2) { st.img2Src = n.imagem2; st.img2 = await carregaImg(n.imagem2).catch(() => null); }
     st.logoLivre = n.logo_livre || null; st.ajusteFundo = n.ajuste_fundo || { zoom: 1, x: 0, y: 0 }; pintaLivre();
@@ -497,7 +497,7 @@ export async function render(el) {
       titulo.value = p.titulo || ''; texto.value = p.texto || ''; st.tags = [...(p.tags || [])];
       if (p.chapeu) { chapeu.value = p.chapeu; chapeu.dataset.editado = '1'; }
       st.modeloPost = p.modelo_post || null; if (p.modelo) { st.modelo = p.modelo; selModelo.value = p.modelo; }
-      tituloArte.value = p.titulo_arte || ''; destaque.value = p.destaque || ''; botao.value = p.botao || ''; selMoldura.value = p.moldura || 'larga';
+      tituloArte.value = p.titulo_arte && p.titulo_arte !== p.titulo ? p.titulo_arte : ''; delete tituloArte.dataset.editado; destaque.value = p.destaque || ''; botao.value = p.botao || ''; selMoldura.value = p.moldura || 'larga';
       if (p.foto) { await poeImg(p.foto); st.modelo = p.modelo || st.modelo; selModelo.value = st.modelo; }
       if (p.foto2) await poeImg2(p.foto2).then(() => { st.modelo = p.modelo || st.modelo; selModelo.value = st.modelo; });
       if (p.roteiro) roteiro.value = p.roteiro; if (p.variacao) selVar.value = p.variacao; if (p.itens) itens.value = p.itens;

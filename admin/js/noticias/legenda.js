@@ -51,8 +51,10 @@ export function resume(texto, n) {
 
 // Primeira frase (para o subtítulo da arte)
 export function primeiraFrase(texto, max = 160) {
-  const t = limpaTexto(texto).split('\n')[0];
-  const m = t.match(/^.+?[.!?](\s|$)/);
+  let t = limpaTexto(texto).split('\n')[0];
+  let m = t.match(/^.+?[.!?](\s|$)/);
+  // abertura curta ("Você sabia?", "Atenção!") não serve de linha de apoio: pula para a frase seguinte
+  if (m && m[0].trim().split(/\s+/).length < 4 && t.slice(m[0].length).trim()) { t = t.slice(m[0].length).trim(); m = t.match(/^.+?[.!?](\s|$)/); }
   const f = (m ? m[0] : t).trim();
   return conta(f) > max ? resume(f, max) : f;
 }
