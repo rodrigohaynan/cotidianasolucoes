@@ -11,7 +11,7 @@
 //   POST { acao: 'respostas', lista? }             → lê/salva as respostas automáticas
 //   POST { acao: 'numeros' | 'numero_novo' {nome} | 'numero_ver' {id} | 'numero_sair' {id} } → números ligados por QR
 import { timingSafeEqual } from 'node:crypto';
-import { env, loja, foraDaJanela, responde, guardaMensagem, chaveConversa, verificaSaude, conector, eQR, registra, dicaDoCodigo } from '../robo/nucleo.mjs';
+import { env, loja, foraDaJanela, responde, guardaMensagem, chaveConversa, verificaSaude, conector, eQR, registra, dicaDoCodigo, avisaTelegram, telegramLigado } from '../robo/nucleo.mjs';
 
 const json = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 function chaveOk(req) {
@@ -89,6 +89,10 @@ export default async (req) => {
     let r = d.agora ? null : await L.get('saude/avisos', { type: 'json' }).catch(() => null);
     if (!r || Date.now() - new Date(r.verificado_em).getTime() > 2 * 36e5) { r = await verificaSaude(); await L.setJSON('saude/avisos', r); }
     return json(r);
+  }
+  if (d.acao === 'telegram_teste') {
+    if (!telegramLigado()) return json({ erro: 'Configure TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID na hospedagem.' }, 503);
+    return (await avisaTelegram('🔔 Teste do painel Cotidiana: os avisos pelo Telegram estão funcionando.')) ? json({ ok: true }) : json({ erro: 'O Telegram recusou. Confira o token e se a pessoa/grupo já mandou /start para o robô.' }, 502);
   }
   if (d.acao === 'respostas') {
     if (Array.isArray(d.lista)) {

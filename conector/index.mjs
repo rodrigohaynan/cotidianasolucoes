@@ -5,8 +5,11 @@
 // ATENÇÃO: esta ligação não é a oficial da Meta. O WhatsApp pode bloquear números que usam ligação não oficial,
 // principalmente com envio em massa. Use para atendimento (responder quem chamou), sem disparos.
 //
-// Variáveis: CONECTOR_CHAVE (senha, mín. 16), SITE_URL, PORTA (3000), PASTA_DADOS (./dados)
+// Variáveis: CONECTOR_CHAVE (senha, mín. 16), SITE_URL, PORTA (3000), PASTA_DADOS (./dados),
+//   TUNEL: 'cloudflare' (padrão) abre um túnel grátis para o site alcançar este computador sem configurar a rede;
+//          'nao' quando o conector já tem endereço público fixo (aí use CONECTOR_URL na hospedagem do site).
 import http from 'node:http';
+import { spawn } from 'node:child_process';
 import { timingSafeEqual } from 'node:crypto';
 import { mkdir, readdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
@@ -104,12 +107,12 @@ async function liga(id, nome) {
         Object.assign(s, { status: 'desconectado', erro: codigo === DisconnectReason.forbidden ? 'O WhatsApp bloqueou este número.' : 'O número foi desconectado no celular. Leia o QR de novo.' });
         await rm(join(pasta), { recursive: true, force: true }).catch(() => {});
         await mkdir(pasta, { recursive: true }); await salvaMeta(s);
-        repassa({ evento: 'status', sessao: id, status: 'desconectado', erro: s.erro, numero: s.numero });
+        repassa({ evento: 'status', sessao: id, nome: s.nome, status: 'desconectado', erro: s.erro, numero: s.numero });
         return;
       }
       if (codigo === DisconnectReason.connectionReplaced) {
         Object.assign(s, { status: 'desconectado', erro: 'Outra conexão abriu este mesmo número (outro computador com o conector?).' });
-        repassa({ evento: 'status', sessao: id, status: 'desconectado', erro: s.erro, numero: s.numero });
+        repassa({ evento: 'status', sessao: id, nome: s.nome, status: 'desconectado', erro: s.erro, numero: s.numero });
         return;
       }
       s.tentativas++; s.status = 'reconectando';
@@ -210,8 +213,28 @@ http.createServer(async (req, res) => {
   } catch (e) { resp(res, e.status || 500, { erro: e.message }); }
 }).listen(PORTA, async () => {
   console.log(`Conector ouvindo na porta ${PORTA}`);
+  if ((process.env.TUNEL || 'cloudflare') === 'cloudflare') abreTunel();
+  setInterval(() => repassa({ evento: 'sinal', url: endereco, versao: VERSAO }), 5 * 60000); // sinal de vida
   await mkdir(PASTA, { recursive: true });
   for (const id of await readdir(PASTA).catch(() => [])) {
     if (existsSync(join(PASTA, id, 'creds.json'))) liga(id).catch(e => console.error(id, e.message));
   }
 });
+
+// ---------- túnel grátis (Cloudflare, sem conta) ----------
+// O site precisa alcançar este computador para mandar as respostas. O cloudflared cria um endereço
+// https://xxxx.trycloudflare.com que aponta para cá; quando muda, o conector avisa o site sozinho.
+const VERSAO = '1.1.0';
+let endereco = '';
+function abreTunel() {
+  let p;
+  try { p = spawn(process.env.CLOUDFLARED || 'cloudflared', ['tunnel', '--no-autoupdate', '--url', `http://localhost:${PORTA}`], { stdio: ['ignore', 'pipe', 'pipe'] }); }
+  catch (e) { console.error('Não achei o cloudflared. Instale (veja LEIAME.md) ou use TUNEL=nao.'); return; }
+  const le = buf => {
+    const m = String(buf).match(/https:\/\/[-a-z0-9]+\.trycloudflare\.com/);
+    if (m && m[0] !== endereco) { endereco = m[0]; console.log('Endereço do túnel:', endereco); repassa({ evento: 'endereco', url: endereco, versao: VERSAO }); }
+  };
+  p.stdout.on('data', le); p.stderr.on('data', le);
+  p.on('error', () => console.error('Não achei o cloudflared. Instale (veja LEIAME.md) ou use TUNEL=nao.'));
+  p.on('exit', c => { if (c === null || c === 0 || c === 1) { console.warn('Túnel caiu, abrindo de novo em 10 s…'); endereco = ''; setTimeout(abreTunel, 10000); } });
+}

@@ -235,8 +235,12 @@ async function integracoes(el) {
   const lista = h('div', { class: 'at-avisos' });
   const info = h('p', { class: 'dica', role: 'status' });
   el.append(
-    h('p', { class: 'dica ps-intro' }, 'O robô confere de hora em hora os números do WhatsApp, o Instagram e os erros de envio. Quando algo precisa de correção, aparece aqui e no aviso do topo do Atendimento.'),
-    h('div', { class: 'linha-btns' }, h('button', { class: 'btn pri', type: 'button', onclick: () => carrega(true) }, 'Conferir agora')),
+    h('p', { class: 'dica ps-intro' }, 'O robô confere de hora em hora os números do WhatsApp, o conector, o Instagram e os erros de envio. Quando algo precisa de correção, aparece aqui, no aviso do topo do Atendimento e no Telegram (junto com os clientes esperando resposta há mais de 30 minutos).'),
+    h('div', { class: 'linha-btns' }, h('button', { class: 'btn pri', type: 'button', onclick: () => carrega(true) }, 'Conferir agora'),
+      h('button', { class: 'btn sec', type: 'button', onclick: async () => {
+        if (!api.real()) return toast('No modo demonstração não há Telegram. Informe a senha do robô abaixo.', 'erro');
+        try { await chama('POST', { acao: 'telegram_teste' }); toast('Mensagem de teste enviada no Telegram.'); } catch (e) { toast(e.message, 'erro'); }
+      } }, 'Testar aviso no Telegram')),
     info, lista,
     h('section', { class: 'cartao' }, h('h3', {}, 'Senha do robô'),
       h('div', { class: 'linha-btns' }, senha, h('button', { class: 'btn sec', type: 'button', onclick: () => { salvaChave(senha.value); toast(senha.value ? 'Senha salva neste navegador.' : 'Senha apagada.'); setTimeout(() => location.reload(), 400); } }, 'Salvar')),

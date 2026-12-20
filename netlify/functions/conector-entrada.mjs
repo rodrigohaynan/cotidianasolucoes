@@ -2,7 +2,7 @@
 // Guarda na caixa de Atendimento, atende pedidos de post e respostas automáticas.
 // Protegido pela senha CONECTOR_CHAVE (cabeçalho x-conector-chave).
 import { timingSafeEqual } from 'node:crypto';
-import { env, ePedido, guardaMensagem, atendePedido, respostaAutomatica, responde, registra } from '../robo/nucleo.mjs';
+import { env, loja, ePedido, guardaMensagem, atendePedido, respostaAutomatica, responde, registra, avisaTelegram } from '../robo/nucleo.mjs';
 
 const ok = (d = { ok: true }, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'Content-Type': 'application/json' } });
 function chaveOk(req) {
@@ -15,8 +15,21 @@ export default async (req) => {
   if (!chaveOk(req)) return ok({ erro: 'senha' }, 401);
   let d; try { d = await req.json(); } catch { return ok({ erro: 'corpo' }, 400); }
   const conta = 'qr-' + String(d.sessao || '').replace(/[^a-z0-9-]/g, '').slice(0, 30);
+  // o conector avisa o endereço do túnel ao ligar e dá sinal de vida a cada 5 minutos
+  if (d.evento === 'endereco' || d.evento === 'sinal') {
+    const L = loja(), antes = await L.get('conector/endereco', { type: 'json' }).catch(() => null);
+    const url = /^https:\/\/[\w.-]+(:\d+)?$/.test(String(d.url || '')) ? d.url : antes?.url || '';
+    await L.setJSON('conector/endereco', { url, visto: new Date().toISOString(), versao: String(d.versao || '').slice(0, 20) });
+    if (antes?.visto && Date.now() - new Date(antes.visto).getTime() > 30 * 60000) await avisaTelegram('✅ O conector do WhatsApp voltou a funcionar.');
+    return ok();
+  }
   if (d.evento === 'status') {
-    if (d.status === 'desconectado') await registra('erro', { area: 'WhatsApp (QR)', texto: `O número ${d.numero || d.sessao} desconectou. ${d.erro || ''}`.trim(), dica: 'Abra Atendimento > Números e leia o QR de novo.' });
+    if (d.status === 'desconectado') {
+      const texto = `O número ${d.nome || d.numero || d.sessao} desconectou. ${d.erro || ''}`.trim();
+      await registra('erro', { area: 'WhatsApp (QR)', texto, dica: 'Abra Atendimento > Números e leia o QR de novo.' });
+      await avisaTelegram(`⚠️ ${texto}
+Leia o QR de novo em Atendimento > Números.`);
+    }
     return ok();
   }
   if (d.evento !== 'mensagem' || !d.de) return ok();
