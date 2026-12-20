@@ -24,10 +24,12 @@ export function gerarPost({ texto, marca = {}, logo = null, imagem = null, novoC
       registro: { marca_id: marca.id || null, marca_nome: marca.nome || '', nome: dados.nome || 'Sem nome', dados, mensagem: texto, legenda: leg,
         estilo: marca.estilo || 'sobrio', simbolo: marca.simbolo || 'ramo', faixa: !!marca.faixa, ajuste: { zoom: 1, x: 0, y: 0, pb: false } } };
   }
-  const modelo = imagem && !['marca', 'nota'].includes(pedido.modelo) ? 'editorial' : pedido.modelo;
+  // padrão de agência: nota vira comunicado sóbrio; sorteio tem modelo próprio; com foto real, foto em tela cheia; sem foto, tipográfico
+  const modelo = pedido.modelo === 'nota' ? 'comunicado' : ['plataforma', 'sorteio', 'comunicado'].includes(pedido.modelo) ? pedido.modelo
+    : /sorteio/.test(pedido.modelo_post || '') ? 'sorteio' : imagem ? 'tela-cheia' : 'tipografico';
   const formato = pedido.formato === 'story' ? 'story' : 'feed';
   const local_data = (marca.cidade ? marca.cidade + ', ' : '') + hoje.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
-  const op = { formato, modelo, variacao: 'auto', corpo: pedido.texto, assinatura: pedido.assinatura || '', local_data: modelo === 'nota' ? local_data : '', titulo: pedido.titulo_arte || pedido.titulo, chapeu: pedido.chapeu, subtitulo: modelo === 'marca' && pedido.modelo_post ? '' : primeiraFrase(pedido.texto),
+  const op = { formato, modelo, variacao: 'auto', corpo: pedido.texto, assinatura: pedido.assinatura || '', local_data: modelo === 'comunicado' ? local_data : '', titulo: pedido.titulo_arte || pedido.titulo, chapeu: pedido.chapeu, subtitulo: modelo !== 'comunicado' && pedido.modelo_post ? '' : primeiraFrase(pedido.texto),
     marca, logo, imagem, ajuste: { zoom: 1, x: 0, y: 0 }, destaque: pedido.destaque || '', botao: pedido.botao || '', parceiro: null, moldura: pedido.moldura || 'larga' };
   // feed sempre (é a miniatura da fila); story/reels também quando o pedido for vertical
   artes.feed = desenhaNoticia({ canvas: novoCanvas(10, 10), ...op, formato: 'feed' });

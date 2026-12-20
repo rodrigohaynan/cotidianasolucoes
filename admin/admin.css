@@ -823,3 +823,15 @@ input[type=color]{padding:4px;height:42px;cursor:pointer}
 .sm-rev-ops.sm-rev-n1{grid-template-columns:minmax(0,400px);justify-content:center}
 .sm-rev-ops.sm-rev-n2{grid-template-columns:repeat(2,minmax(0,340px));justify-content:center}
 .sm-rev-ops.sm-rev-n1 .sm-rev-op img{max-height:68vh}
+/* Mídia > editor: guia da zona segura do story e conferência do padrão */
+.ps-moldura{position:relative}
+.nt-guia{position:absolute;inset:0;pointer-events:none}
+.nt-guia[hidden]{display:none}
+.nt-guia span{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;font:600 11px 'DM Sans',sans-serif;color:#fff;background:repeating-linear-gradient(45deg,rgba(226,101,79,.32) 0 8px,rgba(226,101,79,.18) 8px 16px);border:1px dashed rgba(255,255,255,.55)}
+.nt-guia .topo{top:0;height:13.02%}
+.nt-guia .base{bottom:0;height:17.71%}
+.nt-guia-op{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft)}
+.nt-padrao li{color:#e0a43a}
+.nt-palco{position:relative;width:100%;max-width:440px;line-height:0}
+.ps-moldura.story .nt-palco{max-width:300px}
+.nt-palco .ps-canvas{max-width:none}

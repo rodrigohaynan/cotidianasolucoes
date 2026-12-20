@@ -3,6 +3,8 @@
 // story/reels 9:16 (1080×1920, com margem segura: o Instagram cobre ~250 px em cima e ~340 px embaixo).
 // Modelos: padrão da marca, foto inteira com título embaixo, foto com faixa, só texto e nota oficial (texto completo na arte).
 import { mistura, luz, FONTES } from '../pesar/arte.js';
+import { MODELOS_AGENCIA, desenhaAgencia } from './agencia.js';
+export { MODELOS_AGENCIA, conferePadrao, palavras, LIMITE_PALAVRAS, LIMITE_TITULO } from './agencia.js';
 
 export const FORMATOS_N = { feed: { w: 1080, h: 1350, r: 'Feed 4:5' }, quadrado: { w: 1080, h: 1080, r: 'Quadrado 1:1' }, story: { w: 1080, h: 1920, r: 'Story / Reels 9:16' } };
 // Lugar do logo e variações de visual do padrão da marca (para os posts não ficarem todos iguais)
@@ -40,15 +42,19 @@ function camada(ctx, o, k, r, fn) {
 }
 // força do véu sobre a foto (escurece 0 a 0.95; padrão 0.72) como fator para os degradês fixos dos modelos
 const veu = o => o.escurece == null || o.escurece === '' ? 1 : Math.max(0, Math.min(1.35, Number(o.escurece) / 0.72));
+// Padrão de agência primeiro (agencia.js); os antigos ficam como "clássicos" para não perder o que já foi feito
 export const MODELOS = [
-  { v: 'editorial', r: 'Editorial (foto + título forte, profissional)', foto: false },
-  { v: 'marca', r: 'Padrão da marca (institucional)', foto: false },
-  { v: 'foto', r: 'Foto inteira + título', foto: true },
-  { v: 'faixa', r: 'Foto + faixa da marca', foto: true },
-  { v: 'texto', r: 'Só texto (sem foto)', foto: false },
-  { v: 'nota', r: 'Nota oficial / repúdio (texto na arte)', foto: false },
+  ...MODELOS_AGENCIA,
   { v: 'plataforma', r: 'Informativo da plataforma (tela no celular)', foto: false },
+  { v: 'editorial', r: 'Clássico: editorial', foto: false, classico: true },
+  { v: 'marca', r: 'Clássico: padrão da marca', foto: false, classico: true },
+  { v: 'foto', r: 'Clássico: foto inteira + título', foto: true, classico: true },
+  { v: 'faixa', r: 'Clássico: foto + faixa', foto: true, classico: true },
+  { v: 'texto', r: 'Clássico: só texto', foto: false, classico: true },
+  { v: 'nota', r: 'Clássico: nota com texto completo', foto: false, classico: true },
 ];
+// modelo de agência certo quando não há foto
+export function modeloSemFoto(modelo) { return ['tela-cheia', 'recorte', 'colagem'].includes(modelo) ? 'tipografico' : modelo; }
 
 const fonte = (peso, tam, fam, ital = false) => `${ital ? 'italic ' : ''}${peso} ${Math.round(tam)}px "${fam}"`;
 function rgba(hex, a) {
@@ -111,8 +117,11 @@ export function desenhaNoticia(opts) {
   if (livre) opts = { ...opts, logo: null, _logo: opts.logo };
   const { canvas, marca = {}, logo = null, imagem = null, ajuste = {} } = opts;
   const F = FORMATOS_N[opts.formato] || FORMATOS_N.feed;
-  let modelo = opts.modelo || 'foto';
+  let modelo = opts.modelo || 'tipografico';
   if (!imagem && (modelo === 'foto' || modelo === 'faixa')) modelo = 'texto';
+  if (!imagem) modelo = modeloSemFoto(modelo);
+  // sem botão falso dentro da arte: a chamada para ação vai só na legenda
+  if (modelo !== 'plataforma') opts = { ...opts, botao: '' };
   // escala: 1 = 1080 px de largura (padrão do Instagram); 2 = 2160 px (alta / 4K no story). Tudo é desenhado em vetor, então fica nítido.
   const esc = Math.max(1, Math.min(3, Number(opts.escala) || 1));
   canvas.width = F.w * esc; canvas.height = F.h * esc;
@@ -141,7 +150,9 @@ export function desenhaNoticia(opts) {
     if (rod) { ctx.fillStyle = cor; ctx.font = fonte(500, 26, FONTES.texto); ctx.fillText(quebra(ctx, rod, larg - 80)[0] || '', M + 76, H - 66); }
   };
 
-  if (modelo === 'marca') {
+  if (MODELOS_AGENCIA.some(m => m.v === modelo)) {
+    desenhaAgencia(ctx, modelo, { ...opts, W, H: HT, seg }, { camada, precisaCaixa });
+  } else if (modelo === 'marca') {
     desenhaMarca(ctx, { ...opts, W, H: HT, c1, c2, titulo, chapeu, rod, seg });
   } else if (modelo === 'editorial') {
     desenhaEditorial(ctx, { ...opts, W, H: HT, c1, c2, titulo, chapeu, rod, seg });
@@ -660,10 +671,9 @@ function desenhaPlataforma(ctx, o) {
   if (story) { const yFim = bloco(y) + 10; fh = Math.max(300, Math.min(fh, base - 72 - 40 - yFim)); fw = fh / 2.05; fx = (W - fw) / 2; celular(yFim); }
   else { celular(fy); bloco(y); }
   // endereço
+  // endereço como texto (sem botão falso): filete + endereço
   if (url) {
-    ctx.font = fonte(800, 30, FONTES.titulo); const tw = ctx.measureText(url).width, bw = tw + 110, bh = 72, bx = M, by = base - bh;
-    const gb = ctx.createLinearGradient(0, by, 0, by + bh); gb.addColorStop(0, mistura(ouro, '#ffffff', 0.3)); gb.addColorStop(1, mistura(ouro, '#000000', 0.15));
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 20; ctx.fillStyle = gb; arred(ctx, bx, by, bw, bh, bh / 2); ctx.fill(); ctx.restore();
-    ctx.fillStyle = mistura(c1, '#000', 0.55); ctx.font = fonte(800, 30, FONTES.titulo); ctx.fillText('↗', bx + 30, by + 47); ctx.fillText(url, bx + 76, by + 47);
+    ctx.fillStyle = ouro; ctx.fillRect(M, base - 64, 64, 5);
+    ctx.fillStyle = '#ffffff'; ctx.font = fonte(600, 44, FONTES.texto); ctx.fillText(url, M, base - 8);
   }
 }
