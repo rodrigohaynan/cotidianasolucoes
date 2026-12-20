@@ -12,7 +12,7 @@ import { VARIACOES, NOMES_CAMADA } from '../noticias/arte.js';
 import { carregaMarcas, eAspra } from '../noticias/marcas.js';
 import { escolheDoBanco } from './marcas-midia.js';
 import { BORDAS, ENFEITES, CORES_ENF, comTexto } from '../midia/enfeites.js';
-import { TIPOS, montaSemana, lembretes, datasEntre, eSeguranca, novoUid } from '../midia/calendario.js';
+import { TIPOS, outraOpcao, montaSemana, lembretes, datasEntre, eSeguranca, novoUid } from '../midia/calendario.js';
 import { ESTILOS, nomeEstilo, desenhaOpcao, jpeg, miniatura, preparaImagem } from '../midia/semana-arte.js';
 import { VERSAO, PADRAO_ASPRA, TESTE_ASPRA, origemDe, enviaPacote, pedeRetorno, baixaPacote } from '../midia/ponte.js';
 
@@ -227,15 +227,22 @@ export async function render(el) {
       h('div', { class: 'sm-slot-topo' }, h('strong', {}, t.r),
         st ? h('span', { class: 'tag', style: { '--c': st[1] } }, st[0] + (s.status === 'aprovado' && s.escolhida != null ? ` · opção ${s.escolhida + 1}` : '')) : null,
         h('span', { class: 'esp' }),
-        h('button', { type: 'button', class: 'sm-ok' + (s.ok ? ' on' : ''), 'aria-pressed': s.ok ? 'true' : 'false', title: 'Marcar como revisada', onclick: async () => { s.ok = !s.ok; await salva(); pinta(); } }, s.ok ? '✓ Revisada' : 'Revisar')),
+        h('button', { type: 'button', class: 'sm-ok' + (s.ok ? ' on' : ''), 'aria-pressed': s.ok ? 'true' : 'false', title: s.ok ? 'Desmarcar' : 'Ver a arte grande e marcar como revisada',
+          onclick: async () => { if (s.ok) { s.ok = false; await salva(); pinta(); } else revisa(Math.max(0, pecas().findIndex(p => p.s === s))); } }, s.ok ? '✓ Revisada' : 'Revisar')),
       s.obs ? h('p', { class: 'sm-obs' }, '“' + s.obs + '”') : null,
-      h('div', { class: 'sm-ops' }, s.opcoes.map((o, k) => opcao(d, i, t, s, o, k))));
+      h('div', { class: 'sm-ops' }, s.opcoes.map((o, k) => opcao(d, i, t, s, o, k)),
+        s.opcoes.length < 3 && !s.status ? h('button', { type: 'button', class: 'sm-op-mais', title: 'Gerar outra opção com outro layout', onclick: () => gerarOutra(i, t.v) }, h('b', {}, '+'), 'Gerar outra opção') : null));
+  }
+  async function gerarOutra(i, tipo) {
+    const d = sem.dias[i], s = d.slots[tipo];
+    if (s.opcoes.length >= 3) return toast('Já são 3 opções nesta peça.');
+    s.opcoes.push(outraOpcao(marca(), d, i, tipo)); s.ok = false; await salva(); pinta();
   }
   function opcao(d, i, t, s, o, k) {
     const b = h('div', { class: 'sm-op' + (s.escolhida === k ? ' esc' : '') + (k === 0 ? ' rec' : ''), draggable: 'true', role: 'button', tabindex: '0', 'aria-label': `${t.r} de ${d.dia}, opção ${k + 1}${k === 0 ? ' (recomendada)' : ''}. Enter edita.`,
       onclick: e => { if (!e.target.closest('.sm-op-rec')) edita(i, t.v, k); }, onkeydown: e => { if (e.key === 'Enter') edita(i, t.v, k); } },
       h('img', { alt: '', width: 120, height: 213, 'data-u': o.uid }),
-      k === 0 ? h('span', { class: 'sm-op-selo', title: 'Recomendada' }, '★', h('span', { class: 'sm-op-selo-t' }, ' Recomendada')) : h('button', { type: 'button', class: 'sm-op-rec', title: 'Tornar a recomendada (vai como opção 1)', 'aria-label': 'Tornar a recomendada', onclick: () => move(s, k, 0) }, '★'),
+      s.opcoes.length === 1 ? null : k === 0 ? h('span', { class: 'sm-op-selo', title: 'Recomendada' }, '★', h('span', { class: 'sm-op-selo-t' }, ' Recomendada')) : h('button', { type: 'button', class: 'sm-op-rec', title: 'Tornar a recomendada (vai como opção 1)', 'aria-label': 'Tornar a recomendada', onclick: () => move(s, k, 0) }, '★'),
       o.foto ? h('span', { class: 'sm-op-foto', title: o.pronta ? 'Arte pronta enviada' : 'Com foto' }, o.pronta ? 'arte' : 'foto') : null,
       h('span', { class: 'sm-op-info' }, h('b', {}, `${k + 1} · ${o.horario}`), h('small', {}, nomeEstilo(o.estilo))));
     b.addEventListener('dragstart', e => { e.dataTransfer.setData('text/x-op', `${i}|${t.v}|${k}`); e.dataTransfer.effectAllowed = 'move'; b.classList.add('arrastando'); });
@@ -299,7 +306,7 @@ export async function render(el) {
   function revisa(n0 = 0) {
     const ps = pecas(); let n = Math.min(n0, ps.length - 1);
     const corpo = h('div', { class: 'sm-rev' });
-    const jan = modal('Revisar rápido', corpo, { largo: true });
+    const jan = modal('Revisar', corpo, { largo: true });
     corpo.closest('.modal')?.classList.add('sm-rev-modal');
     const tecla = e => {
       if (!document.body.contains(corpo)) return document.removeEventListener('keydown', tecla);
@@ -318,21 +325,22 @@ export async function render(el) {
       n = Math.max(0, nn); mostra();
     }
     async function mostra() {
-      const p = ps[n], imgs = p.s.opcoes.map(() => h('img', { alt: '', width: 270, height: 480 }));
+      const p = ps[n], imgs = p.s.opcoes.map(() => h('img', { alt: '', width: 540, height: 960 }));
       limpa(corpo).append(
         h('div', { class: 'sm-rev-topo' },
           h('div', {}, h('b', {}, `${p.d.dia} ${ddmm(p.d.data)} · ${p.tr}`), h('small', {}, ` ${p.d.tema}${p.d.comemorativa ? ' · ★ data comemorativa' : ''}`)),
           h('span', { class: 'sm-rev-n' }, `${n + 1} de ${ps.length}`)),
-        h('div', { class: 'sm-rev-ops' }, p.s.opcoes.map((o, k) => h('button', { type: 'button', class: 'sm-rev-op' + (k === 0 ? ' rec' : ''), onclick: () => recomenda(k) },
+        h('div', { class: 'sm-rev-ops sm-rev-n' + p.s.opcoes.length }, p.s.opcoes.map((o, k) => h('button', { type: 'button', class: 'sm-rev-op' + (k === 0 ? ' rec' : ''), onclick: () => recomenda(k) },
           imgs[k], h('span', {}, h('b', {}, `${k + 1} · ${o.horario}`), ' ', nomeEstilo(o.estilo), k === 0 ? h('em', {}, '★ recomendada') : null),
           h('small', { class: 'sm-rev-leg' }, (p.t === 'reels' ? o.texto : o.legenda || '').slice(0, 220))))),
         h('div', { class: 'sm-rev-acoes' },
           h('button', { class: 'btn sec', type: 'button', disabled: n === 0 || null, onclick: () => vai(-1) }, '← Anterior'),
-          h('span', { class: 'dica' }, 'Clique na melhor (ou tecle 1, 2, 3) · → mantém e segue · E edita'),
+          h('span', { class: 'dica' }, p.s.opcoes.length > 1 ? 'Clique na melhor (ou tecle 1, 2, 3) · → revisada e segue · E edita' : '→ revisada e segue · E edita'),
+          p.s.opcoes.length < 3 && !p.s.status ? h('button', { class: 'btn sec', type: 'button', onclick: async () => { await gerarOutra(p.i, p.t); mostra(); } }, '+ Gerar outra opção') : null,
           h('button', { class: 'btn sec', type: 'button', onclick: () => { jan.fecha(); edita(p.i, p.t, 0); } }, 'Editar'),
-          h('button', { class: 'btn pri', type: 'button', onclick: () => vai(1, true) }, 'Manter e seguir →')));
+          h('button', { class: 'btn pri', type: 'button', onclick: () => vai(1, true) }, 'Revisada, próxima →')));
       await carregaFontes();
-      for (const [k, o] of p.s.opcoes.entries()) { const a = assinatura(o) + p.t; if (!minis.has(a)) minis.set(a, miniatura(await arte(o, p.t))); imgs[k].src = minis.get(a); }
+      for (const [k, o] of p.s.opcoes.entries()) { imgs[k].src = miniatura(await arte(o, p.t), 720); } // grande, para ver de verdade antes de marcar
     }
     mostra();
   }
@@ -508,7 +516,7 @@ export async function render(el) {
       h('div', { class: 'sm-campo' }, h('span', { class: 'sm-rot' }, 'Estilo'), estilos),
       h('div', { class: 'grade-form' }, h('label', {}, 'Visual', selVar), campo('Horário', 'horario', 'time')),
       campo('Chamada (texto pequeno)', 'chapeu'), campo('Título', 'titulo'),
-      campo('Destaque grande (estilo Destaque)', 'destaque'), campo('Botão', 'botao'),
+      campo('Destaque grande (estilo Destaque)', 'destaque'),
       campo(t === 'story' ? 'Texto do story' : 'Roteiro do reels', 'texto', 'area', { rows: t === 'story' ? 2 : 5 }),
       campo('Legenda', 'legenda', 'area', { rows: 4 }),
       h('div', { class: 'ps-grupo sm-foto' },

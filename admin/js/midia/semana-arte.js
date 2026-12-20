@@ -30,7 +30,7 @@ export function desenhaOpcao(canvas, { opcao: o, tipo, marca = {}, logo = null, 
   const modelo = est === 'editorial' ? 'editorial' : est === 'texto' ? (foto ? 'foto' : 'texto') : 'marca';
   const variacao = o.variacao && VARIACOES.some(v => v.v === o.variacao) ? o.variacao : variacaoPara((o.uid || '') + o.titulo, marca);
   desenhaNoticia({ canvas, formato: 'story', modelo, variacao, titulo: o.titulo || ' ', chapeu: o.chapeu,
-    destaque: est === 'destaque' ? (o.destaque || o.chapeu || '') : '', botao: o.botao,
+    destaque: est === 'destaque' ? (o.destaque || o.chapeu || '') : '', botao: '', // sem botão falso na arte: a chamada vai na legenda
     subtitulo: tipo === 'story' ? o.texto : '', marca, logo,
     imagem: modelo === 'editorial' || modelo === 'foto' ? foto : null, fundo: modelo === 'marca' ? foto : null,
     ajuste: aj, ajusteFundo: aj, escurece: o.escurece ?? 0.7, camadas: o.camadas || null });

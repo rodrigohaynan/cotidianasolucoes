@@ -8,6 +8,10 @@ export const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'
 export const TIPOS = [{ v: 'story', r: 'Story' }, { v: 'reels', r: 'Reels' }];
 // Estilo padrão de cada uma das 3 opções (lista completa em semana-arte.js)
 export const ESTILOS_PADRAO = ['marca', 'editorial', 'destaque'];
+// Rodízio de layouts da semana: cada tipo (story/reels) muda de layout todo dia, nunca 2 dias seguidos iguais.
+// Quando entrarem modelos novos na Mídia, é só pôr o nome aqui (precisa existir em semana-arte.js).
+export const ESTILOS_RODIZIO = ['editorial', 'marca', 'texto', 'destaque'];
+export const estiloDoDia = (i, tipo) => ESTILOS_RODIZIO[(i + (tipo === 'reels' ? 2 : 0)) % ESTILOS_RODIZIO.length];
 export const novoUid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
 // 3 horários por tipo (um para cada opção). Sábado tem rotina diferente.
 const HORAS = {
@@ -163,28 +167,36 @@ export function legendaDe(v, tema, marca, tipo) {
 }
 
 // Monta a semana inteira (segunda a sábado) com 3 opções por story e por reels
+// Uma opção por peça (12 peças na semana). Mais opções só quando a equipe pede ("Gerar outra opção").
 export function montaSemana(marca, segunda) {
-  const linha = linhaDe(marca);
   const fim = new Date(segunda); fim.setDate(fim.getDate() + 6);
   const datas = datasEntre(marca, segunda, fim);
   return DIAS.map((nome, i) => {
     const d = new Date(segunda); d.setDate(d.getDate() + i);
-    // data comemorativa do dia (domingo vai para o sábado)
-    const com = datas.find(x => x.data === iso(d)) || (i === 5 ? datas.find(x => x.quando_d.getDay() === 0) : null);
-    const L = linha[i];
+    const com = comDoDia(datas, d, i);
     const slots = {};
-    for (const t of TIPOS) {
-      const hs = horarios(t.v, i);
-      slots[t.v] = { escolhida: null, status: null, obs: '', opcoes: [0, 1, 2].map(k => {
-        let v = com ? variacaoData(com, k, marca) : L.v[k];
-        // segunda sem data especial: story abre a semana com uma frase do ramo do cliente (muda a cada semana)
-        if (!com && i === 0 && t.v === 'story') v = { ...v, story: fraseDaSemana(marca, d, k) };
-        return { uid: novoUid(), estilo: ESTILOS_PADRAO[k], horario: hs[k], chapeu: v.chapeu || '', titulo: v.titulo || '', destaque: v.destaque || '', botao: v.botao || '',
-          texto: t.v === 'story' ? (v.story || '') : (v.reels || ''), legenda: com && v.legenda ? v.legenda : legendaDe(v, L.tema, marca, t.v) };
-      }) };
-    }
-    return { data: iso(d), dia: nome, tema: com ? com.nome : L.tema, comemorativa: com ? com.nome : null, slots };
+    for (const t of TIPOS) slots[t.v] = { escolhida: null, status: null, obs: '', opcoes: [opcaoN(marca, d, i, t.v, com, 0, estiloDoDia(i, t.v))] };
+    return { data: iso(d), dia: nome, tema: com ? com.nome : linhaDe(marca)[i].tema, comemorativa: com ? com.nome : null, slots };
   });
+}
+// data comemorativa do dia (domingo vai para o sábado)
+function comDoDia(datas, d, i) { return datas.find(x => x.data === iso(d)) || (i === 5 ? datas.find(x => x.quando_d.getDay() === 0) : null); }
+function opcaoN(marca, d, i, tipo, com, k, estilo) {
+  const L = linhaDe(marca)[i], hs = horarios(tipo, i);
+  let v = com ? variacaoData(com, k % 3, marca) : L.v[k % 3];
+  // segunda sem data especial: story abre a semana com uma frase do ramo do cliente (muda a cada semana)
+  if (!com && i === 0 && tipo === 'story') v = { ...v, story: fraseDaSemana(marca, d, k) };
+  return { uid: novoUid(), estilo, horario: hs[k % 3], chapeu: v.chapeu || '', titulo: v.titulo || '', destaque: v.destaque || '', botao: '',
+    texto: tipo === 'story' ? (v.story || '') : (v.reels || ''), legenda: com && v.legenda ? v.legenda : legendaDe(v, L.tema, marca, tipo) };
+}
+// "Gerar outra opção": próximo texto da linha do dia, com um layout que a peça ainda não tem
+export function outraOpcao(marca, dia, i, tipo) {
+  const d = new Date(dia.data + 'T12:00:00'), s = dia.slots[tipo], k = s.opcoes.length;
+  const ini = new Date(d); ini.setDate(ini.getDate() - i); const fim = new Date(ini); fim.setDate(fim.getDate() + 6);
+  const com = comDoDia(datasEntre(marca, ini, fim), d, i);
+  const usados = new Set(s.opcoes.map(o => o.estilo));
+  const estilo = ESTILOS_RODIZIO.find(e => !usados.has(e)) || ESTILOS_RODIZIO[k % ESTILOS_RODIZIO.length];
+  return opcaoN(marca, d, i, tipo, com, k, estilo);
 }
 function variacaoData(com, k, marca) {
   const destaque = typeof com.destaque === 'function' ? com.destaque() : (com.destaque || '');

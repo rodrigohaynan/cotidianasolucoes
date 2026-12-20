@@ -816,3 +816,10 @@ input[type=color]{padding:4px;height:42px;cursor:pointer}
 .sm-cor-ouro{background:linear-gradient(135deg,#b8902f,#f5cf5c)}.sm-cor-branco{background:#fff}.sm-cor-marca{background:#0b5a2f}.sm-cor-escuro{background:#111418}.sm-cor-vermelho{background:#d63a3a}
 @media(min-width:1100px){.sm-editor .sm-ajuste{width:290px;max-height:calc(100vh - 170px);overflow-y:auto}}
 .sm-destinos{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+/* Semana: 1 opção por peça + gerar outra; revisar com a arte grande */
+.sm-op-mais{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:150px;border:1px dashed rgba(255,255,255,.22);border-radius:12px;background:transparent;color:#9fb0c2;font:600 12px 'DM Sans',sans-serif;cursor:pointer;padding:8px;text-align:center}
+.sm-op-mais b{font-size:26px;line-height:1;color:var(--teal2)}
+.sm-op-mais:hover{border-color:var(--teal);color:#fff}
+.sm-rev-ops.sm-rev-n1{grid-template-columns:minmax(0,400px);justify-content:center}
+.sm-rev-ops.sm-rev-n2{grid-template-columns:repeat(2,minmax(0,340px));justify-content:center}
+.sm-rev-ops.sm-rev-n1 .sm-rev-op img{max-height:68vh}
