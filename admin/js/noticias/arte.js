@@ -1,14 +1,18 @@
 // Arte do post de notícia para o feed do Instagram (canvas).
-// Formatos: feed 4:5 (1080×1350, o que mais aparece no feed) e quadrado 1:1 (1080×1080).
-// Modelos: foto inteira com título embaixo, foto em cima com faixa de cor, ou só texto.
+// Formatos: feed 4:5 (1080×1350, o que mais aparece no feed), quadrado 1:1 (1080×1080) e
+// story/reels 9:16 (1080×1920, com margem segura: o Instagram cobre ~250 px em cima e ~340 px embaixo).
+// Modelos: padrão da marca, foto inteira com título embaixo, foto com faixa, só texto e nota oficial (texto completo na arte).
 import { mistura, luz, FONTES } from '../pesar/arte.js';
 
-export const FORMATOS_N = { feed: { w: 1080, h: 1350, r: 'Feed 4:5' }, quadrado: { w: 1080, h: 1080, r: 'Quadrado 1:1' } };
+export const FORMATOS_N = { feed: { w: 1080, h: 1350, r: 'Feed 4:5' }, quadrado: { w: 1080, h: 1080, r: 'Quadrado 1:1' }, story: { w: 1080, h: 1920, r: 'Story / Reels 9:16' } };
+// Área que o Instagram cobre no story/reels (nome do perfil em cima; legenda, curtir e responder embaixo)
+const SEGURO = { story: { topo: 250, base: 340 } };
 export const MODELOS = [
   { v: 'marca', r: 'Padrão da marca (institucional)', foto: false },
   { v: 'foto', r: 'Foto inteira + título', foto: true },
   { v: 'faixa', r: 'Foto + faixa da marca', foto: true },
   { v: 'texto', r: 'Só texto (sem foto)', foto: false },
+  { v: 'nota', r: 'Nota oficial / repúdio (texto na arte)', foto: false },
 ];
 
 const fonte = (peso, tam, fam, ital = false) => `${ital ? 'italic ' : ''}${peso} ${Math.round(tam)}px "${fam}"`;
@@ -72,7 +76,10 @@ export function desenhaNoticia(opts) {
   if (!imagem && (modelo === 'foto' || modelo === 'faixa')) modelo = 'texto';
   canvas.width = F.w; canvas.height = F.h;
   const ctx = canvas.getContext('2d');
-  const W = F.w, H = F.h, M = 72, larg = W - 2 * M, quad = H === W;
+  const W = F.w, M = 72, larg = W - 2 * M, quad = F.h === F.w;
+  const seg = SEGURO[opts.formato] || { topo: 0, base: 0 };
+  // H = altura útil (o que fica abaixo dela é coberto pelo Instagram no story/reels); HT = altura total do canvas
+  const HT = F.h, H = HT - seg.base, T0 = seg.topo;
   const c1 = marca.cor1 || '#0f2d52', c2 = marca.cor2 || '#0fc0ac';
   const escuro = mistura(c1, '#000', 0.55), maisEscuro = mistura(c1, '#000', 0.82);
   const destaque = luz(c2) < 0.06 ? '#e9e2cf' : c2;
@@ -88,15 +95,17 @@ export function desenhaNoticia(opts) {
   };
 
   if (modelo === 'marca') {
-    desenhaMarca(ctx, { ...opts, W, H, c1, c2, titulo, chapeu, rod });
+    desenhaMarca(ctx, { ...opts, W, H: HT, c1, c2, titulo, chapeu, rod, seg });
+  } else if (modelo === 'nota') {
+    desenhaNota(ctx, { ...opts, W, H: HT, c1, c2, titulo, chapeu, rod, seg });
   } else if (modelo === 'foto') {
-    cobre(ctx, imagem, 0, 0, W, H, ajuste);
+    cobre(ctx, imagem, 0, 0, W, HT, ajuste);
     const g = ctx.createLinearGradient(0, H * 0.28, 0, H);
     g.addColorStop(0, rgba(maisEscuro, 0)); g.addColorStop(0.45, rgba(maisEscuro, 0.72)); g.addColorStop(1, rgba(maisEscuro, 0.96));
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    const gt = ctx.createLinearGradient(0, 0, 0, 220); gt.addColorStop(0, 'rgba(0,0,0,.35)'); gt.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = gt; ctx.fillRect(0, 0, W, 220);
-    logoEm(ctx, logo, marca, M, 64, 260, 96, false);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, HT);
+    const gt = ctx.createLinearGradient(0, 0, 0, T0 + 220); gt.addColorStop(0, 'rgba(0,0,0,.35)'); gt.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gt; ctx.fillRect(0, 0, W, T0 + 220);
+    logoEm(ctx, logo, marca, M, T0 + 64, 260, 96, false);
     const T = ajusta(ctx, titulo, larg, { peso: 800, fam: FONTES.titulo, max: quad ? 78 : 86, min: 44, maxL: quad ? 4 : 5 });
     const lh = T.t * 1.1, base = H - 130;
     let y = base - T.l.length * lh;
@@ -105,12 +114,12 @@ export function desenhaNoticia(opts) {
     T.l.forEach((l, i) => ctx.fillText(l, M, y + (i + 0.82) * lh));
     rodape('rgba(255,255,255,.82)');
   } else if (modelo === 'faixa') {
-    const hf = Math.round(H * (quad ? 0.52 : 0.56));
+    const hf = Math.round(T0 ? HT * 0.5 : H * (quad ? 0.52 : 0.56));
     cobre(ctx, imagem, 0, 0, W, hf, ajuste);
-    const g = ctx.createLinearGradient(0, hf, 0, H); g.addColorStop(0, escuro); g.addColorStop(1, maisEscuro);
-    ctx.fillStyle = g; ctx.fillRect(0, hf, W, H - hf);
+    const g = ctx.createLinearGradient(0, hf, 0, HT); g.addColorStop(0, escuro); g.addColorStop(1, maisEscuro);
+    ctx.fillStyle = g; ctx.fillRect(0, hf, W, HT - hf);
     ctx.fillStyle = destaque; ctx.fillRect(0, hf - 4, W, 8);
-    logoEm(ctx, logo, marca, M, 60, 240, 88, false);
+    logoEm(ctx, logo, marca, M, T0 + 60, 240, 88, false);
     let y = hf + 40;
     if (chapeu) y += pilula(ctx, chapeu, M, hf - 24, destaque, 22) / 2 + 10;
     const disp = H - 120 - y;
@@ -122,16 +131,16 @@ export function desenhaNoticia(opts) {
     T.l.forEach((l, i) => ctx.fillText(l, M, y + (i + 0.82) * lh));
     rodape('rgba(255,255,255,.8)');
   } else {
-    const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, mistura(c1, '#000', 0.25)); g.addColorStop(1, maisEscuro);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    const rg = ctx.createRadialGradient(W * 0.85, H * 0.1, 20, W * 0.85, H * 0.1, W * 0.9);
+    const g = ctx.createLinearGradient(0, 0, W, HT); g.addColorStop(0, mistura(c1, '#000', 0.25)); g.addColorStop(1, maisEscuro);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, HT);
+    const rg = ctx.createRadialGradient(W * 0.85, HT * 0.1, 20, W * 0.85, HT * 0.1, W * 0.9);
     rg.addColorStop(0, rgba(destaque.startsWith('#') ? destaque : '#ffffff', 0.22)); rg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, HT);
     // aspas grandes de fundo
-    ctx.fillStyle = rgba(destaque.startsWith('#') ? destaque : '#ffffff', 0.13); ctx.font = fonte(800, 520, FONTES.titulo); ctx.fillText('“', W - 360, 520);
-    const hl = logoEm(ctx, logo, marca, M, 72, 280, 100, false);
-    if (!logo && (marca.sigla || marca.nome)) { ctx.fillStyle = '#ffffff'; ctx.font = fonte(800, 34, FONTES.titulo); ctx.fillText(String(marca.sigla || marca.nome).toUpperCase(), M, 110); }
-    const topo = 72 + Math.max(hl, 50) + 70;
+    ctx.fillStyle = rgba(destaque.startsWith('#') ? destaque : '#ffffff', 0.13); ctx.font = fonte(800, 520, FONTES.titulo); ctx.fillText('“', W - 360, T0 + 520);
+    const hl = logoEm(ctx, logo, marca, M, T0 + 72, 280, 100, false);
+    if (!logo && (marca.sigla || marca.nome)) { ctx.fillStyle = '#ffffff'; ctx.font = fonte(800, 34, FONTES.titulo); ctx.fillText(String(marca.sigla || marca.nome).toUpperCase(), M, T0 + 110); }
+    const topo = T0 + 72 + Math.max(hl, 50) + 70;
     const sub = String(opts.subtitulo || '').trim();
     ctx.font = fonte(400, 36, FONTES.texto);
     const ls = sub ? quebra(ctx, sub, larg).slice(0, quad ? 2 : 4) : [];
@@ -156,8 +165,8 @@ export function desenhaNoticia(opts) {
 // em cima e embaixo, brasão/logo centralizado, chamada em caixa alta, número/oferta grande em degradê,
 // foto com moldura, selo branco com o logo do parceiro, botão dourado e a assinatura da marca.
 function desenhaMarca(ctx, o) {
-  const { W, H, c1, c2, marca = {}, logo, imagem, ajuste = {}, parceiro } = o;
-  const cx = W / 2, quad = H === W, k = H / 1350;
+  const { W, H, c1, c2, marca = {}, logo, imagem, ajuste = {}, parceiro, seg = { topo: 0, base: 0 } } = o;
+  const cx = W / 2, quad = H === W, k = seg.topo ? 1 : H / 1350;
   const claro = mistura(c1, '#ffffff', 0.14), escuro = mistura(c1, '#000000', 0.45), fundo = mistura(c1, '#000000', 0.62);
   const ouro = luz(c2) < 0.06 ? '#e9d48a' : c2;
   const ouroE = mistura(ouro, '#000000', 0.3), ouroC = mistura(ouro, '#ffffff', 0.55);
@@ -181,8 +190,8 @@ function desenhaMarca(ctx, o) {
     else { ctx.moveTo(0, y0); ctx.bezierCurveTo(W * 0.33, y0 + b, W * 0.65, y1 - a, W, y1); }
     ctx.strokeStyle = gOuro; ctx.lineWidth = 7; ctx.stroke();
   };
-  onda(250 * k, 40 * k, 110 * k, 70 * k, true);
-  onda(H - 80 * k, H - 50 * k, 60 * k, 70 * k, false);
+  onda(250 * k + seg.topo * 0.5, 40 * k + seg.topo * 0.5, 110 * k, 70 * k, true);
+  onda(H - 80 * k - seg.base * 0.6, H - 50 * k - seg.base * 0.6, 60 * k, 70 * k, false);
 
   // blocos (medidos numa escala s e reduzidos até caber)
   const larg = W - 2 * 70;
@@ -262,8 +271,8 @@ function desenhaMarca(ctx, o) {
       ctx.fillStyle = g2; ctx.fillRect(cx + w / 2 + 18, y - tam * 0.36, lw, 3);
     }
   }
-  const ini = 46 * k, fim = H - 100 * k;
-  let s = 1, B = blocos(s), gap = 30;
+  const ini = 46 * k + seg.topo, fim = H - 100 * k - seg.base;
+  let s = seg.topo ? 1.25 : 1, B = blocos(s), gap = 30;
   const total = (B, g) => B.reduce((a, b) => a + b.h, 0) + g * (B.length - 1);
   while (total(B, gap * s) > fim - ini && s > 0.5) { s -= 0.04; B = blocos(s); }
   const sobra = fim - ini - total(B, gap * s);
@@ -285,4 +294,93 @@ function ajustaC(c, texto, larg, { peso, fam, max, min, maxL, ital }) {
   let t = max, l;
   for (; t >= min; t -= 2) { c.font = fonte(peso, t, fam, ital); l = quebra(c, texto, larg); if (l.length <= maxL && l.every(x => c.measureText(x).width <= larg)) break; }
   return { t: Math.max(t, min), l: l.slice(0, maxL) };
+}
+
+// ---------- nota oficial / nota de repúdio / esclarecimento ----------
+// Estilo de comunicado formal: fundo sóbrio na cor da marca, moldura fina, logo no topo, título grande,
+// o TEXTO COMPLETO da nota (é o que as pessoas leem e compartilham) e a assinatura com local e data.
+function desenhaNota(ctx, o) {
+  const { W, H, c1, c2, marca = {}, logo, seg = { topo: 0, base: 0 } } = o;
+  const cx = W / 2, story = !!seg.topo;
+  const ouro = luz(c2) < 0.06 ? '#d9c690' : c2;
+  const fundo1 = mistura(c1, '#000000', 0.62), fundo2 = mistura(c1, '#000000', 0.86);
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, fundo1); g.addColorStop(1, fundo2);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const rg = ctx.createRadialGradient(cx, H * 0.2, 20, cx, H * 0.3, W);
+  rg.addColorStop(0, 'rgba(255,255,255,.07)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+  // moldura dupla fina
+  const mg = 36;
+  ctx.strokeStyle = rgba(ouro, 0.5); ctx.lineWidth = 2; ctx.strokeRect(mg, mg, W - 2 * mg, H - 2 * mg);
+  ctx.lineWidth = 1; ctx.strokeRect(mg + 10, mg + 10, W - 2 * mg - 20, H - 2 * mg - 20);
+
+  const ini = seg.topo + (story ? 10 : 78), fim = H - seg.base - (story ? 10 : 70);
+  const larg = W - 2 * 104;
+  const tituloTxt = String(o.titulo || 'Nota oficial').toUpperCase();
+  const chapeu = String(o.chapeu || '').trim();
+  const slogan = String(marca.slogan || '').trim();
+  let corpo = String(o.corpo || o.subtitulo || '').replace(/(^|\n)\s*#\S+(\s+#\S+)*\s*$/g, '').replace(/\n{3,}/g, '\n\n').trim();
+  if (slogan && corpo.toLowerCase().endsWith(slogan.toLowerCase())) corpo = corpo.slice(0, -slogan.length).trim();
+  const assinatura = String(o.assinatura || ('Diretoria da ' + (marca.sigla || marca.nome || ''))).trim();
+  const local = String(o.local_data || '').trim();
+
+  function blocos(s) {
+    const B = [];
+    if (logo) {
+      const lw = logo.width || logo.naturalWidth, lh = logo.height || logo.naturalHeight;
+      const e = Math.min(150 * s / lh, 320 * s / lw), w = lw * e, hh = lh * e;
+      B.push({ h: hh, d: y => ctx.drawImage(logo, cx - w / 2, y, w, hh) });
+    } else if (marca.sigla || marca.nome) {
+      B.push({ h: 50 * s, d: y => { ctx.fillStyle = '#fff'; ctx.font = fonte(800, 44 * s, FONTES.titulo); ctx.textAlign = 'center'; ctx.fillText(String(marca.sigla || marca.nome).toUpperCase(), cx, y + 42 * s); } });
+    }
+    if (chapeu && chapeu.toUpperCase() !== tituloTxt) B.push({ h: 30 * s, d: y => { ctx.fillStyle = ouro; ctx.font = fonte(700, 24 * s, FONTES.titulo); ctx.textAlign = 'center'; espacoC(chapeu.toUpperCase(), cx, y + 24 * s, 6 * s); } });
+    const T = ajustaC(ctx, tituloTxt, larg, { peso: 800, fam: FONTES.titulo, max: 86 * s, min: 40 * s, maxL: 2 });
+    const lhT = T.t * 1.06;
+    B.push({ h: T.l.length * lhT, d: y => { ctx.fillStyle = '#fff'; ctx.font = fonte(800, T.t, FONTES.titulo); ctx.textAlign = 'center'; T.l.forEach((l, i) => ctx.fillText(l, cx, y + (i + 0.82) * lhT)); } });
+    B.push({ h: 8 * s, d: y => { const gg = ctx.createLinearGradient(cx - 200 * s, 0, cx + 200 * s, 0); gg.addColorStop(0, rgba(ouro, 0)); gg.addColorStop(0.5, ouro); gg.addColorStop(1, rgba(ouro, 0)); ctx.fillStyle = gg; ctx.fillRect(cx - 200 * s, y + 2, 400 * s, 4 * s); } });
+    return B;
+  }
+  // texto: maior letra que cabe no espaço que sobra
+  function corpoEm(alt) {
+    let t = story ? 40 : 36, L;
+    for (; t >= 21; t -= 1) {
+      ctx.font = fonte(400, t, FONTES.texto);
+      L = []; for (const par of corpo.split(/\n\s*\n/)) { if (L.length) L.push(''); L.push(...quebra(ctx, par.replace(/\n/g, ' '), larg)); }
+      if (L.length * t * 1.42 <= alt) break;
+    }
+    let lh = t * 1.42;
+    if (L.length * lh > alt) { const n = Math.max(1, Math.floor(alt / lh)); L = L.slice(0, n); L[n - 1] = L[n - 1].replace(/\s*\S*$/, '') + '…'; }
+    return { t, L, lh, h: L.length * lh };
+  }
+  const assH = 40 + (local ? 40 : 0) + (slogan ? 56 : 0);
+  let s = 1, B = blocos(s), gap = 26;
+  const soma = B => B.reduce((a, b) => a + b.h, 0) + gap * B.length;
+  let alt = fim - ini - soma(B) - assH - 30;
+  if (alt < (fim - ini) * 0.45) { s = 0.78; B = blocos(s); alt = fim - ini - soma(B) - assH - 30; }
+  const C = corpo ? corpoEm(alt) : { h: 0, L: [] };
+  const total = soma(B) + C.h + 30 + assH;
+  let y = ini + Math.max(0, (fim - ini - total) / 2);
+  for (const b of B) { b.d(y); y += b.h + gap; }
+  if (C.L.length) {
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = fonte(400, C.t, FONTES.texto); ctx.textAlign = 'left';
+    C.L.forEach((l, i) => { if (l) justifica(l, 104, y + (i + 0.78) * C.lh, larg, i === C.L.length - 1 || !C.L[i + 1]); });
+    y += C.h;
+  }
+  y += 30;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fff'; ctx.font = fonte(700, 28, FONTES.titulo); ctx.fillText(assinatura, cx, y + 28);
+  if (local) { ctx.fillStyle = rgba(ouro, 0.95); ctx.font = fonte(500, 24, FONTES.texto); ctx.fillText(local, cx, y + 68); }
+  if (slogan) { ctx.fillStyle = ouro; ctx.font = fonte(800, 24, FONTES.titulo, true); espacoC(slogan.toUpperCase(), cx, y + (local ? 124 : 84), 2); }
+
+  function justifica(l, x, yy, w, ultima) {
+    const p = l.split(' ');
+    if (ultima || p.length < 2) { ctx.fillText(l, x, yy); return; }
+    const livre = w - p.reduce((a, q) => a + ctx.measureText(q).width, 0), esp = livre / (p.length - 1);
+    if (esp > ctx.measureText(' ').width * 8) { ctx.fillText(l, x, yy); return; }
+    let xx = x; for (const q of p) { ctx.fillText(q, xx, yy); xx += ctx.measureText(q).width + esp; }
+  }
+  function espacoC(t, x, yy, esp) {
+    const c = [...t], w = c.reduce((a, q) => a + ctx.measureText(q).width, 0) + esp * (c.length - 1);
+    let xx = x - w / 2; ctx.textAlign = 'left'; for (const q of c) { ctx.fillText(q, xx, yy); xx += ctx.measureText(q).width + esp; } ctx.textAlign = 'center';
+  }
 }

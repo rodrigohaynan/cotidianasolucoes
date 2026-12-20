@@ -1,6 +1,7 @@
 // Posts padrão: modelos prontos (datas comemorativas, avisos, eventos, convites...).
 // {marca} vira o nome/sigla do cliente. Campos entre colchetes ([data], [hora], [local]...) são perguntados antes de usar.
 // quando: 'MM-DD' fixo, ou função (ano) => Date para datas móveis.
+// arte.modelo: 'marca' (padrão) ou 'nota' (nota oficial com o texto completo na arte). formato: 'feed' (padrão) ou 'story' (story/reels 9:16).
 
 function pascoa(ano) { // algoritmo de Meeus
   const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
@@ -11,6 +12,8 @@ function pascoa(ano) { // algoritmo de Meeus
 const domingo = (ano, mes, n) => { const d = new Date(ano, mes - 1, 1); d.setDate(1 + ((7 - d.getDay()) % 7) + 7 * (n - 1)); return d; };
 
 export const CATEGORIAS = [
+  { v: 'notas', r: 'Notas oficiais' },
+  { v: 'reels', r: 'Reels e stories' },
   { v: 'convenios', r: 'Convênios' },
   { v: 'parceiros', r: 'Parceiros' },
   { v: 'homenagens', r: 'Homenagens' },
@@ -22,7 +25,36 @@ export const CATEGORIAS = [
   { v: 'relacionamento', r: 'Relacionamento' },
 ];
 
+const NOTA = { modelo: 'nota' };
 export const MODELOS_POST = [
+  // ---------- notas oficiais (texto completo na arte, tom formal) ----------
+  { id: 'nota-repudio', cat: 'notas', nome: 'Nota de repúdio', chapeu: 'Nota de repúdio', tags: ['Nota de repúdio', 'Posicionamento'], campos: ['contra o quê', 'o que aconteceu'], arte: NOTA,
+    titulo: 'Nota de repúdio', texto: 'A {marca} vem a público manifestar seu veemente repúdio [contra o quê].\n\n[o que aconteceu]\n\nNão aceitaremos qualquer forma de desrespeito. Seguiremos atentos e firmes, cobrando das autoridades competentes as providências cabíveis.' },
+  { id: 'nota-oficial', cat: 'notas', nome: 'Nota oficial', chapeu: 'Nota oficial', tags: ['Nota oficial', 'Comunicado'], campos: ['assunto', 'posicionamento'], arte: NOTA,
+    titulo: 'Nota oficial', texto: 'A {marca}, por meio de sua diretoria, vem a público se manifestar sobre [assunto].\n\n[posicionamento]\n\nSeguimos à disposição pelos canais oficiais.' },
+  { id: 'nota-esclarecimento', cat: 'notas', nome: 'Nota de esclarecimento', chapeu: 'Esclarecimento', tags: ['Esclarecimento', 'Comunicado'], campos: ['o que está circulando', 'o que é verdade'], arte: NOTA,
+    titulo: 'Nota de esclarecimento', texto: 'Diante de informações que vêm circulando sobre [o que está circulando], a {marca} esclarece:\n\n[o que é verdade]\n\nPedimos que todos confiram as informações apenas pelos nossos canais oficiais antes de compartilhar.' },
+  { id: 'nota-solidariedade', cat: 'notas', nome: 'Nota de solidariedade / apoio', chapeu: 'Nota de solidariedade', tags: ['Solidariedade', 'Apoio'], campos: ['a quem', 'motivo'], arte: NOTA,
+    titulo: 'Nota de solidariedade', texto: 'A {marca} manifesta sua solidariedade [a quem] [motivo].\n\nNeste momento, nos colocamos à disposição para o que for preciso. Seguimos juntos.' },
+  { id: 'nota-pesar-institucional', cat: 'notas', nome: 'Nota de pesar (autoridade ou parceiro)', chapeu: 'Nota de pesar', tags: ['Nota de pesar', 'Luto'], campos: ['nome', 'quem foi'], arte: NOTA,
+    titulo: 'Nota de pesar', texto: 'A {marca} lamenta profundamente o falecimento de [nome], [quem foi].\n\nNeste momento de dor, nos solidarizamos com familiares, amigos e colegas, e rogamos a Deus que conforte o coração de todos.' },
+  { id: 'nota-agradecimento', cat: 'notas', nome: 'Nota de agradecimento', chapeu: 'Agradecimento', tags: ['Gratidão'], campos: ['a quem', 'motivo'], arte: NOTA,
+    titulo: 'Nota de agradecimento', texto: 'A {marca} agradece publicamente [a quem] [motivo].\n\nAtitudes assim fortalecem a nossa causa e fazem a diferença na vida de quem representamos.' },
+  // ---------- reels e stories (9:16) ----------
+  { id: 'reels-capa', cat: 'reels', nome: 'Capa de reels', formato: 'story', chapeu: 'Assista', tags: ['Reels'], campos: ['tema do vídeo'],
+    arte: { botao: 'Assista até o final' },
+    titulo: '[tema do vídeo]', texto: '[tema do vídeo]\n\nAssista até o final e compartilhe com quem precisa ver. 🎬' },
+  { id: 'reels-dica', cat: 'reels', nome: 'Reels: dica rápida', formato: 'story', chapeu: 'Dica rápida', tags: ['Dica', 'Reels'], campos: ['dica'],
+    arte: { destaque: 'Dica', botao: 'Salve para ver depois' },
+    titulo: '[dica]', texto: 'Dica rápida da {marca}: [dica]\n\nSalve este vídeo e mande para quem precisa saber.' },
+  { id: 'story-aviso', cat: 'reels', nome: 'Story: aviso rápido', formato: 'story', chapeu: 'Aviso', tags: ['Aviso'], campos: ['aviso'],
+    titulo: '[aviso]', texto: '[aviso]' },
+  { id: 'story-contagem', cat: 'reels', nome: 'Story: contagem para evento', formato: 'story', chapeu: 'Falta pouco', tags: ['Evento'], campos: ['dias', 'evento', 'data'],
+    arte: { destaque: 'Faltam [dias] dias', botao: '[data]' },
+    titulo: '[evento]', texto: 'Faltam [dias] dias para [evento]! 📅 [data]\n\nAtive o lembrete e não perca.' },
+  { id: 'story-enquete', cat: 'reels', nome: 'Story: pergunta / enquete', formato: 'story', chapeu: 'Queremos ouvir você', tags: ['Enquete'], campos: ['pergunta'],
+    arte: { botao: 'Responda na caixinha' },
+    titulo: '[pergunta]', texto: '[pergunta]\n\nResponda na caixinha do story!' },
   // ---------- datas ----------
   { id: 'ano-novo', cat: 'datas', nome: 'Ano Novo', quando: '01-01', chapeu: 'Feliz Ano Novo', tags: ['Ano Novo', 'Feliz Ano Novo'],
     titulo: 'Feliz Ano Novo!', texto: 'Que o novo ano chegue com saúde, paz e muitas conquistas. Obrigado por caminhar com a {marca} em mais um ano.\n\nSeguimos juntos!' },
@@ -139,6 +171,11 @@ export const MODELOS_ASPRA = [
     titulo: '[assunto]', texto: 'A diretoria da ASPRA-MS comunica aos associados: [detalhes]\n\nEm caso de dúvidas, fale com a associação pelos canais oficiais.' + ASS },
   { id: 'aspra-conquista', cat: 'divulgacao', nome: 'Conquista para a categoria', chapeu: 'Conquista da categoria', tags: ['Conquista', 'Praças'], campos: ['conquista', 'detalhes'],
     titulo: '[conquista]', texto: 'Conquista para a categoria! [detalhes]\n\nA ASPRA-MS segue firme na defesa dos direitos dos praças da PM e do Corpo de Bombeiros Militar de MS.' + ASS },
+  // notas oficiais no tom da associação
+  { id: 'aspra-repudio', cat: 'notas', nome: 'Nota de repúdio ASPRA-MS', chapeu: 'Nota de repúdio', tags: ['Nota de repúdio', 'Praças'], campos: ['contra o quê', 'o que aconteceu'], arte: NOTA,
+    titulo: 'Nota de repúdio', texto: 'A Associação de Praças da Polícia Militar e do Corpo de Bombeiros Militar de Mato Grosso do Sul (ASPRA-MS) vem a público manifestar seu veemente repúdio [contra o quê].\n\n[o que aconteceu]\n\nOs praças merecem respeito e valorização. A ASPRA-MS seguirá firme na defesa da categoria e cobrará das autoridades competentes as providências cabíveis.' + ASS },
+  { id: 'aspra-nota-oficial', cat: 'notas', nome: 'Nota oficial ASPRA-MS', chapeu: 'Nota oficial', tags: ['Nota oficial', 'Praças'], campos: ['assunto', 'posicionamento'], arte: NOTA,
+    titulo: 'Nota oficial', texto: 'A diretoria da ASPRA-MS vem a público se manifestar sobre [assunto].\n\n[posicionamento]\n\nSeguimos à disposição dos associados pelos canais oficiais.' + ASS },
   { id: 'aspra-imprensa', cat: 'divulgacao', nome: 'ASPRA-MS na imprensa', chapeu: 'ASPRA-MS na mídia', tags: ['Imprensa', 'Notícias'], campos: ['veículo', 'assunto'],
     titulo: '[assunto]', texto: 'A ASPRA-MS foi destaque em [veículo] falando sobre [assunto].\n\nConfira a matéria completa no link da bio.' + ASS },
 ].map(m => ({ ...m, marcas: 'aspra' }));
@@ -163,7 +200,11 @@ export const diasAte = (d, hoje = new Date()) => d ? Math.round((d - new Date(ho
 // Valores de exemplo para as miniaturas dos modelos
 export const EXEMPLOS = { desconto: '50%', parceiro: 'Parceiro', 'o que oferece': '', número: '5', prêmio: '1 par de cortesias', 'data do sorteio': '18/12',
   quem: '189 novos sargentos BM', nome: 'Nome do associado', data: '02 de dezembro', hora: '19h', evento: 'Confraternização', resultado: 'Recurso deferido', caso: 'Candidato aprovado',
-  assunto: 'Comunicado', conquista: 'Conquista da categoria', mês: 'dezembro', feriado: 'Natal', benefício: 'Benefício', veículo: 'Imprensa', 'cargo ou graduação': '', graduação: '' };
+  assunto: 'o assunto', conquista: 'Conquista da categoria', mês: 'dezembro', feriado: 'Natal', benefício: 'Benefício', veículo: 'Imprensa', 'cargo ou graduação': '', graduação: '',
+  'contra o quê': 'às declarações que desrespeitam a categoria', 'o que aconteceu': 'Resumo do fato que motivou a nota, com data e contexto, em linguagem firme e respeitosa.',
+  posicionamento: 'Texto com o posicionamento da diretoria.', 'o que está circulando': 'o assunto', 'o que é verdade': 'Explicação clara do que de fato aconteceu.',
+  'a quem': 'aos colegas', motivo: 'neste momento difícil', 'quem foi': 'grande parceiro da nossa entidade', 'tema do vídeo': 'Tema do vídeo', dica: 'Dica rápida',
+  aviso: 'Aviso rápido', dias: '5', pergunta: 'O que você quer ver aqui?' };
 
 // Troca {marca} e [campos]
 export function preenche(texto, marca = {}, valores = {}) {

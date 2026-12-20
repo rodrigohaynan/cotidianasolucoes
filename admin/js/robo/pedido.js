@@ -37,7 +37,8 @@ export const TIPOS = [
   { id: 'homenagem', nome: 'Homenagem / parabéns', re: /(homenag|parabeniz|parabens|felicit|reconhecimento|promovid|condecora|medalha|aposentad)/ },
   { id: 'convite', nome: 'Convite para evento', re: /(convite|convidar|evento|festa|confraterniza|palestra|curso|workshop|seminario|reuniao|encontro|torneio|campeonato|jantar|almoco|cafe da manha|missa|culto|solenidade|cerimonia|formatura|inauguracao|live|lancamento)/ },
   { id: 'cobertura', nome: 'Como foi o evento', re: /(como foi|aconteceu|cobertura|fotos do evento|registros do evento|agradecer a presenca)/ },
-  { id: 'data', nome: 'Data comemorativa', re: null }, // decidido pelos nomes dos modelos de datas
+  { id: 'data', nome: 'Data comemorativa', re: null },
+  { id: 'reels', nome: 'Reels', re: null }, // pedido de reels sem tipo mais forte: capa do vídeo + legenda // decidido pelos nomes dos modelos de datas
   { id: 'aniversario', nome: 'Feliz aniversário', re: /(aniversario d[oa] |feliz aniversario|aniversariante do dia|faz anos)/ },
   { id: 'imprensa', nome: 'Na imprensa', re: /(imprensa|entrevista|materia|reportagem|saiu no|saiu na|jornal|tv )/ },
   { id: 'conquista', nome: 'Conquista da categoria', re: /(conquista|aprovad[ao] (a |o )?(lei|projeto|reajuste)|reajuste|sancionad|promulgad)/ },
@@ -136,6 +137,9 @@ function aplicaAspra(r, { tipo, bruto, tema, conteudo, quando, usaModelo }) {
       usaModelo('aspra-sorteio', { 'número': n || '', 'prêmio': pm ? pm[1].trim() : '', parceiro: parc ? parc.trim() : '', 'data do sorteio': q.data }); break; }
     case 'vitoria': usaModelo('aspra-vitoria', { resultado: cap(primeira(tema)) || 'Vitória', caso: conteudo ? primeira(conteudo) : '' }); break;
     case 'conquista': usaModelo('aspra-conquista', { conquista: cap(tema), detalhes: conteudo ? ponto(cap(conteudo)) : '' }); break;
+    case 'repudio': r.texto = r.texto.replace(/^A ASPRA-MS vem/, 'A Associação de Praças da Polícia Militar e do Corpo de Bombeiros Militar de Mato Grosso do Sul (ASPRA-MS) vem')
+      .replace(/na defesa de quem representamos/, 'na defesa dos praças') + '\n\nASPRA somos todos nós.'; break;
+    case 'oficial': r.texto = r.texto.replace(/^A ASPRA-MS esclarece/, 'A diretoria da ASPRA-MS esclarece') + '\n\nASPRA somos todos nós.'; break;
     case 'imprensa': usaModelo('aspra-imprensa', { 'veículo': (bruto.match(/\b(?:no|na|ao|à)\s+((?:TV|Rádio|Jornal|Portal|Site|Correio|Campo Grande News|Midiamax|G1|Globo|Record|SBT|Band)[^,.\n]*)/i) || [])[1] || '', assunto: conteudo ? primeira(conteudo) : cap(tema) }); break;
   }
 }
@@ -147,11 +151,12 @@ export function entendePedido(texto, marca = {}, { hoje = new Date() } = {}) {
   const t = tira(bruto);
   const { tema, peca, detalhes } = partes(bruto);
   const temaT = tira(tema);
-  const formato = /\b(story|stories|storie)\b/.test(t) && !/\b(feed|post)\b/.test(temaT) ? 'story' : 'feed';
+  const formato = /\b(story|stories|storie|reels?|vertical)\b/.test(t) && !/\b(feed|post)\b/.test(temaT) ? 'story' : 'feed';
   let tipo = (TIPOS.find(x => x.re && (x.re.test(temaT))) || TIPOS.find(x => x.re && x.re.test(t)) || {}).id || '';
   const dataCom = achaDataComemorativa(temaT) || achaDataComemorativa(t);
   if (dataCom && (!tipo || ['homenagem', 'comunicado', 'noticia'].includes(tipo))) tipo = 'data';
   if (!tipo) tipo = 'noticia';
+  if (/\breels?\b/.test(t) && ['noticia', 'beneficio', 'comunicado'].includes(tipo)) tipo = 'reels';
   if (tipo !== 'pesar' && !['repudio', 'oficial'].includes(tipo)) {
     if (/^(comunicado|informativo)$/.test(peca)) tipo = 'comunicado';
     else if (peca === 'convite') tipo = 'convite';
@@ -211,23 +216,28 @@ export function entendePedido(texto, marca = {}, { hoje = new Date() } = {}) {
       break;
     }
     case 'repudio': {
-      let assunto = campoLivre(tema, /rep[úu]dio\s+(?:a|ao|à|às|aos|contra|sobre|referente\s+(?:a|ao|à)|em\s+rela[çc][ãa]o\s+(?:a|ao|à))\s+(.+)$/i) || tema.replace(/^(?:uma\s+)?nota\s+de\s+rep[úu]dio\s*/i, '');
-      assunto = assunto.replace(/^(?:sobre|a|ao|à|contra)\s+/i, '').trim();
+      // guarda o artigo/preposição ("contra a falta..." -> "à falta...", "ao governo" -> "ao governo")
+      let assunto = campoLivre(tema, /rep[úu]dio\s+(?:contra\s+|sobre\s+|referente\s+|em\s+rela[çc][ãa]o\s+)?((?:a|ao|à|às|aos|o|os|as)\s+.+)$/i)
+        || campoLivre(tema, /rep[úu]dio\s+(?:contra|sobre)\s+(.+)$/i) || tema.replace(/^(?:uma\s+)?nota\s+de\s+rep[úu]dio\s*/i, '');
+      assunto = assunto.replace(/^(?:sobre|contra)\s+/i, '').trim();
       if (!assunto && !conteudo) faltando.push('assunto');
       r.campos = { assunto };
       r.chapeu = 'Nota de repúdio'; r.titulo = 'Nota de repúdio';
-      r.texto = [`A ${sigla} vem a público manifestar seu veemente repúdio${assunto ? ' ' + (/^(a|ao|à|às|aos)\s/i.test(assunto) ? assunto : 'a ' + assunto) : ''}.`.replace(/\s+\./, '.'),
-        conteudo ? ponto(cap(conteudo)) : 'Seguiremos atentos e firmes na defesa dos nossos associados, cobrando respeito, transparência e as providências cabíveis.',
-        `${cap(sigla)}`].join('\n\n');
+      const comCrase = a => a.replace(/^as\s/i, 'às ').replace(/^a\s/i, 'à ').replace(/^os\s/i, 'aos ').replace(/^o\s/i, 'ao ');
+      r.texto = [`A ${sigla} vem a público manifestar seu veemente repúdio${assunto ? ' ' + (/^(a|o|as|os|ao|à|às|aos)\s/i.test(assunto) ? comCrase(assunto) : 'a ' + assunto) : ''}.`.replace(/\s+\./, '.'),
+        conteudo ? ponto(cap(conteudo)) : '',
+        'Não aceitaremos qualquer forma de desrespeito. Seguiremos atentos e firmes na defesa de quem representamos, cobrando das autoridades competentes as providências cabíveis.'].filter(Boolean).join('\n\n');
       r.tags = ['Nota de repúdio', 'Posicionamento'];
-      if (assunto && assunto.length <= 70) r.titulo_arte = cap(assunto.replace(/^(?:a|ao|à|às|aos)\s+/i, ''));
+      r.modelo = 'nota'; r.modelo_post = 'nota-repudio';
       break;
     }
     case 'oficial': {
-      const assunto = tema.replace(/^(?:uma\s+)?(?:nota\s+(?:oficial|p[úu]blica)|esclarecimento|posicionamento)\s*(?:sobre|a respeito d[eoa]s?|referente\s+(?:a|ao|à))?\s*/i, '');
+      const assunto = campoLivre(bruto, /\b(?:nota\s+(?:oficial|p[úu]blica|de\s+esclarecimento)|esclarecimento|posicionamento)\s+(?:sobre|a\s+respeito\s+d[eoa]s?|referente\s+(?:a|ao|à|às|aos))\s+([^.!?\n]+)/i)
+        || tema.replace(/^(?:uma\s+)?(?:nota\s+(?:oficial|p[úu]blica)|esclarecimento|posicionamento)\s*(?:sobre|a respeito d[eoa]s?|referente\s+(?:a|ao|à))?\s*/i, '');
       r.campos = { assunto };
       if (!assunto && !conteudo) faltando.push('assunto');
       r.chapeu = 'Nota oficial'; r.titulo = assunto ? `Nota oficial: ${cap(assunto)}` : 'Nota oficial';
+      r.modelo = 'nota'; r.titulo_arte = /esclarec/i.test(tema) ? 'Nota de esclarecimento' : 'Nota oficial';
       r.texto = [`A ${sigla} esclarece${assunto ? ' sobre ' + assunto : ''}:`, conteudo ? ponto(cap(conteudo)) : '[escreva aqui o posicionamento]', 'Seguimos à disposição pelos canais oficiais.'].join('\n\n');
       if (!conteudo) faltando.push('texto');
       r.tags = ['Nota oficial', 'Comunicado'];
@@ -271,6 +281,12 @@ export function entendePedido(texto, marca = {}, { hoje = new Date() } = {}) {
       r.tags = [nomeTipo(tipo)];
       break;
     }
+    case 'reels': {
+      const tv = cap(tema.replace(/^(?:(?:um|uma|o|a)\s+)?(?:reels?|v[íi]deo)\s*(?:sobre|de|do|da|para|com)?\s*/i, '').replace(/^(?:sobre|o|a|os|as)\s+/i, ''));
+      usaModelo('reels-capa', { 'tema do vídeo': tv });
+      r.chapeu = 'Assista';
+      break;
+    }
     case 'beneficio': usaModelo('beneficio', { 'benefício': cap(tema), 'como usar': conteudo }); break;
     case 'homenagem': {
       const hm = tema.match(/^(?:parabeniz\w*|homenage\w*|felicit\w*|parab[ée]ns|uma\s+homenagem|homenagem)\s+(?:(?:a|ao|aos|à|às|para|pra|o|a|os|as)\s+)?(.+?)(?:\s+(?:pel[oa]s?|por)\s+(.+))?$/i);
@@ -303,6 +319,7 @@ export function entendePedido(texto, marca = {}, { hoje = new Date() } = {}) {
   // Modelos exclusivos do cliente (ex.: ASPRA-MS) quando existem para o tipo pedido
   if (eAspra(marca)) aplicaAspra(r, { tipo, bruto, tema, conteudo, quando, usaModelo, hoje });
   r.modelo = r.modelo || (eAspra(marca) ? 'marca' : 'texto');
+  if (r.modelo === 'nota') r.assinatura = 'Diretoria da ' + sigla;
   r.titulo = String(r.titulo || '').replace(/\s+/g, ' ').trim();
   r.tags = [...new Set((r.tags || []).filter(Boolean))];
   // [campos] que ficaram sem valor no texto

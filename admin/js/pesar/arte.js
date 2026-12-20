@@ -6,6 +6,7 @@ import { abertura, dataCurta, quando } from './extrai.js';
 export const FORMATOS = { feed: { w: 1080, h: 1350, r: 'Feed 4:5' }, story: { w: 1080, h: 1920, r: 'Story 9:16' } };
 export const ESTILOS = [
   { v: 'sobrio', r: 'Sóbrio (escuro da marca)' },
+  { v: 'grafite', r: 'Grafite (cinza escuro + destaque da marca)' },
   { v: 'marca', r: 'Cor da marca' },
   { v: 'claro', r: 'Claro' },
   { v: 'classico', r: 'Preto e branco' },
@@ -30,6 +31,7 @@ function paleta(estilo, marca) {
   switch (estilo) {
     case 'claro': return { fundo1: '#f7f4ee', fundo2: '#ece6db', tinta: '#1b2230', suave: '#4d5666', destaque: luz(c1) > 0.4 ? mistura(c1, '#000', 0.45) : c1, linha: luz(c2) > 0.6 ? mistura(c2, '#000', 0.25) : c2, claro: true };
     case 'marca': return { fundo1: mistura(c1, '#fff', 0.06), fundo2: mistura(c1, '#000', 0.35), tinta: '#ffffff', suave: 'rgba(255,255,255,.82)', destaque: luz(c2) < 0.08 ? '#e9e2cf' : c2, linha: luz(c2) < 0.08 ? '#e9e2cf' : c2 };
+    case 'grafite': { const d = luz(c2) < 0.08 ? '#d8cfb8' : c2; return { fundo1: '#3a3d42', fundo2: '#15171a', tinta: '#ffffff', suave: 'rgba(255,255,255,.8)', destaque: d, linha: d }; }
     case 'classico': return { fundo1: '#1a1a1a', fundo2: '#050505', tinta: '#ffffff', suave: 'rgba(255,255,255,.78)', destaque: '#d9d9d9', linha: '#9a9a9a', pb: true };
     default: return { fundo1: mistura(c1, '#000', 0.55), fundo2: mistura(c1, '#000', 0.86), tinta: '#ffffff', suave: 'rgba(255,255,255,.8)', destaque: luz(c2) < 0.08 ? '#d8cfb8' : c2, linha: luz(c2) < 0.08 ? '#d8cfb8' : c2 };
   }

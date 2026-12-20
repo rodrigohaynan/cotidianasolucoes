@@ -5,6 +5,10 @@ import { desenhaNoticia } from '../noticias/arte.js';
 import { MODELOS_POST, CATEGORIAS, proximaData, diasAte, preenche, EXEMPLOS } from '../noticias/modelos.js';
 import { carregaMarcas, eAspra } from '../noticias/marcas.js';
 
+// Exemplos nos campos que o modelo pede
+const DICAS = { data: 'Ex.: sexta, 20/12', hora: 'Ex.: 19h', 'contra o quê': 'Ex.: às declarações do secretário sobre a categoria', 'o que aconteceu': 'Ex.: Na última sexta (19/12), ...',
+  'a quem': 'Ex.: aos familiares do soldado Fulano', motivo: 'Ex.: pelo apoio na campanha do agasalho', 'quem foi': 'Ex.: ex-presidente da associação',
+  'tema do vídeo': 'Ex.: Seus direitos na reserva', dias: 'Ex.: 5', pergunta: 'Ex.: Qual convênio você quer ver aqui?' };
 const fmtData = d => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 const faltam = n => n === 0 ? 'é hoje' : n === 1 ? 'amanhã' : `faltam ${n} dias`;
 
@@ -40,17 +44,19 @@ export async function render(el) {
     await carregaFontes();
     if (logoDe !== mc.id) { logoDe = mc.id; logo = mc.logo ? await carregaImg(mc.logo).catch(() => null) : null; }
     const a = m.arte || {}, ex = v => preenche(v, mc, EXEMPLOS).replace(/\[[^\]]*\]/g, '').trim();
-    const cv = desenhaNoticia({ canvas: document.createElement('canvas'), formato: 'feed', modelo: 'marca', titulo: ex(a.titulo || m.titulo), chapeu: ex(m.chapeu), destaque: ex(a.destaque || ''), botao: ex(a.botao || ''), subtitulo: '', marca: mc, logo });
-    const c = document.createElement('canvas'); c.width = 270; c.height = 338; c.getContext('2d').drawImage(cv, 0, 0, 270, 338);
+    const story = m.formato === 'story';
+    const cv = desenhaNoticia({ canvas: document.createElement('canvas'), formato: story ? 'story' : 'feed', modelo: a.modelo || 'marca', titulo: ex(a.titulo || m.titulo), chapeu: ex(m.chapeu), destaque: ex(a.destaque || ''), botao: ex(a.botao || ''), subtitulo: '',
+      corpo: ex(m.texto).replace(/\n\nASPRA somos todos nós\.$/, ''), assinatura: 'Diretoria da ' + (mc.sigla || mc.nome || 'entidade'), local_data: new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }), marca: mc, logo });
+    const c = document.createElement('canvas'); c.width = 270; c.height = story ? 480 : 338; c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
     const url = c.toDataURL('image/jpeg', 0.75); minis.set(chave, url); return url;
   }
   function cartao(m, extra) {
-    const img = h('img', { alt: '', width: 270, height: 338, loading: 'lazy' });
+    const img = h('img', { alt: '', width: 270, height: m.formato === 'story' ? 480 : 338, loading: 'lazy', class: m.formato === 'story' ? 'story' : '' });
     mini(m).then(u => { img.src = u; });
     const cat = CATEGORIAS.find(c => c.v === m.cat);
     return h('article', { class: 'cartao pp-item' + (m.marcas ? ' exclusivo' : '') }, img,
       m.marcas ? h('span', { class: 'pp-selo' }, 'Padrão ' + (marcaAtual().sigla || marcaAtual().nome)) : null,
-      h('header', {}, h('h3', {}, m.nome), h('small', {}, extra || cat?.r || '')),
+      h('header', {}, h('h3', {}, m.nome), h('small', {}, extra || (m.formato === 'story' ? 'Story / Reels 9:16' : cat?.r) || '')),
       h('button', { class: 'btn mini pri', type: 'button', onclick: () => usar(m) }, 'Usar modelo'));
   }
   const doCliente = () => MODELOS_POST.filter(m => !m.marcas || (m.marcas === 'aspra' && eAspra(marcaAtual())))
@@ -77,12 +83,12 @@ export async function render(el) {
     const vai = (valores = {}) => {
       sessionStorage.setItem('midia-marca', mc.id || '');
       const a = m.arte || {}, p = v => v ? preenche(v, mc, valores) : '';
-      sessionStorage.setItem('midia-preenche', JSON.stringify({ titulo: p(m.titulo), texto: p(m.texto), tags: m.tags, chapeu: p(m.chapeu), modelo_post: m.id, modelo: 'marca',
+      sessionStorage.setItem('midia-preenche', JSON.stringify({ titulo: p(m.titulo), texto: p(m.texto), tags: m.tags, chapeu: p(m.chapeu), modelo_post: m.id, modelo: a.modelo || 'marca', formato: m.formato || 'feed',
         titulo_arte: p(a.titulo), destaque: p(a.destaque), botao: p(a.botao), moldura: a.moldura || 'larga', pedeParceiro: !!a.parceiro, pedeFoto: !!a.moldura }));
       location.hash = '#/midia/noticias';
     };
     if (!m.campos?.length) return vai();
-    const ins = m.campos.map(c => h('input', { type: 'text', name: c, required: true, placeholder: c === 'data' ? 'Ex.: sexta, 20/12' : c === 'hora' ? 'Ex.: 19h' : '' }));
+    const ins = m.campos.map(c => h('input', { type: 'text', name: c, required: true, placeholder: DICAS[c] || '' }));
     const form = h('form', { class: 'form', onsubmit: e => { e.preventDefault(); const v = {}; ins.forEach(i => { v[i.name] = i.value; }); jan.fecha(); vai(v); } },
       h('p', { class: 'dica' }, 'Preencha para completar o texto. Depois dá para ajustar tudo no editor.'),
       h('div', { class: 'grade-form' }, m.campos.map((c, i) => h('label', {}, c[0].toUpperCase() + c.slice(1), ins[i]))),

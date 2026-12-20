@@ -16,6 +16,8 @@ const EXEMPLOS = [
   'Gui, faz uma arte parabenizando os 189 novos sargentos BM pela formatura.',
   'Precisamos de um comunicado sobre o atendimento do jurídico. A partir de segunda o atendimento será só com agendamento pelo WhatsApp.',
   'Consegue fazer um post do 12º sorteio semanal? Prêmio: 1 par de ingressos de cinema com o parceiro Cine Max. Sorteio dia 19/12.',
+  'Gui, faz um reels sobre os direitos do praça na reserva remunerada. Vamos gravar o vídeo com o advogado do jurídico.',
+  'Precisamos de uma nota oficial sobre as mensagens falsas que estão circulando no WhatsApp. A ASPRA-MS não está cobrando nenhuma taxa extra dos associados.',
 ];
 const carregaImg = src => new Promise((ok, falha) => { if (!src) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = falha; i.src = src; });
 const novoCanvas = (w, hh) => { const c = document.createElement('canvas'); c.width = w; c.height = hh; return c; };
@@ -38,7 +40,7 @@ export async function render(el) {
   const fotoArq = h('input', { type: 'file', accept: 'image/*', style: { display: 'none' }, onchange: async e => { const f = e.target.files[0]; if (f) { fotoSrc = await reduz(await lerArq(f)); fotoInfo.textContent = 'Foto anexada (como se viesse junto na mensagem).'; } e.target.value = ''; } });
   const fotoInfo = h('span', { class: 'dica' }, 'Sem foto.');
   const resultado = h('div', { class: 'rb-resultado' });
-  const exemplos = h('div', { class: 'rb-exemplos' }, h('small', {}, 'Exemplos:'), EXEMPLOS.map((t, i) => h('button', { type: 'button', class: 'chip botao', title: t, onclick: () => { msg.value = t; simula(); } }, ['Convênio', 'Repúdio', 'Convite', 'Pesar', 'Parabéns', 'Comunicado', 'Sorteio'][i])));
+  const exemplos = h('div', { class: 'rb-exemplos' }, h('small', {}, 'Exemplos:'), EXEMPLOS.map((t, i) => h('button', { type: 'button', class: 'chip botao', title: t, onclick: () => { msg.value = t; simula(); } }, ['Convênio', 'Repúdio', 'Convite', 'Pesar', 'Parabéns', 'Comunicado', 'Sorteio', 'Reels', 'Nota oficial'][i])));
 
   // ---------- configuração ----------
   const senha = h('input', { type: 'password', autocomplete: 'off', placeholder: 'Senha definida na hospedagem (PAINEL_CHAVE)', value: chave() });
