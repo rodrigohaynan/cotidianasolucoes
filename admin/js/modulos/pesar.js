@@ -4,7 +4,8 @@
 import { sb, q } from '../supa.js';
 import { h, limpa, modal, toast, confirma, copia, waLink, dataHoraBR, carregando, erroEm } from '../ui.js';
 import { extrai, legenda, achaMarca, ABERTURA_PADRAO } from '../pesar/extrai.js';
-import { desenhaArte, FORMATOS, ESTILOS, SIMBOLOS, FONTES } from '../pesar/arte.js';
+import { desenhaArte, FORMATOS, ESTILOS, SIMBOLOS } from '../pesar/arte.js';
+import { carregaFontes } from '../fontes-arte.js';
 
 const T_MARCAS = 'crm_artes_marcas', T_ARTES = 'crm_artes';
 const STATUS = [
@@ -20,8 +21,8 @@ const EXEMPLO = `Bom dia, pessoal. Faleceu hoje o associado 1º Sgt PM RR João 
 O velório será na Capela Pax Primavera, sala 2, a partir das 14h.
 Sepultamento amanhã às 9h no Cemitério Santo Antônio. Campo Grande-MS`;
 
-const MARCAS_INICIAIS = [
-  { nome: 'ASPRA-MS', sigla: 'ASPRA-MS', cor1: '#0f2d52', cor2: '#c9a227', estilo: 'sobrio', simbolo: 'ramo', palavras: 'aspra', titulo: 'Nota de pesar',
+export const MARCAS_INICIAIS = [
+  { nome: 'ASPRA-MS', sigla: 'ASPRA-MS', cor1: '#0b5a2f', cor2: '#f5cf5c', slogan: 'ASPRA somos todos nós.', hashtags_noticias: '#asprams #somostodosnos', estilo: 'sobrio', simbolo: 'ramo', palavras: 'aspra', titulo: 'Nota de pesar',
     abertura: 'A diretoria da {marca} comunica, com profundo pesar, o falecimento', final: 'Nossos sentimentos aos familiares e amigos. Que Deus conforte o coração de todos.',
     rodape: 'ASPRA-MS', hashtags: '#notadepesar #luto', logo_fundo: 'branco' },
   { nome: 'Modelo genérico', sigla: '', cor1: '#1f2a37', cor2: '#c8b38a', estilo: 'classico', simbolo: 'ramo', palavras: '', titulo: 'Nota de pesar',
@@ -72,20 +73,6 @@ function logoEscuro(img) {
     for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 100) { s += (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11); n++; }
     return n ? s / n < 110 : false;
   } catch { return false; }
-}
-let fontesProntas = null;
-function carregaFontes() {
-  // fontes servidas pelo próprio site (as mesmas que o robô do WhatsApp usa)
-  fontesProntas ||= Promise.all([
-    ['Cormorant', FONTES.nome, '700', 'normal'], ['Cormorant', FONTES.nome, '600', 'normal'], ['Cormorant', FONTES.nome, '600', 'italic', '600i'],
-    ['DMSans', FONTES.texto, '400'], ['DMSans', FONTES.texto, '500'], ['DMSans', FONTES.texto, '700'],
-    ['Montserrat', FONTES.titulo, '700'], ['Montserrat', FONTES.titulo, '800'],
-  ].map(([arq, fam, peso, estilo = 'normal', suf]) => {
-    const f = new FontFace(fam, `url(/admin/fontes/${arq}-${suf || peso}.ttf)`, { weight: peso, style: estilo });
-    document.fonts.add(f);
-    return f.load().catch(() => null);
-  }));
-  return fontesProntas;
 }
 const baixa = (url, nome) => { const a = h('a', { href: url, download: nome }); document.body.append(a); a.click(); a.remove(); };
 const slug = s => String(s || 'arte').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
@@ -288,7 +275,7 @@ export async function render(el, ctx) {
       st.artId = salvo.id;
       toast(status === 'aguardando' ? 'Enviada para aprovação.' : 'Arte salva.');
       if (avisar && m.aprovador) {
-        const link = waLink(m.aprovador, `Arte de pesar para aprovação (${m.nome}): ${st.dados.nome}. Está no painel em Robô de artes de pesar.\n\n${leg.value}`);
+        const link = waLink(m.aprovador, `Arte de pesar para aprovação (${m.nome}): ${st.dados.nome}. Está no painel em Mídia > Artes de pesar.\n\n${leg.value}`);
         if (link) window.open(link, '_blank', 'noopener');
       }
       await carregaHist();
@@ -394,7 +381,7 @@ export async function render(el, ctx) {
       const form = h('form', { class: 'form', onsubmit: async e => {
         e.preventDefault();
         const fd = new FormData(form); const reg = {};
-        for (const k of ['nome', 'sigla', 'cor1', 'cor2', 'estilo', 'simbolo', 'logo_fundo', 'titulo', 'abertura', 'final', 'rodape', 'hashtags', 'palavras', 'aprovador']) reg[k] = (fd.get(k) ?? '').toString().trim();
+        for (const k of ['nome', 'sigla', 'cor1', 'cor2', 'estilo', 'simbolo', 'logo_fundo', 'titulo', 'abertura', 'final', 'rodape', 'slogan', 'hashtags', 'palavras', 'aprovador']) reg[k] = (fd.get(k) ?? '').toString().trim();
         reg.numeros = String(fd.get('numeros') || '').split(/[,;\n]/).map(s => s.replace(/\D/g, '')).filter(Boolean);
         reg.faixa = fx.checked; reg.logo = logo || null;
         if (!reg.nome) { msg.textContent = 'Dê um nome para a marca.'; return; }
@@ -412,6 +399,7 @@ export async function render(el, ctx) {
           h('label', {}, 'Estilo padrão', selE), h('label', {}, 'Símbolo', selS), h('label', {}, 'Fundo do logo', selF), h('label', { class: 'check' }, fx, 'Faixa de luto no canto'),
           ent('titulo', 'Título da arte', { placeholder: 'Nota de pesar / Nota de falecimento' }),
           ent('rodape', 'Rodapé', { placeholder: 'Ex.: nome completo da instituição' }),
+          ent('slogan', 'Assinatura dos posts', { placeholder: 'Ex.: ASPRA somos todos nós.' }),
           ent('abertura', 'Frase de abertura ({marca} vira a sigla)', { tag: 'textarea', rows: 2 }, true),
           ent('final', 'Frase final', { tag: 'textarea', rows: 2 }, true),
           ent('hashtags', 'Hashtags da legenda', { placeholder: '#notadepesar' }, true),
@@ -437,6 +425,8 @@ export async function render(el, ctx) {
     aplicaMarca();
     preencheForm({});
     desenha();
-    carregaHist();
+    await carregaHist();
+    const abrirId = sessionStorage.getItem('midia-abrir'); sessionStorage.removeItem('midia-abrir');
+    if (abrirId) { const a = artes.find(x => x.id === abrirId); if (a) abrir(a); }
   } catch (e) { erroEm(el, e); }
 }
