@@ -10,6 +10,7 @@ import { h, limpa, toast, confirma, copia, waLink, modal, dataBR, carregando, er
 import { carregaFontes } from '../fontes-arte.js';
 import { VARIACOES, NOMES_CAMADA } from '../noticias/arte.js';
 import { carregaMarcas, eAspra } from '../noticias/marcas.js';
+import { escolheDoBanco } from './marcas-midia.js';
 import { TIPOS, montaSemana, lembretes, datasEntre, eSeguranca, novoUid } from '../midia/calendario.js';
 import { ESTILOS, nomeEstilo, desenhaOpcao, jpeg, miniatura, preparaImagem } from '../midia/semana-arte.js';
 import { VERSAO, PADRAO_ASPRA, origemDe, enviaPacote, pedeRetorno, baixaPacote } from '../midia/ponte.js';
@@ -469,6 +470,8 @@ export async function render(el) {
       h('div', { class: 'ps-grupo sm-foto' },
         h('div', { class: 'linha-btns' },
           h('button', { class: 'btn sec mini', type: 'button', onclick: () => arquivo.click() }, o.foto ? 'Trocar foto' : 'Escolher foto'),
+          h('button', { class: 'btn sec mini', type: 'button', onclick: async () => { const src = await escolheDoBanco(marca(), modal); if (!src) return;
+            try { const bl = await (await fetch(src)).blob(); await usaArquivo(new File([bl], 'banco', { type: bl.type || 'image/jpeg' })); } catch { toast('Não consegui abrir essa imagem do banco.', 'erro'); } } }, 'Do banco de imagens'),
           h('button', { class: 'btn sec mini', type: 'button', onclick: () => { fotoNova = null; o.foto = false; o.pronta = false; o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; pronta.checked = false; redesenha(); } }, 'Tirar foto'), arquivo),
         h('label', { class: 'sm-check' }, pronta, 'É uma arte pronta (feita no Canva, Photoshop...): usar a imagem inteira, sem texto por cima')),
       aviso,

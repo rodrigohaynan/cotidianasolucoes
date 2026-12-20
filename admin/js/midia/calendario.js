@@ -1,7 +1,7 @@
 // Semana de mídias: linha editorial, datas comemorativas, lembretes e horários sugeridos.
 // Serve para qualquer cliente. Clientes de segurança pública (como a ASPRA-MS: praças da PM e do
 // Corpo de Bombeiros Militar de MS) ganham datas e temas próprios da PM-MS e do CBMMS.
-import { MODELOS_POST, dataDoModelo } from '../noticias/modelos.js';
+import { MODELOS_POST, dataDoModelo, serveParaMarca, fraseDaSemana } from '../noticias/modelos.js';
 import { eAspra } from '../noticias/marcas.js';
 
 export const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
@@ -41,7 +41,7 @@ const comum = id => MODELOS_POST.find(m => m.id === id);
 // Datas para todos os clientes (vêm dos Posts padrão) + as de segurança pública quando o cliente for desse ramo
 export function datasDoCliente(marca) {
   const seg = eSeguranca(marca);
-  const base = MODELOS_POST.filter(m => m.quando && (!m.marcas || (m.marcas === 'aspra' && eAspra(marca))))
+  const base = MODELOS_POST.filter(m => m.quando && serveParaMarca(m, marca)) // só as datas do ramo (e da UF) do cliente
     .map(m => ({ id: m.id, quando: m.quando, nome: m.nome, chapeu: m.chapeu, titulo: m.titulo, legenda: m.texto, modelo: m.id }));
   return seg ? [...base, ...DATAS_SEGURANCA] : base;
 }
@@ -176,7 +176,9 @@ export function montaSemana(marca, segunda) {
     for (const t of TIPOS) {
       const hs = horarios(t.v, i);
       slots[t.v] = { escolhida: null, status: null, obs: '', opcoes: [0, 1, 2].map(k => {
-        const v = com ? variacaoData(com, k, marca) : L.v[k];
+        let v = com ? variacaoData(com, k, marca) : L.v[k];
+        // segunda sem data especial: story abre a semana com uma frase do ramo do cliente (muda a cada semana)
+        if (!com && i === 0 && t.v === 'story') v = { ...v, story: fraseDaSemana(marca, d, k) };
         return { uid: novoUid(), estilo: ESTILOS_PADRAO[k], horario: hs[k], chapeu: v.chapeu || '', titulo: v.titulo || '', destaque: v.destaque || '', botao: v.botao || '',
           texto: t.v === 'story' ? (v.story || '') : (v.reels || ''), legenda: com && v.legenda ? v.legenda : legendaDe(v, L.tema, marca, t.v) };
       }) };
