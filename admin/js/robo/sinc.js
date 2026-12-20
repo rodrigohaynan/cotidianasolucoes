@@ -15,7 +15,7 @@ export const MODOS = [
   { v: 'ambos', r: 'Devolver o modelo e também pôr na fila' },
 ];
 
-async function chama(metodo, corpo) {
+export async function chama(metodo, corpo) {
   const r = await fetch('/api/robo-painel', { method: metodo, headers: { 'x-painel-chave': chave(), ...(corpo ? { 'Content-Type': 'application/json' } : {}) }, body: corpo ? JSON.stringify(corpo) : undefined });
   let d = {}; try { d = await r.json(); } catch { }
   if (!r.ok) { const e = new Error(d.erro || `O robô respondeu ${r.status}.`); e.status = r.status; e.janela = d.janela; throw e; }
@@ -35,7 +35,7 @@ export function buscaPedidos() {
       for (const i of itens) {
         const m = marcas.find(x => x.nome === i.marca_nome);
         const reg = { ...i.registro, marca_id: m?.id || null, marca_nome: i.marca_nome || m?.nome || '', status: 'aguardando', origem: 'whatsapp',
-          whatsapp_de: i.de, whatsapp_nome: i.nome || '', miniatura: i.miniatura, legenda: i.legenda };
+          whatsapp_de: i.de, whatsapp_nome: i.nome || '', whatsapp_conta: i.conta || '', miniatura: i.miniatura, legenda: i.legenda };
         try { await q(sb.from(i.tabela === 'crm_artes' ? 'crm_artes' : 'crm_noticias').insert(reg)); ok.push(i.id); }
         catch (e) { console.warn('robô: não guardei o pedido', i.id, e.message); }
       }
@@ -69,5 +69,5 @@ export async function artesDoRegistro(rec, tabela) {
 
 export async function enviaAoCliente(rec, tabela) {
   const imagens = await artesDoRegistro(rec, tabela);
-  return chama('POST', { acao: 'enviar', para: rec.whatsapp_de, legenda: rec.legenda || '', imagens });
+  return chama('POST', { acao: 'enviar', para: rec.whatsapp_de, conta: rec.whatsapp_conta || '', legenda: rec.legenda || '', imagens });
 }

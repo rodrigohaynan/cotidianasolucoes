@@ -1,0 +1,15 @@
+{
+  "name": "cotidiana-conector-whatsapp",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Conecta números de WhatsApp por QR e repassa as conversas para o painel da Cotidiana.",
+  "type": "module",
+  "main": "index.mjs",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node index.mjs" },
+  "dependencies": {
+    "baileys": "7.2.4",
+    "pino": "^9.0.0",
+    "qrcode": "1.5.4"
+  }
+}
