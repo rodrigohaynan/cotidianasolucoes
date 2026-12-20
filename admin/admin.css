@@ -721,7 +721,7 @@ input[type=color]{padding:4px;height:42px;cursor:pointer}
 @media(max-width:900px){.sm-faixa{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(118px,1fr);overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.sm-faixa::-webkit-scrollbar{display:none}}
 @media(max-width:600px){.sm-grade{grid-template-columns:minmax(0,1fr)}.sm-dec-btns{width:100%}.sm-dec-btns .btn{flex:1 1 100%}.sm-op-selo-t{display:none}.sm-rev-acoes .btn.pri{flex:1 1 100%;order:-1}.sm-nums .esp{display:none}.sm-rev-ops{gap:6px}.sm-rev-op{padding:4px}.sm-rev-leg{display:none}.sm-rev-acoes .dica{display:none}.sm-rev-acoes .btn{flex:1}}
 /* Mídia > Análise da semana */
-.an-topo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.an-topo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}
 .an-topo .cartao{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
 .an-topo b{font:800 34px var(--fh)}
 .an-nota b{color:var(--c)}
@@ -732,4 +732,19 @@ input[type=color]{padding:4px;height:42px;cursor:pointer}
 .an-item small{color:var(--soft);font-size:13px}
 .an-regras{margin:0;padding:14px 14px 14px 34px;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--soft)}
 .nt-roteiro{display:flex;flex-direction:column;gap:6px}
-@media(max-width:600px){.an-topo b{font-size:26px}}
+@media(max-width:600px){.an-topo{grid-template-columns:repeat(2,minmax(0,1fr))}.an-topo b{font-size:26px}}
+/* Mídia > Fila de aprovação: semanas, ampliar post */
+.md-sem-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:8px}
+.md-sem{display:flex;flex-direction:column;gap:10px}
+.md-sem header h3{margin:0;font-size:16px}.md-sem header small{color:var(--soft)}
+.md-sem .btn{align-self:flex-start}
+.md-zoom{cursor:zoom-in}
+.md-amplia{display:flex;flex-direction:column;gap:12px}
+.md-amplia img{width:100%;max-height:70vh;object-fit:contain;border-radius:12px;background:#000}
+.md-amplia .md-leg{white-space:pre-wrap;max-height:30vh;overflow:auto}
+.nt-livre{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:6px 0}
+.nt-livre label{flex:1;min-width:160px}
+.nt-canvas.arrastando{cursor:grabbing}
+.nt-arraste{margin:6px 0 0}
+.an-item .btn{margin-top:8px;align-self:flex-start}
+.an-item{display:flex;flex-direction:column}

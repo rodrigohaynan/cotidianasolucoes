@@ -22,15 +22,23 @@ export const REGRAS = [
   'Vídeo: gancho nos 3 primeiros segundos e legenda na tela.',
 ];
 
-export function analisa(posts, artes, marca, hoje = new Date()) {
+export function analisa(posts, artes, marca, hoje = new Date(), semanas = []) {
   const ini = new Date(hoje.getTime() - 7 * DIA);
   const sem = posts.filter(p => new Date(p.criado_em || p.atualizado_em || 0) >= ini);
   const pes = artes.filter(a => new Date(a.criado_em || 0) >= ini);
-  const total = sem.length + pes.length;
+  // peças da Semana de mídias (story e reels) desta semana e da próxima
+  const seg = d => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x.toLocaleDateString('sv-SE'); };
+  const esta = seg(hoje), proxSeg = seg(new Date(hoje.getTime() + 7 * DIA));
+  const pecas = s => (s?.dias || []).flatMap(d => Object.values(d.slots || {}));
+  const semEsta = semanas.find(s => s.semana === esta), semProx = semanas.find(s => s.semana === proxSeg);
+  const pecasEsta = pecas(semEsta), aprovEsta = pecasEsta.filter(p => p.status === 'aprovado').length;
+  const total = sem.length + pes.length + aprovEsta;
   const achados = []; let nota = 100;
-  const add = (tipo, txt, dica, peso) => { achados.push({ tipo, txt, dica }); nota -= peso; };
+  const add = (tipo, txt, dica, peso, link) => { achados.push({ tipo, txt, dica, link }); nota -= peso; };
+  const L = { semana: ['#/midia/semana', 'Abrir a Semana'], padrao: ['#/midia/padrao', 'Ver modelos'], reels: ['#/midia/padrao', 'Modelos de reels'], fila: ['#/midia/fila', 'Abrir a fila'], noticias: ['#/midia/noticias', 'Abrir o editor'] };
 
-  if (!total) { add('erro', 'Nenhum post nos últimos 7 dias.', 'Monte a semana em "Semana de mídias": 6 dias com story e reels, as datas entram sozinhas.', 45); }
+  if (!total && !pecasEsta.length) { add('erro', 'Nenhum post nos últimos 7 dias.', 'Monte a semana em "Semana de mídias": 6 dias com story e reels, as datas entram sozinhas.', 45, L.semana); }
+  else if (!total) add('aviso', `Semana montada (${pecasEsta.length} peças), mas nada aprovado ainda.`, 'Envie para aprovação ou cobre quem aprova. Sem aprovação, nada vai ao ar.', 20, L.semana);
   else if (total < 4) add('aviso', `Só ${total} post${total > 1 ? 's' : ''} na semana.`, 'O ideal é de 4 a 6 por semana, com regularidade (mesmo horário).', 15);
 
   const vis = {}; for (const p of sem) { const v = p.modelo === 'marca' ? 'marca:' + (p.variacao || 'ondas') : p.modelo || 'texto'; vis[v] = (vis[v] || 0) + 1; }
@@ -44,22 +52,26 @@ export function analisa(posts, artes, marca, hoje = new Date()) {
   if (longos.length) add('aviso', `${longos.length} arte${longos.length > 1 ? 's' : ''} com título longo demais.`, 'Na arte, até 8 palavras. O texto completo fica na legenda.', 6 * Math.min(3, longos.length));
 
   const legRuim = sem.filter(p => p.legenda && !confere(p.legenda).ok);
-  if (legRuim.length) add('aviso', `${legRuim.length} legenda${legRuim.length > 1 ? 's' : ''} fora do limite do Instagram (tamanho ou mais de 5 hashtags).`, 'Abra o post e clique em "Refazer legenda".', 8);
+  if (legRuim.length) add('aviso', `${legRuim.length} legenda${legRuim.length > 1 ? 's' : ''} fora do limite do Instagram (tamanho ou mais de 5 hashtags).`, 'Abra o post e clique em "Refazer legenda".', 8, L.fila);
 
   const videos = sem.filter(p => p.formato === 'story' || /^reels|^story/.test(p.modelo_post || ''));
-  if (total >= 3 && videos.length < 2) add('aviso', `Só ${videos.length} reels/story na semana.`, 'Reels é o que mais alcança gente nova. Use os modelos de "Reels e stories": eles já vêm com roteiro.', 10);
+  const nVideos = videos.length + aprovEsta;
+  if (total >= 3 && nVideos < 2) add('aviso', `Só ${nVideos} reels/story na semana.`, 'Reels é o que mais alcança gente nova. Use os modelos de "Reels e stories": eles já vêm com roteiro.', 10, L.reels);
+  const ajustes = pecasEsta.filter(p => p.status === 'ajustes' || p.status === 'recusado').length;
+  if (ajustes) add('aviso', `${ajustes} peça${ajustes > 1 ? 's' : ''} da semana com ajuste pedido ou recusada.`, 'Refaça na Semana de mídias e reenvie: o cliente já disse o que quer.', 8, L.semana);
+  if (hoje.getDay() >= 4 && !semProx) add('info', 'A próxima semana ainda não foi montada.', 'Monte até sexta para o cliente aprovar com calma no fim de semana.', 4, L.semana);
 
   const pend = [...sem, ...pes].filter(p => p.status === 'aguardando');
   const velhos = pend.filter(p => hoje - new Date(p.atualizado_em || p.criado_em || 0) > 2 * DIA);
-  if (velhos.length) add('aviso', `${velhos.length} post${velhos.length > 1 ? 's' : ''} parado${velhos.length > 1 ? 's' : ''} há mais de 2 dias esperando aprovação.`, 'Cobre quem aprova pelo WhatsApp (botão na Semana de mídias).', 8);
+  if (velhos.length) add('aviso', `${velhos.length} post${velhos.length > 1 ? 's' : ''} parado${velhos.length > 1 ? 's' : ''} há mais de 2 dias esperando aprovação.`, 'Cobre quem aprova pelo WhatsApp (botão na Semana de mídias).', 8, L.fila);
 
   const doCliente = MODELOS_POST.filter(m => m.quando && (!m.marcas || (m.marcas === 'aspra' && eAspra(marca))) && (!m.seg || m.seg === (marca.segmento || '')));
   const prox = doCliente.map(m => ({ m, d: proximaData(m, hoje) })).map(x => ({ ...x, n: diasAte(x.d, hoje) })).filter(x => x.n >= 0 && x.n <= 10)
     .filter(x => !posts.some(p => p.modelo_post === x.m.id && hoje - new Date(p.criado_em || 0) < 30 * DIA));
-  for (const x of prox.slice(0, 4)) add('info', `${x.m.nome} em ${x.n === 0 ? 'hoje' : x.n + ' dia' + (x.n > 1 ? 's' : '')} e ainda sem post.`, 'Em Posts padrão o modelo já está pronto com a marca do cliente.', 2);
+  for (const x of prox.slice(0, 4)) add('info', `${x.m.nome} em ${x.n === 0 ? 'hoje' : x.n + ' dia' + (x.n > 1 ? 's' : '')} e ainda sem post.`, 'Em Posts padrão o modelo já está pronto com a marca do cliente.', 2, L.padrao);
 
   if (achados.every(a => a.tipo === 'info') && total) achados.unshift({ tipo: 'ok', txt: 'Semana bem equilibrada: frequência, formatos e visual variados.', dica: 'Mantenha e teste um horário novo para comparar o alcance.' });
-  return { nota: Math.max(0, Math.round(nota)), total, sem, videos: videos.length, achados };
+  return { nota: Math.max(0, Math.round(nota)), total, sem, videos: nVideos, planejadas: pecasEsta.length, achados };
 }
 
 export async function render(el) {
@@ -69,27 +81,29 @@ export async function render(el) {
     h('p', { class: 'dica ps-intro' }, 'Toda semana o robô confere os posts de cada cliente e aponta o que deixa o perfil com cara de amador e o que fazer na próxima semana. Usa os posts feitos aqui no painel; os números do Instagram (alcance, curtidas) entram quando a conta do cliente for conectada.'),
     h('div', { class: 'cartao' }, h('div', { class: 'ps-linha' }, h('label', { class: 'ps-marca' }, 'Cliente', sel))),
     corpo);
-  let marcas = [], posts = [], artes = [];
+  let marcas = [], posts = [], artes = [], semanas = [];
   function pinta() {
     const mc = marcas.find(m => m.id === sel.value) || marcas[0] || {};
     sessionStorage.setItem('midia-marca', mc.id || '');
-    const r = analisa(posts.filter(p => p.marca_id === mc.id || p.marca_nome === mc.nome), artes.filter(a => a.marca_id === mc.id || a.marca_nome === mc.nome), mc);
+    const r = analisa(posts.filter(p => p.marca_id === mc.id || p.marca_nome === mc.nome), artes.filter(a => a.marca_id === mc.id || a.marca_nome === mc.nome), mc, new Date(), semanas.filter(s => s.marca_id === mc.id || s.marca_nome === mc.nome));
     const cor = r.nota >= 80 ? '#0fc0ac' : r.nota >= 55 ? '#e0a43a' : '#e2654f';
     limpa(corpo).append(
       h('div', { class: 'an-topo' },
         h('div', { class: 'cartao an-nota', style: { '--c': cor } }, h('b', {}, String(r.nota)), h('small', {}, 'nota da semana')),
         h('div', { class: 'cartao an-num' }, h('b', {}, String(r.total)), h('small', {}, 'posts em 7 dias')),
-        h('div', { class: 'cartao an-num' }, h('b', {}, String(r.videos)), h('small', {}, 'reels e stories'))),
+        h('div', { class: 'cartao an-num' }, h('b', {}, String(r.videos)), h('small', {}, 'reels e stories')),
+        h('div', { class: 'cartao an-num' }, h('b', {}, String(r.planejadas)), h('small', {}, 'peças na Semana'))),
       h('div', { class: 'ps-hist-topo' }, h('h2', {}, 'O que melhorar')),
-      h('div', { class: 'an-lista' }, r.achados.map(a => h('div', { class: 'cartao an-item ' + a.tipo }, h('strong', {}, a.txt), h('small', {}, a.dica)))),
+      h('div', { class: 'an-lista' }, r.achados.map(a => h('div', { class: 'cartao an-item ' + a.tipo }, h('strong', {}, a.txt), h('small', {}, a.dica), a.link ? h('a', { class: 'btn mini sec', href: a.link[0] }, a.link[1]) : null))),
       h('div', { class: 'ps-hist-topo' }, h('h2', {}, 'Regras do visual profissional')),
       h('ol', { class: 'cartao an-regras' }, REGRAS.map(t => h('li', {}, t))),
       h('div', { class: 'linha-btns' }, h('a', { class: 'btn pri', href: '#/midia/semana' }, 'Montar a próxima semana'), h('a', { class: 'btn sec', href: '#/midia/padrao' }, 'Ver modelos')));
   }
   carregando(corpo);
   try {
-    [marcas, posts, artes] = await Promise.all([carregaMarcas(), q(sb.from('crm_noticias').select('*').order('criado_em', { ascending: false }).limit(300)).catch(() => []),
-      q(sb.from('crm_artes').select('id,marca_id,marca_nome,status,criado_em,atualizado_em').order('criado_em', { ascending: false }).limit(200)).catch(() => [])]);
+    [marcas, posts, artes, semanas] = await Promise.all([carregaMarcas(), q(sb.from('crm_noticias').select('*').order('criado_em', { ascending: false }).limit(300)).catch(() => []),
+      q(sb.from('crm_artes').select('id,marca_id,marca_nome,status,criado_em,atualizado_em').order('criado_em', { ascending: false }).limit(200)).catch(() => []),
+      q(sb.from('crm_midia_semanas').select('*').order('semana', { ascending: false }).limit(60)).catch(() => [])]);
     sel.append(...marcas.map(m => h('option', { value: m.id }, m.nome)));
     const salva = sessionStorage.getItem('midia-marca'); if (marcas.some(m => m.id === salva)) sel.value = salva;
     pinta();

@@ -84,7 +84,7 @@ export async function render(el) {
     const modo = MODOS.find(m => m.v === (marca.modo_robo || 'fila'));
     limpa(resultado).append(...[
       h('div', { class: 'rb-diag' + (pedido ? '' : ' nao') },
-        pedido ? [h('strong', {}, r.pedido.nomeTipo), ` · cliente ${marca.nome || '—'} · ${modo.r.toLowerCase()}`]
+        pedido ? [h('strong', {}, r.pedido.nomeTipo), ` · cliente ${marca.nome || '—'} · ${(modo.d || modo.r).toLowerCase()}`]
           : h('strong', {}, 'O robô ignoraria esta mensagem (não parece um pedido de post).')),
       r.pedido.faltando.length ? h('p', { class: 'ps-aviso alerta' }, 'Faltou na mensagem: ' + r.pedido.faltando.join(', ') + '. O robô pede para o cliente completar.') : null,
       h('div', { class: 'rb-artes' }, Object.entries(r.artes).map(([f, c]) => { c.classList.add('rb-canvas', f); return c; })),
@@ -117,11 +117,11 @@ export async function render(el) {
   async function buscarAgora() { await testa(); }
 
   function pintaModos() {
-    limpa(listaModos).append(...marcas.map(m => {
+    limpa(listaModos).append(...marcas.filter(m => !/^modelo gen/i.test(m.nome || '')).map(m => {
       const s = h('select', { 'aria-label': 'Modo de ' + m.nome, onchange: async () => {
         try { await q(sb.from('crm_artes_marcas').update({ modo_robo: s.value }).eq('id', m.id)); m.modo_robo = s.value; toast('Salvo. Clique em "Enviar marcas" para o robô usar.'); }
         catch (e) { toast(e.message, 'erro'); }
-      } }, MODOS.map(o => h('option', { value: o.v }, o.r)));
+      } }, MODOS.map(o => h('option', { value: o.v, title: o.d }, o.r)));
       s.value = m.modo_robo || 'fila';
       return h('label', { class: 'rb-modo' }, h('span', {}, m.nome), s);
     }));

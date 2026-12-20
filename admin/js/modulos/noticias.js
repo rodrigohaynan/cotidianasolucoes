@@ -94,7 +94,7 @@ export async function render(el) {
   const fundoInfo = h('span', { class: 'dica' }, 'Foto do local, do produto ou do evento atrás da arte (no padrão da marca e na nota oficial).');
   const escurece = h('input', { type: 'range', min: 0.35, max: 0.95, step: 0.01, value: 0.72, 'aria-label': 'Escurecer fundo', oninput: () => desenha() });
   // visual e lugar do logo
-  const selVar = h('select', { 'aria-label': 'Visual da arte', onchange: () => desenha() }, h('option', { value: 'auto' }, 'Automático (muda a cada post)'), VARIACOES.map(v => h('option', { value: v.v }, v.r)));
+  const selVar = h('select', { 'aria-label': 'Visual da arte', onchange: () => desenha() }, h('option', { value: 'auto' }, 'Automático'), VARIACOES.map(v => h('option', { value: v.v }, v.r)));
   const itens = h('input', { type: 'text', maxlength: 200, placeholder: 'Ex.: Convênios; Jurídico; Notícias (modelo Plataforma)', oninput: () => desenha() });
   const selPos = h('select', { 'aria-label': 'Lugar do logo', onchange: () => { st.logoLivre = null; pintaLivre(); desenha(); } }, h('option', { value: '' }, 'Padrão do cliente'), POSICOES_LOGO.map(v => h('option', { value: v.v }, v.r)));
   // roteiro do vídeo (reels)

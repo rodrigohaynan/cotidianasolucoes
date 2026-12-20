@@ -10,9 +10,9 @@ const CHAVE = 'robo-chave';
 export const chave = () => localStorage.getItem(CHAVE) || '';
 export const salvaChave = v => v ? localStorage.setItem(CHAVE, v.trim()) : localStorage.removeItem(CHAVE);
 export const MODOS = [
-  { v: 'fila', r: 'Fila da Mídia (a equipe revisa e envia)' },
-  { v: 'devolver', r: 'Devolver direto ao cliente' },
-  { v: 'ambos', r: 'Devolver o modelo e também pôr na fila' },
+  { v: 'fila', r: 'Fila (equipe revisa)', d: 'Fila da Mídia (a equipe revisa e envia)' },
+  { v: 'devolver', r: 'Devolver direto', d: 'Devolver direto ao cliente' },
+  { v: 'ambos', r: 'Devolver e pôr na fila', d: 'Devolver o modelo e também pôr na fila' },
 ];
 
 export async function chama(metodo, corpo) {
