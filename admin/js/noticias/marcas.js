@@ -40,6 +40,12 @@ export async function carregaMarcas() {
     }
   }
   // padrão de agência (dez/2026): dourado sólido e sóbrio da ASPRA (#c9a44c) no lugar do dourado claro antigo
+  // a tela do informativo da ASPRA mostrava o painel jurídico (interno): troca pela Área do Associado com a carteirinha (fictícia)
+  for (const m of marcas) if (eAspra(m) && (!m.plataforma_img || m.plataforma_img === '/img/aspra-m.webp')) {
+    const i = MARCAS_INICIAIS.find(x => x.nome === 'ASPRA-MS'); m.plataforma_img = i.plataforma_img;
+    if (!m.plataforma_itens || /jurídico/i.test(m.plataforma_itens)) m.plataforma_itens = i.plataforma_itens;
+    try { await q(sb.from(T).update({ plataforma_img: m.plataforma_img, plataforma_itens: m.plataforma_itens }).eq('id', m.id)); } catch { }
+  }
   for (const m of marcas) if (eAspra(m) && (m.cor2 || '').toLowerCase() === '#f5cf5c') { try { await q(sb.from(T).update({ cor2: '#c9a44c' }).eq('id', m.id)); m.cor2 = '#c9a44c'; } catch { } }
   // marca da ASPRA criada antes com as cores provisórias (azul): passa para o verde e dourado oficiais
   for (const m of marcas) {
