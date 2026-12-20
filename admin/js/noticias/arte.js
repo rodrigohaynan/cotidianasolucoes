@@ -29,6 +29,17 @@ function logoEscuroImg(img) {
 export const precisaCaixa = (marca = {}, logo) => marca.logo_fundo === 'branco' || (marca.logo_fundo !== 'nenhum' && (marca.logo_escuro || logoEscuroImg(logo)));
 // Área que o Instagram cobre no story/reels (nome do perfil em cima; legenda, curtir e responder embaixo)
 const SEGURO = { story: { topo: 250, base: 340 } };
+// Camadas ajustáveis na prévia: opts.camadas = { chave: { dx, dy, esc } } (px da arte e escala).
+// Cada modelo desenha a camada no lugar padrão e ela é deslocada/aumentada por cima; canvas._camadas guarda onde ficou (para pegar com o mouse).
+export const NOMES_CAMADA = { logo: 'Logo', sigla: 'Nome', chapeu: 'Chamada', destaque: 'Destaque', imagem: 'Foto', titulo: 'Título', linha: 'Filete', parceiro: 'Selo do parceiro', texto: 'Texto', botao: 'Botão', slogan: 'Assinatura', rodape: 'Rodapé' };
+function camada(ctx, o, k, r, fn) {
+  const a = (o.camadas || {})[k] || {}, e = Math.max(0.3, Math.min(3, Number(a.esc) || 1)), dx = Number(a.dx) || 0, dy = Number(a.dy) || 0;
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  ctx.save(); ctx.translate(cx + dx, cy + dy); ctx.scale(e, e); ctx.translate(-cx, -cy); fn(); ctx.restore();
+  if (o._reg) o._reg.push({ k, x: cx + dx - r.w * e / 2, y: cy + dy - r.h * e / 2, w: r.w * e, h: r.h * e });
+}
+// força do véu sobre a foto (escurece 0 a 0.95; padrão 0.72) como fator para os degradês fixos dos modelos
+const veu = o => o.escurece == null || o.escurece === '' ? 1 : Math.max(0, Math.min(1.35, Number(o.escurece) / 0.72));
 export const MODELOS = [
   { v: 'editorial', r: 'Editorial (foto + título forte, profissional)', foto: false },
   { v: 'marca', r: 'Padrão da marca (institucional)', foto: false },
@@ -80,10 +91,11 @@ function pilula(ctx, texto, x, y, cor, tam) {
   let cx = x + pad; for (const c of t) { ctx.fillText(c, cx, y + hh * 0.68); cx += ctx.measureText(c).width + tam * 0.1; }
   return hh;
 }
-function logoEm(ctx, logo, marca, x, y, maxW, maxH, fundoClaro) {
+function logoEm(ctx, logo, marca, x, y, maxW, maxH, fundoClaro, o) {
   if (!logo) return 0;
   const lw = logo.width || logo.naturalWidth, lh = logo.height || logo.naturalHeight;
   const e = Math.min(maxH / lh, maxW / lw), w = lw * e, hh = lh * e;
+  if (o) { camada(ctx, o, 'logo', { x, y, w, h: hh }, () => logoEm(ctx, logo, marca, x, y, maxW, maxH, fundoClaro)); return hh; }
   if (marca.logo_fundo === 'branco' || (marca.logo_fundo !== 'nenhum' && marca.logo_escuro && !fundoClaro)) {
     const p = 14; ctx.fillStyle = '#ffffff'; ctx.beginPath();
     ctx.roundRect ? ctx.roundRect(x - p, y - p, w + 2 * p, hh + 2 * p, 16) : ctx.rect(x - p, y - p, w + 2 * p, hh + 2 * p); ctx.fill();
@@ -105,6 +117,7 @@ export function desenhaNoticia(opts) {
   const ctx = canvas.getContext('2d');
   // guarda onde o modelo desenhou o logo (para a prévia saber onde dá para "pegar" e arrastar)
   canvas._logoRectTodo = null;
+  canvas._camadas = []; opts = { ...opts, _reg: canvas._camadas };
   const dI = ctx.drawImage;
   if (logo && !livre) ctx.drawImage = function (img, ...r) { if (img === logo && r.length >= 4) { const t = ctx.getTransform(); canvas._logoRectTodo = { x: t.a * r[r.length - 4] + t.e, y: t.d * r[r.length - 3] + t.f, w: t.a * r[r.length - 2], h: t.d * r[r.length - 1] }; } return dI.apply(ctx, [img, ...r]); };
   const W = F.w, M = 72, larg = W - 2 * M, quad = F.h === F.w;
@@ -136,17 +149,19 @@ export function desenhaNoticia(opts) {
   } else if (modelo === 'foto') {
     cobre(ctx, imagem, 0, 0, W, HT, ajuste);
     const g = ctx.createLinearGradient(0, H * 0.28, 0, H);
-    g.addColorStop(0, rgba(maisEscuro, 0)); g.addColorStop(0.45, rgba(maisEscuro, 0.72)); g.addColorStop(1, rgba(maisEscuro, 0.96));
+    const v = veu(opts), al = a => Math.min(1, a * v);
+    g.addColorStop(0, rgba(maisEscuro, 0)); g.addColorStop(0.45, rgba(maisEscuro, al(0.72))); g.addColorStop(1, rgba(maisEscuro, al(0.96)));
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, HT);
-    const gt = ctx.createLinearGradient(0, 0, 0, T0 + 220); gt.addColorStop(0, 'rgba(0,0,0,.35)'); gt.addColorStop(1, 'rgba(0,0,0,0)');
+    const gt = ctx.createLinearGradient(0, 0, 0, T0 + 220); gt.addColorStop(0, `rgba(0,0,0,${al(0.35)})`); gt.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = gt; ctx.fillRect(0, 0, W, T0 + 220);
-    logoEm(ctx, logo, marca, M, T0 + 64, 260, 96, false);
+    logoEm(ctx, logo, marca, M, T0 + 64, 260, 96, false, opts);
     const T = ajusta(ctx, titulo, larg, { peso: 800, fam: FONTES.titulo, max: quad ? 78 : 86, min: 44, maxL: quad ? 4 : 5 });
     const lh = T.t * 1.1, base = H - 130;
     let y = base - T.l.length * lh;
-    if (chapeu) pilula(ctx, chapeu, M, y - 78, destaque, 24);
+    if (chapeu) camada(ctx, opts, 'chapeu', { x: M, y: y - 78, w: larg * 0.6, h: 48 }, () => pilula(ctx, chapeu, M, y - 78, destaque, 24));
+    camada(ctx, opts, 'titulo', { x: M, y, w: larg, h: T.l.length * lh }, () => {
     ctx.fillStyle = '#ffffff'; ctx.font = fonte(800, T.t, FONTES.titulo);
-    T.l.forEach((l, i) => ctx.fillText(l, M, y + (i + 0.82) * lh));
+    T.l.forEach((l, i) => ctx.fillText(l, M, y + (i + 0.82) * lh)); });
     rodape('rgba(255,255,255,.82)');
   } else if (modelo === 'faixa') {
     const hf = Math.round(T0 ? HT * 0.5 : H * (quad ? 0.52 : 0.56));
@@ -173,7 +188,7 @@ export function desenhaNoticia(opts) {
     ctx.fillStyle = rg; ctx.fillRect(0, 0, W, HT);
     // aspas grandes de fundo
     ctx.fillStyle = rgba(destaque.startsWith('#') ? destaque : '#ffffff', 0.13); ctx.font = fonte(800, 520, FONTES.titulo); ctx.fillText('“', W - 360, T0 + 520);
-    const hl = logoEm(ctx, logo, marca, M, T0 + 72, 280, 100, false);
+    const hl = logoEm(ctx, logo, marca, M, T0 + 72, 280, 100, false, opts);
     if (!logo && !opts._logo && (marca.sigla || marca.nome)) { ctx.fillStyle = '#ffffff'; ctx.font = fonte(800, 34, FONTES.titulo); ctx.fillText(String(marca.sigla || marca.nome).toUpperCase(), M, T0 + 110); }
     const topo = T0 + 72 + Math.max(hl, 50) + 70;
     const sub = String(opts.subtitulo || '').trim();
@@ -185,11 +200,12 @@ export function desenhaNoticia(opts) {
     const T = ajusta(ctx, titulo, larg, { peso: 800, fam: FONTES.titulo, max: curto ? (quad ? 120 : 132) : (quad ? 84 : 96), min: 44, maxL: Math.max(3, Math.floor(disp / 90)) });
     const lh = T.t * 1.1;
     let y = topo + Math.max(0, (disp - T.l.length * lh) / 2);
-    if (chapeu) { pilula(ctx, chapeu, M, y, destaque, 24); y += 80; }
+    if (chapeu) { const yc = y; camada(ctx, opts, 'chapeu', { x: M, y: yc, w: larg * 0.6, h: 48 }, () => pilula(ctx, chapeu, M, yc, destaque, 24)); y += 80; }
+    { const yt = y; camada(ctx, opts, 'titulo', { x: M, y: yt, w: larg, h: T.l.length * lh }, () => {
     ctx.fillStyle = '#ffffff'; ctx.font = fonte(800, T.t, FONTES.titulo);
-    T.l.forEach((l, i) => ctx.fillText(l, M, y + (i + 0.82) * lh));
+    T.l.forEach((l, i) => ctx.fillText(l, M, yt + (i + 0.82) * lh)); }); }
     y += T.l.length * lh + 40;
-    if (ls.length) { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = fonte(400, 36, FONTES.texto); ls.forEach((l, i) => ctx.fillText(l, M, y + (i + 0.78) * lhS)); }
+    if (ls.length) { const yx = y; camada(ctx, opts, 'texto', { x: M, y: yx, w: larg, h: ls.length * lhS }, () => { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = fonte(400, 36, FONTES.texto); ls.forEach((l, i) => ctx.fillText(l, M, yx + (i + 0.78) * lhS)); }); }
     rodape('rgba(255,255,255,.78)');
   }
   if (livre) {
@@ -226,7 +242,7 @@ function desenhaMarca(ctx, o) {
   if (o.fundo) {
     cobre(ctx, o.fundo, 0, 0, W, H, o.ajusteFundo || {});
     const gf = ctx.createLinearGradient(0, 0, 0, H);
-    const forca = Math.min(0.95, Math.max(0.35, Number(o.escurece ?? 0.72)));
+    const forca = Math.min(0.95, Math.max(0, Number(o.escurece ?? 0.72)));
     gf.addColorStop(0, rgba(fundo, forca)); gf.addColorStop(0.5, rgba(c1, forca * 0.82)); gf.addColorStop(1, rgba(fundo, Math.min(0.97, forca + 0.15)));
     ctx.fillStyle = gf; ctx.fillRect(0, 0, W, H);
   }
@@ -283,8 +299,8 @@ function desenhaMarca(ctx, o) {
     const lw = logo.width || logo.naturalWidth, lh = logo.height || logo.naturalHeight;
     const e = Math.min(110 / lh, 300 / lw), w = lw * e, hh = lh * e;
     const yT = 64 + seg.topo * 0.6, xM = variacao === 'lateral' ? 80 : 70;
-    if (posLogo === 'rodape') { pintaLogo(cx - w / 2, H - 70 * k - seg.base - hh - 10, w, hh); reservaBase = hh + 40; }
-    else { pintaLogo(posLogo === 'direita' ? W - xM - w : xM, yT, w, hh); reservaTopo = hh + 40; }
+    if (posLogo === 'rodape') { const y0 = H - 70 * k - seg.base - hh - 10; camada(ctx, o, 'logo', { x: cx - w / 2, y: y0, w, h: hh }, () => pintaLogo(cx - w / 2, y0, w, hh)); reservaBase = hh + 40; }
+    else { const x0 = posLogo === 'direita' ? W - xM - w : xM; camada(ctx, o, 'logo', { x: x0, y: yT, w, h: hh }, () => pintaLogo(x0, yT, w, hh)); reservaTopo = hh + 40; }
   }
   function blocos(s) {
     const B = [];
@@ -292,14 +308,14 @@ function desenhaMarca(ctx, o) {
       const lw = logo.width || logo.naturalWidth, lh = logo.height || logo.naturalHeight;
       const cx2 = precisaCaixa(marca, logo), e = Math.min((quad ? 150 : 210) * s / lh, 360 * s / lw) * (cx2 ? 0.8 : 1), w = lw * e, hh = lh * e;
       const pad = cx2 ? Math.max(10, hh * 0.14) : 0;
-      B.push({ h: hh + 2 * pad, d: y => pintaLogo(cx - w / 2, y + pad, w, hh) });
+      B.push({ k: 'logo', w: w + 2 * pad, h: hh + 2 * pad, d: y => pintaLogo(cx - w / 2, y + pad, w, hh) });
     } else if (!logo && !o._logo && (marca.sigla || marca.nome)) {
-      B.push({ h: 60 * s, d: y => { ctx.fillStyle = '#fff'; ctx.font = fonte(800, 52 * s, FONTES.titulo); ctx.textAlign = 'center'; ctx.fillText(String(marca.sigla || marca.nome).toUpperCase(), cx, y + 50 * s); } });
+      B.push({ k: 'sigla', h: 60 * s, d: y => { ctx.fillStyle = '#fff'; ctx.font = fonte(800, 52 * s, FONTES.titulo); ctx.textAlign = 'center'; ctx.fillText(String(marca.sigla || marca.nome).toUpperCase(), cx, y + 50 * s); } });
     }
-    if (o.chapeu) B.push({ h: 40 * s, d: y => linhaEspacada(o.chapeu.toUpperCase(), y + 31 * s, 30 * s, 8 * s, 90 * s, '#ffffff', ouro, 700, false) });
+    if (o.chapeu) B.push({ k: 'chapeu', h: 40 * s, d: y => linhaEspacada(o.chapeu.toUpperCase(), y + 31 * s, 30 * s, 8 * s, 90 * s, '#ffffff', ouro, 700, false) });
     if (destaque) {
       const D = ajustaC(ctx, destaque, larg, { peso: 800, fam: FONTES.titulo, max: 230 * s, min: 60 * s, maxL: 1, ital: true });
-      B.push({ h: D.t * 0.95, d: y => {
+      B.push({ k: 'destaque', h: D.t * 0.95, d: y => {
         const g = ctx.createLinearGradient(0, y, 0, y + D.t); g.addColorStop(0, '#fffbe6'); g.addColorStop(0.38, ouroC); g.addColorStop(0.62, ouro); g.addColorStop(1, ouroE);
         ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 6;
         ctx.fillStyle = g; ctx.font = fonte(800, D.t, FONTES.titulo, true); ctx.textAlign = 'center'; ctx.fillText(D.l[0], cx, y + D.t * 0.8); ctx.restore();
@@ -309,7 +325,7 @@ function desenhaMarca(ctx, o) {
       if (!imagem) return;
       const ret = o.moldura === 'retrato';
       const fw = ret ? 400 * s : larg * Math.min(1, s * 1.05), fh = ret ? 440 * s : (quad ? 330 : 420) * s;
-      B.push({ h: fh + 12, d: y => {
+      B.push({ k: 'imagem', w: fw + 12, h: fh + 12, d: y => {
         const x = cx - fw / 2;
         ctx.fillStyle = gOuro; arred(ctx, x - 6, y, fw + 12, fh + 12, 22 * s); ctx.fill();
         ctx.save(); arred(ctx, x, y + 6, fw, fh, 18 * s); ctx.clip(); cobre(ctx, imagem, x, y + 6, fw, fh, ajuste); ctx.restore();
@@ -318,22 +334,22 @@ function desenhaMarca(ctx, o) {
     if (o.moldura === 'retrato') blocoImg();
     const T = ajustaC(ctx, titulo, larg, { peso: 800, fam: FONTES.titulo, max: (destaque ? 80 : 92) * s, min: 40 * s, maxL: 4 });
     const lhT = T.t * 1.08;
-    B.push({ h: T.l.length * lhT, d: y => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4; ctx.fillStyle = '#fff'; ctx.font = fonte(800, T.t, FONTES.titulo); ctx.textAlign = 'center'; T.l.forEach((l, i) => ctx.fillText(l, cx, y + (i + 0.82) * lhT)); ctx.restore(); } });
-    if (destaque || o.chapeu) B.push({ h: 8 * s, d: y => { const g = ctx.createLinearGradient(cx - 260 * s, 0, cx + 260 * s, 0); g.addColorStop(0, rgba(ouro, 0)); g.addColorStop(0.3, ouro); g.addColorStop(0.7, claro); g.addColorStop(1, rgba(claro, 0)); ctx.fillStyle = g; ctx.fillRect(cx - 260 * s, y + 1, 520 * s, 6 * s); } });
+    B.push({ k: 'titulo', h: T.l.length * lhT, d: y => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4; ctx.fillStyle = '#fff'; ctx.font = fonte(800, T.t, FONTES.titulo); ctx.textAlign = 'center'; T.l.forEach((l, i) => ctx.fillText(l, cx, y + (i + 0.82) * lhT)); ctx.restore(); } });
+    if (destaque || o.chapeu) B.push({ k: 'linha', w: 520 * s, h: 8 * s, d: y => { const g = ctx.createLinearGradient(cx - 260 * s, 0, cx + 260 * s, 0); g.addColorStop(0, rgba(ouro, 0)); g.addColorStop(0.3, ouro); g.addColorStop(0.7, claro); g.addColorStop(1, rgba(claro, 0)); ctx.fillStyle = g; ctx.fillRect(cx - 260 * s, y + 1, 520 * s, 6 * s); } });
     if (o.moldura !== 'retrato') blocoImg();
     if (parceiro) {
       const pw = parceiro.width || parceiro.naturalWidth, ph = parceiro.height || parceiro.naturalHeight;
       const e = Math.min(70 * s / ph, 380 * s / pw), w = pw * e, hh = ph * e, pad = 24 * s;
-      B.push({ h: hh + 2 * pad, d: y => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10; ctx.fillStyle = '#fff'; arred(ctx, cx - w / 2 - 50 * s, y, w + 100 * s, hh + 2 * pad, (hh + 2 * pad) / 2); ctx.fill(); ctx.restore(); ctx.drawImage(parceiro, cx - w / 2, y + pad, w, hh); } });
+      B.push({ k: 'parceiro', w: w + 100 * s, h: hh + 2 * pad, d: y => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10; ctx.fillStyle = '#fff'; arred(ctx, cx - w / 2 - 50 * s, y, w + 100 * s, hh + 2 * pad, (hh + 2 * pad) / 2); ctx.fill(); ctx.restore(); ctx.drawImage(parceiro, cx - w / 2, y + pad, w, hh); } });
     }
     if (sub) {
       ctx.font = fonte(500, 28 * s, FONTES.texto); const ls = quebra(ctx, sub, 880 * s).slice(0, 3), lh = 38 * s;
-      B.push({ h: ls.length * lh, d: y => { ctx.fillStyle = '#fff'; ctx.font = fonte(500, 28 * s, FONTES.texto); ctx.textAlign = 'center'; ls.forEach((l, i) => ctx.fillText(l, cx, y + (i + 0.78) * lh)); } });
+      B.push({ k: 'texto', h: ls.length * lh, d: y => { ctx.fillStyle = '#fff'; ctx.font = fonte(500, 28 * s, FONTES.texto); ctx.textAlign = 'center'; ls.forEach((l, i) => ctx.fillText(l, cx, y + (i + 0.78) * lh)); } });
     }
     if (botao) {
       ctx.font = fonte(800, 31 * s, FONTES.titulo); const lb = quebra(ctx, botao.toUpperCase(), 620 * s).slice(0, 2);
       const bw = Math.max(...lb.map(l => ctx.measureText(l).width)) + 150 * s, lh = 37 * s, bh = lb.length * lh + 40 * s;
-      B.push({ h: bh, d: y => {
+      B.push({ k: 'botao', w: bw, h: bh, d: y => {
         const g = ctx.createLinearGradient(0, y, 0, y + bh); g.addColorStop(0, '#fff8d6'); g.addColorStop(0.4, ouro); g.addColorStop(1, ouroE);
         ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10; ctx.fillStyle = g; arred(ctx, cx - bw / 2, y, bw, bh, bh / 2); ctx.fill(); ctx.restore();
         const xs = cx - bw / 2 + 44 * s; ctx.strokeStyle = tinta; ctx.lineWidth = 6 * s; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -343,7 +359,7 @@ function desenhaMarca(ctx, o) {
         lb.forEach((l, i) => ctx.fillText(l, cx + 40 * s, y + 20 * s + (i + 0.8) * lh));
       } });
     }
-    if (slogan) B.push({ h: 40 * s, d: y => linhaEspacada(slogan.toUpperCase(), y + 30 * s, 30 * s, 1 * s, 110 * s, '#ffffff', ouro, 800, true) });
+    if (slogan) B.push({ k: 'slogan', h: 40 * s, d: y => linhaEspacada(slogan.toUpperCase(), y + 30 * s, 30 * s, 1 * s, 110 * s, '#ffffff', ouro, 800, true) });
     return B;
   }
   function linhaEspacada(t, y, tam, esp, lin, cor, corL, peso, ital) {
@@ -358,6 +374,7 @@ function desenhaMarca(ctx, o) {
       ctx.fillStyle = g2; ctx.fillRect(cx + w / 2 + 18, y - tam * 0.36, lw, 3);
     }
   }
+  const poe = (b, y) => { const w = Math.min(W, b.w || larg); camada(ctx, o, b.k, { x: cx - w / 2, y, w, h: b.h }, () => b.d(y)); };
   const ini = 46 * k + seg.topo + reservaTopo, fim = H - 100 * k - seg.base - reservaBase;
   let s = seg.topo ? 1.25 : 1, B = blocos(s), gap = 30;
   const total = (B, g) => B.reduce((a, b) => a + b.h, 0) + g * (B.length - 1);
@@ -370,11 +387,11 @@ function desenhaMarca(ctx, o) {
     const resto = fim - ini - total(B, 0);
     const gg = Math.min(resto / (B.length - 1), 60 * k);
     const sobraFinal = resto - gg * (B.length - 1);
-    B[0].d(ini); y = ini + B[0].h + gg + sobraFinal / 2;
-    for (const b of B.slice(1)) { b.d(y); y += b.h + gg; }
+    poe(B[0], ini); y = ini + B[0].h + gg + sobraFinal / 2;
+    for (const b of B.slice(1)) { poe(b, y); y += b.h + gg; }
     return;
   }
-  for (const b of B) { b.d(y); y += b.h + g; }
+  for (const b of B) { poe(b, y); y += b.h + g; }
 }
 function arred(ctx, x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
 function ajustaC(c, texto, larg, { peso, fam, max, min, maxL, ital }) {
@@ -491,8 +508,9 @@ function desenhaEditorial(ctx, o) {
   if (foto) cobre(ctx, foto, 0, 0, W, H, imagem ? ajuste : (o.ajusteFundo || {}));
   else { const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, mistura(c1, '#000', 0.25)); g.addColorStop(1, fundo); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
   // degradê: leve em cima (etiqueta/logo legíveis) e forte embaixo (título)
-  const gt = ctx.createLinearGradient(0, 0, 0, topo + 260); gt.addColorStop(0, rgba(fundo, 0.55)); gt.addColorStop(1, rgba(fundo, 0)); ctx.fillStyle = gt; ctx.fillRect(0, 0, W, topo + 260);
-  const gb = ctx.createLinearGradient(0, H * (foto ? 0.38 : 0.2), 0, H); gb.addColorStop(0, rgba(fundo, 0)); gb.addColorStop(0.45, rgba(escuro, 0.82)); gb.addColorStop(1, rgba(fundo, 0.97));
+  const v = foto ? veu(o) : 1, al = a => Math.min(1, a * v);
+  const gt = ctx.createLinearGradient(0, 0, 0, topo + 260); gt.addColorStop(0, rgba(fundo, al(0.55))); gt.addColorStop(1, rgba(fundo, 0)); ctx.fillStyle = gt; ctx.fillRect(0, 0, W, topo + 260);
+  const gb = ctx.createLinearGradient(0, H * (foto ? 0.38 : 0.2), 0, H); gb.addColorStop(0, rgba(fundo, 0)); gb.addColorStop(0.45, rgba(escuro, al(0.82))); gb.addColorStop(1, rgba(fundo, al(0.97)));
   ctx.fillStyle = gb; ctx.fillRect(0, 0, W, H);
   // filetes finos nos cantos
   const gl = ctx.createLinearGradient(W * 0.6, 0, W, 0); gl.addColorStop(0, rgba(ouro, 0)); gl.addColorStop(1, ouro);
@@ -504,21 +522,27 @@ function desenhaEditorial(ctx, o) {
   if (chapeu) {
     ctx.font = fonte(700, 22, FONTES.texto); const t = chapeu.toUpperCase(), esp = 2.5;
     const tw = [...t].reduce((a, c) => a + ctx.measureText(c).width + esp, 0), hh = 46, w = tw + 92;
+    camada(ctx, o, 'chapeu', { x: M, y: yTopo, w, h: hh }, () => {
     ctx.fillStyle = rgba(fundo, 0.78); arred(ctx, M, yTopo, w, hh, hh / 2); ctx.fill(); ctx.strokeStyle = rgba(ouro, 0.9); ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = ouro; ctx.font = fonte(700, 22, FONTES.texto); ctx.textAlign = 'left'; ctx.fillText('★', M + 18, yTopo + 31);
     ctx.fillStyle = rgba('#ffffff', 0.5); ctx.fillRect(M + 48, yTopo + 12, 2, hh - 24);
     ctx.fillStyle = '#fff'; let x = M + 64; for (const c of t) { ctx.fillText(c, x, yTopo + 31); x += ctx.measureText(c).width + esp; }
+    });
   }
   const pos = o.logoPos || marca.logo_pos || 'direita';
   if (logo && pos !== 'rodape') {
     const lw = logo.width || logo.naturalWidth, lh = logo.height || logo.naturalHeight, e = Math.min(120 / lh, 260 / lw), w = lw * e, hh = lh * e;
     const x = pos === 'esquerda' && !chapeu ? M : pos === 'topo' ? (W - w) / 2 : W - M - w;
+    camada(ctx, o, 'logo', { x, y: yTopo, w, h: hh }, () => {
     if (precisaCaixa(marca, logo)) { ctx.fillStyle = '#fff'; arred(ctx, x - 12, yTopo - 12, w + 24, hh + 24, 14); ctx.fill(); }
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 14; ctx.drawImage(logo, x, yTopo, w, hh); ctx.restore();
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 14; ctx.drawImage(logo, x, yTopo, w, hh); ctx.restore(); });
   }
   // rodapé: filete, logo pequeno, SIGLA | assinatura
   const yRod = base - 60;
   const gr = ctx.createLinearGradient(M, 0, W - M, 0); gr.addColorStop(0, rgba(ouro, 0)); gr.addColorStop(0.2, ouro); gr.addColorStop(0.8, ouro); gr.addColorStop(1, rgba(ouro, 0));
+  ctx.save(); { const a = (o.camadas || {}).rodape || {}, e = Math.max(0.3, Math.min(3, Number(a.esc) || 1)), cx0 = W / 2, cy0 = yRod - 4;
+    ctx.translate(cx0 + (Number(a.dx) || 0), cy0 + (Number(a.dy) || 0)); ctx.scale(e, e); ctx.translate(-cx0, -cy0);
+    if (o._reg) o._reg.push({ k: 'rodape', x: cx0 + (Number(a.dx) || 0) - larg * e / 2, y: cy0 + (Number(a.dy) || 0) - 34 * e, w: larg * e, h: 68 * e }); }
   ctx.fillStyle = gr; ctx.fillRect(M, yRod - 34, larg, 2);
   let xr = M;
   if (logo && pos === 'rodape') { const lw = logo.width || logo.naturalWidth, lh = logo.height || logo.naturalHeight, e = Math.min(56 / lh, 160 / lw); if (precisaCaixa(marca, logo)) { ctx.fillStyle = '#fff'; arred(ctx, xr - 6, yRod - 22, lw * e + 12, lh * e + 12, 8); ctx.fill(); } ctx.drawImage(logo, xr, yRod - 16, lw * e, lh * e); xr += lw * e + 24; }
@@ -526,6 +550,7 @@ function desenhaEditorial(ctx, o) {
   ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = fonte(800, 28, FONTES.titulo); ctx.fillText(sig, xr, yRod + 20);
   if (slog) { const sw = ctx.measureText(sig).width; ctx.fillStyle = rgba(ouro, 0.85); ctx.fillRect(xr + sw + 22, yRod - 4, 2, 32); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = fonte(500, 22, FONTES.texto);
     const tx = slog.toUpperCase(); let x = xr + sw + 44; const lim = W - M; for (const c of tx) { if (x > lim - 14) break; ctx.fillText(c, x, yRod + 18); x += ctx.measureText(c).width + 3; } }
+  ctx.restore();
   // título (Oswald condensada) com *destaques*
   const bruto = String(o.titulo || '').trim(), fc = FONTES.condensada || FONTES.titulo;
   const pal = bruto.split(/\s+/).filter(Boolean).map(p => ({ t: p.replace(/\*/g, '').toUpperCase(), d: /\*/.test(p) }));
@@ -540,15 +565,18 @@ function desenhaEditorial(ctx, o) {
   for (; t >= 54; t -= 3) { L = monta(t); if (L.length * t * 1.0 <= dispTit && L.length <= 5) break; }
   const lh = t * 1.0;
   let y = yRod - 70 - (sub ? 120 : 0) - L.length * lh;
+  const yD = destaque ? y - 110 : y;
+  camada(ctx, o, 'titulo', { x: M, y: yD, w: larg, h: y + L.length * lh - yD }, () => {
   if (destaque) { ctx.font = fonte(700, 96, fc); ctx.fillStyle = ouro; ctx.textAlign = 'left'; ctx.fillText(destaque.toUpperCase(), M, y - 24); }
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 4;
   L.forEach((linha, i) => { let x = M; ctx.font = fonte(700, t, fc); const sp = ctx.measureText(' ').width;
     for (const p of linha) { ctx.fillStyle = p.d ? ouro : '#ffffff'; ctx.fillText(p.t, x, y + (i + 0.88) * lh); x += ctx.measureText(p.t).width + sp; } });
-  ctx.restore();
+  ctx.restore(); });
   if (sub) {
-    const ys = y + L.length * lh + 26; ctx.fillStyle = ouro; ctx.fillRect(M, ys, 4, 84);
+    const ys = y + L.length * lh + 26;
+    camada(ctx, o, 'texto', { x: M, y: ys, w: larg, h: 84 }, () => { ctx.fillStyle = ouro; ctx.fillRect(M, ys, 4, 84);
     ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = fonte(500, 30, FONTES.texto); ctx.textAlign = 'left';
-    quebra(ctx, sub, larg - 30).slice(0, 2).forEach((l, i) => ctx.fillText(l, M + 24, ys + 32 + i * 40));
+    quebra(ctx, sub, larg - 30).slice(0, 2).forEach((l, i) => ctx.fillText(l, M + 24, ys + 32 + i * 40)); });
   }
 }
 

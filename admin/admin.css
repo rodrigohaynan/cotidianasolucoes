@@ -733,3 +733,29 @@ input[type=color]{padding:4px;height:42px;cursor:pointer}
 .an-regras{margin:0;padding:14px 14px 14px 34px;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--soft)}
 .nt-roteiro{display:flex;flex-direction:column;gap:6px}
 @media(max-width:600px){.an-topo b{font-size:26px}}
+/* Semana de mídias > editor: ajuste livre na própria arte */
+.sm-editor .ps-moldura.story .sm-cv{max-width:none;width:auto;height:max(340px,min(calc(100vh - 420px),620px));cursor:grab;outline:none}
+.sm-editor .sm-cv.arrastando{cursor:grabbing}
+.sm-palco{position:relative;display:flex;justify-content:center}
+.sm-sel{position:absolute;border:2px dashed var(--teal);border-radius:8px;pointer-events:none}
+.sm-sel::after{content:attr(data-nome);position:absolute;left:-2px;top:-24px;background:var(--teal);color:#04221f;font:700 11px/1 'DM Sans',sans-serif;padding:5px 8px;border-radius:6px 6px 6px 0;white-space:nowrap}
+.sm-guia{position:absolute;top:12px;bottom:12px;left:50%;width:0;border-left:1px dashed #f5cf5c;pointer-events:none}
+.sm-ajuste{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.03)}
+.sm-ajuste[hidden],.sm-aj-linha[hidden],.sm-ajuste label[hidden]{display:none}
+.sm-aj-topo{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sm-aj-topo strong{color:var(--teal2);font-size:13px}
+.sm-aj-topo .esp{flex:1}
+.sm-aj-dica{margin:0;font-size:12px}
+.sm-aj-linha{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}
+.sm-aj-linha label{flex:1 1 120px;display:flex;flex-direction:column;gap:2px;font-size:12px}
+.sm-aj-linha label b{color:var(--teal2);font-weight:700}
+.sm-aj-linha input[type=range]{width:100%;accent-color:var(--teal);margin:4px 0}
+.sm-aj-linha .linha-btns{gap:6px;margin:0}
+@media(max-width:640px){.sm-editor .ps-moldura.story .sm-cv{height:min(62vh,520px)}}
+@media(min-width:1100px){
+  .modal.largo:has(.sm-editor){max-width:1180px}
+  .ps-grade.sm-editor{grid-template-columns:minmax(320px,1fr) auto}
+  .sm-editor .ps-fixo{flex-direction:row;align-items:flex-start;position:sticky;top:0}
+  .sm-editor .ps-moldura.story .sm-cv{height:max(380px,min(calc(100vh - 190px),660px))}
+  .sm-editor .sm-ajuste{width:250px}
+}

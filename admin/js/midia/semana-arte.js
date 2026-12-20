@@ -12,12 +12,16 @@ export const ESTILOS = [
 ];
 export const nomeEstilo = v => ESTILOS.find(e => e.v === v)?.r || v;
 
+// Ajustes livres guardados na opção: ajusteFoto {zoom, x, y}, escurece (0 a 0.95) e camadas {logo|titulo|...: {dx, dy, esc}}.
 // opts: { opcao, tipo, marca, logo, foto (Image), pronta (Image) }
 export function desenhaOpcao(canvas, { opcao: o, tipo, marca = {}, logo = null, foto = null, pronta = null }) {
+  const aj = o.ajusteFoto || {};
   if (pronta) {
-    canvas.width = W; canvas.height = H;
-    const ctx = canvas.getContext('2d'), e = Math.max(W / pronta.width, H / pronta.height);
-    ctx.drawImage(pronta, (W - pronta.width * e) / 2, (H - pronta.height * e) / 2, pronta.width * e, pronta.height * e);
+    canvas.width = W; canvas.height = H; canvas._camadas = [];
+    const ctx = canvas.getContext('2d'), e = Math.max(W / pronta.width, H / pronta.height) * Math.max(1, Number(aj.zoom) || 1);
+    const dw = pronta.width * e, dh = pronta.height * e, dx = (Number(aj.x) || 0) / 100 * (dw - W) / 2, dy = (Number(aj.y) || 0) / 100 * (dh - H) / 2;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(pronta, (W - dw) / 2 - dx, (H - dh) / 2 - dy, dw, dh);
     return canvas;
   }
   const est = o.estilo || 'marca';
@@ -26,7 +30,8 @@ export function desenhaOpcao(canvas, { opcao: o, tipo, marca = {}, logo = null, 
   desenhaNoticia({ canvas, formato: 'story', modelo, variacao, titulo: o.titulo || ' ', chapeu: o.chapeu,
     destaque: est === 'destaque' ? (o.destaque || o.chapeu || '') : '', botao: o.botao,
     subtitulo: tipo === 'story' ? o.texto : '', marca, logo,
-    imagem: modelo === 'editorial' || modelo === 'foto' ? foto : null, fundo: modelo === 'marca' ? foto : null, escurece: 0.7 });
+    imagem: modelo === 'editorial' || modelo === 'foto' ? foto : null, fundo: modelo === 'marca' ? foto : null,
+    ajuste: aj, ajusteFundo: aj, escurece: o.escurece ?? 0.7, camadas: o.camadas || null });
   return canvas;
 }
 
