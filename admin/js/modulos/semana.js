@@ -1,55 +1,72 @@
 // Semana de mídias: a Cotidiana monta a semana do cliente (segunda a sábado), com story e reels por dia,
 // 3 opções de horário e estilo em cada um, e manda para a tela de aprovação da plataforma do cliente
-// (ex.: ASPRA-MS > Aprovação de mídia). Mostra datas comemorativas, lembretes e cobra quem aprova.
+// (ex.: ASPRA-MS > Aprovação de mídia). Feita para decidir rápido:
+// - "Revisar rápido": peça por peça em tela cheia, teclas 1/2/3 escolhem a recomendada, ← → navegam;
+// - a ordem das opções é a ordem de preferência (a 1ª vai como "recomendada"); arraste para reordenar;
+// - arraste uma foto para uma opção (ou para o dia inteiro) e ela vira o fundo da arte;
+// - arraste um dia sobre outro para trocar os temas (datas e horários ficam).
 import { sb, q } from '../supa.js';
 import { h, limpa, toast, confirma, copia, waLink, modal, dataBR, carregando, erroEm } from '../ui.js';
 import { carregaFontes } from '../fontes-arte.js';
+import { VARIACOES } from '../noticias/arte.js';
 import { carregaMarcas, eAspra } from '../noticias/marcas.js';
-import { DIAS, TIPOS, ESTILOS, montaSemana, lembretes, datasEntre, eSeguranca } from '../midia/calendario.js';
-import { desenhaOpcao, jpeg, miniatura, ajustaEnviada } from '../midia/semana-arte.js';
+import { TIPOS, montaSemana, lembretes, datasEntre, eSeguranca, novoUid } from '../midia/calendario.js';
+import { ESTILOS, nomeEstilo, desenhaOpcao, jpeg, miniatura, preparaImagem } from '../midia/semana-arte.js';
 import { VERSAO, PADRAO_ASPRA, origemDe, enviaPacote, pedeRetorno, baixaPacote } from '../midia/ponte.js';
 
 const T = 'crm_midia_semanas';
 const ST = { aguardando: ['Aguardando', '#e0a43a'], aprovado: ['Aprovado', '#0fc0ac'], ajustes: ['Pediu ajustes', '#f08a3c'], recusado: ['Recusado', '#e2654f'] };
 const iso = d => d.toLocaleDateString('sv-SE');
 const dia = s => new Date(s + 'T12:00:00');
-function segundaDe(d) { const x = new Date(d); x.setHours(12, 0, 0, 0); const k = (x.getDay() + 6) % 7; x.setDate(x.getDate() - k); return x; }
+function segundaDe(d) { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; }
 const proximaSegunda = () => { const s = segundaDe(new Date()); s.setDate(s.getDate() + 7); return s; };
 const ddmm = s => dia(s).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 const carregaImg = src => new Promise((ok, falha) => { if (!src) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = falha; i.src = src; });
+const espera = () => new Promise(ok => setTimeout(ok, 0));
+// conteúdo de uma opção que troca de lugar (o horário fica com a posição)
+const CONTEUDO = ['uid', 'estilo', 'variacao', 'chapeu', 'titulo', 'destaque', 'botao', 'texto', 'legenda', 'foto', 'pronta'];
 
-// ---------- imagens enviadas pela equipe (ficam neste navegador, no IndexedDB) ----------
+// ---------- fotos e artes arrastadas (ficam neste navegador, no IndexedDB) ----------
 const idb = (() => {
   let db;
   const abre = () => db ||= new Promise((ok, falha) => { const r = indexedDB.open('cotidiana-midia', 1); r.onupgradeneeded = () => r.result.createObjectStore('imgs'); r.onsuccess = () => ok(r.result); r.onerror = () => falha(r.error); });
   const tx = async (modo, fn) => { const d = await abre(); return new Promise((ok, falha) => { const t = d.transaction('imgs', modo); const r = fn(t.objectStore('imgs')); t.oncomplete = () => ok(r?.result); t.onerror = () => falha(t.error); }); };
   return { get: k => tx('readonly', s => s.get(k)), set: (k, v) => tx('readwrite', s => s.put(v, k)), del: k => tx('readwrite', s => s.delete(k)) };
 })();
+const fotos = new Map(); // uid -> Promise<Image|null>
+const fotoDe = o => {
+  if (!o.foto) return Promise.resolve(null);
+  if (!fotos.has(o.uid)) fotos.set(o.uid, idb.get('foto|' + o.uid).then(u => u ? carregaImg(u) : null).catch(() => null));
+  return fotos.get(o.uid);
+};
+async function poeFoto(o, dataUrl) { await idb.set('foto|' + o.uid, dataUrl); fotos.delete(o.uid); o.foto = true; }
+async function tiraFoto(o) { await idb.del('foto|' + o.uid).catch(() => null); fotos.delete(o.uid); o.foto = false; o.pronta = false; }
 
 export async function render(el) {
   carregaFontes();
   let marcas = [], sem = null, logo = null;
-  const minis = new Map(); // chave da opção -> miniatura
+  const minis = new Map();
   const selMarca = h('select', { 'aria-label': 'Cliente', onchange: () => { sessionStorage.setItem('midia-marca', selMarca.value); abre(); } });
   const inSemana = h('input', { type: 'date', 'aria-label': 'Semana (segunda-feira)', value: iso(proximaSegunda()), onchange: () => { inSemana.value = iso(segundaDe(dia(inSemana.value || iso(new Date())))); abre(); } });
-  const topo = h('div', { class: 'sm-topo' });
+  const painel = h('div', { class: 'sm-painel' });
   const avisos = h('div', { class: 'sm-avisos' });
+  const faixa = h('div', { class: 'sm-faixa' });
   const grade = h('div', { class: 'sm-grade' });
   el.append(
-    h('p', { class: 'dica ps-intro' }, 'Monte a semana de stories e reels do cliente (segunda a sábado). Cada peça vai com 3 opções de horário e estilo, e quem aprova escolhe uma na plataforma do cliente. Datas comemorativas entram sozinhas no dia certo.'),
     h('div', { class: 'cartao sm-filtros' },
       h('label', {}, 'Cliente', selMarca), h('label', {}, 'Semana (segunda)', inSemana),
       h('div', { class: 'sm-nav' },
         h('button', { class: 'btn sec mini', type: 'button', 'aria-label': 'Semana anterior', onclick: () => anda(-7) }, '‹'),
         h('button', { class: 'btn sec mini', type: 'button', 'aria-label': 'Próxima semana', onclick: () => anda(7) }, '›'))),
-    topo, avisos, grade);
+    painel, avisos, faixa, grade);
 
   function anda(n) { const d = dia(inSemana.value); d.setDate(d.getDate() + n); inSemana.value = iso(d); abre(); }
   const marca = () => marcas.find(m => m.id === selMarca.value) || marcas[0] || {};
+  const pecas = () => (sem?.dias || []).flatMap((d, i) => TIPOS.map(t => ({ i, d, t: t.v, tr: t.r, s: d.slots[t.v] })));
 
   // ---------- carregar / salvar ----------
   async function abre() {
-    carregando(grade); limpa(topo); limpa(avisos);
+    carregando(grade); limpa(painel); limpa(avisos); limpa(faixa);
     const mc = marca();
     logo = mc.logo ? await carregaImg(mc.logo).catch(() => null) : null;
     try {
@@ -58,8 +75,9 @@ export async function render(el) {
       if (!sem) {
         const ant = await q(sb.from(T).select('destino,aprovador_nome,aprovador_whatsapp').eq('marca_id', mc.id).order('semana', { ascending: false }).limit(1)).catch(() => []);
         sem = { novo: true, marca_id: mc.id, marca_nome: mc.nome, semana: inSemana.value, status: 'rascunho',
-          destino: ant[0]?.destino || (eAspra(mc) ? PADRAO_ASPRA : ''), aprovador_nome: ant[0]?.aprovador_nome || '', aprovador_whatsapp: ant[0]?.aprovador_whatsapp || '', dias: null };
+          destino: ant[0]?.destino || (eAspra(mc) ? PADRAO_ASPRA : ''), aprovador_nome: ant[0]?.aprovador_nome || mc.aprovador || '', aprovador_whatsapp: ant[0]?.aprovador_whatsapp || '', dias: null };
       }
+      for (const p of pecas()) for (const o of p.s.opcoes) { o.uid ||= novoUid(); delete o.propria; }
       pinta();
     } catch (e) { erroEm(grade, e); }
   }
@@ -75,116 +93,241 @@ export async function render(el) {
   // ---------- tela ----------
   function pinta() {
     const mc = marca();
-    pintaTopo(mc);
-    pintaAvisos(mc);
+    pintaPainel(mc); pintaAvisos(mc);
     if (!sem.dias) {
+      limpa(faixa);
       const fim = dia(sem.semana); fim.setDate(fim.getDate() + 6);
       const datas = datasEntre(mc, dia(sem.semana), fim);
       limpa(grade).append(h('div', { class: 'cartao sm-vazio' },
         h('h3', {}, `Semana de ${ddmm(sem.semana)} a ${ddmm(iso(new Date(dia(sem.semana).getTime() + 5 * 864e5)))}`),
-        h('p', { class: 'dica' }, `Gera 6 dias × story e reels × 3 opções = 36 artes no padrão de ${mc.nome || 'cliente'}, com legendas e roteiros. ` + (eSeguranca(mc) ? 'Inclui as datas da PM-MS e do Corpo de Bombeiros Militar de MS.' : '')),
+        h('p', { class: 'dica' }, `6 dias com story e reels, 3 opções em cada peça (36 artes) no padrão de ${mc.nome || 'cliente'}, com legendas e roteiros prontos. ` + (eSeguranca(mc) ? 'Inclui as datas da PM-MS e do Corpo de Bombeiros Militar de MS.' : '')),
         datas.length ? h('p', { class: 'sm-com' }, 'Nesta semana: ' + datas.map(d => `${d.nome} (${ddmm(d.data)})`).join(' · ')) : null,
         h('button', { class: 'btn pri', type: 'button', onclick: gera }, 'Montar a semana')));
       return;
     }
+    pintaFaixa();
     limpa(grade).append(...sem.dias.map((d, i) => cartaoDia(d, i)));
     desenhaMinis();
   }
-  async function gera() {
-    sem.dias = montaSemana(marca(), dia(sem.semana));
-    await salva({ status: 'rascunho' }); pinta();
-  }
+  async function gera() { sem.dias = montaSemana(marca(), dia(sem.semana)); await salva({ status: 'rascunho' }); pinta(); }
 
-  function pintaTopo(mc) {
-    const destino = h('input', { type: 'url', placeholder: 'https://plataforma-do-cliente/#/painel/aprovacoes', value: sem.destino || '', onchange: () => salva({ destino: destino.value.trim() }) });
+  // painel de decisão: números, progresso e as ações principais
+  function pintaPainel(mc) {
+    const destino = h('input', { type: 'url', placeholder: 'https://plataforma-do-cliente/#/painel/aprovacoes', value: sem.destino || '', onchange: () => salva({ destino: destino.value.trim() }).then(() => pintaPainel(mc)) });
     const apNome = h('input', { type: 'text', placeholder: 'Ex.: Presidente', value: sem.aprovador_nome || '', onchange: () => salva({ aprovador_nome: apNome.value.trim() }) });
     const apTel = h('input', { type: 'tel', placeholder: '(67) 9…', value: sem.aprovador_whatsapp || '', onchange: () => salva({ aprovador_whatsapp: apTel.value.trim() }) });
-    const est = sem.status === 'enviado' ? `Enviado em ${dataBR(sem.enviado_em)}` + (sem.retorno_em ? ` · retorno de ${dataBR(sem.retorno_em)}` : '') : sem.dias ? 'Rascunho: ainda não enviado' : '';
-    limpa(topo).append(h('details', { class: 'cartao sm-config', open: !sem.destino || null },
-      h('summary', {}, 'Para onde vai a aprovação', sem.destino ? h('small', {}, ' · ' + (origemDe(sem.destino) || 'endereço inválido').replace('https://', '')) : null),
+    const aberto = painel.querySelector('details.sm-config')?.open;
+    const config = h('details', { class: 'sm-config', open: aberto || (sem.dias && !sem.destino) || null },
+      h('summary', {}, 'Para onde vai a aprovação', h('small', {}, sem.destino ? (origemDe(sem.destino) || 'endereço inválido').replace(/^https?:\/\//, '') : 'configurar')),
       h('div', { class: 'grade-form' },
         h('label', {}, 'Tela de aprovação na plataforma do cliente', destino),
         h('label', {}, 'Quem aprova (nome ou cargo)', apNome),
         h('label', {}, 'WhatsApp de quem aprova (para cobrar)', apTel)),
-      h('p', { class: 'dica' }, 'A plataforma abre numa janela; faça login lá com um acesso de Comunicação (ou administrador) e confirme o recebimento. Nenhuma senha fica guardada aqui. Sem plataforma própria? Use "Baixar pacote" ou mande pelo WhatsApp.')),
-      sem.dias ? h('div', { class: 'sm-acoes' },
-        h('span', { class: 'sm-est' }, est),
+      h('p', { class: 'dica' }, 'A plataforma do cliente abre numa janela; faça login lá e confirme. Nenhuma senha fica guardada aqui. Cliente sem plataforma própria: use "Baixar pacote".'));
+    if (!sem.dias) { limpa(painel).append(h('div', { class: 'cartao sm-dec' }, config)); return; }
+    const ps = pecas(), n = ps.length;
+    const rev = ps.filter(p => p.s.ok).length, apr = ps.filter(p => p.s.status === 'aprovado').length;
+    const conta = s => ps.filter(p => p.s.status === s).length;
+    const num = (v, r, c) => h('div', { class: 'sm-num', style: { '--c': c } }, h('strong', {}, v), h('span', {}, r));
+    const enviado = sem.status === 'enviado';
+    limpa(painel).append(h('div', { class: 'cartao sm-dec' },
+      h('div', { class: 'sm-dec-topo' },
+        h('div', { class: 'sm-dec-tit' }, h('h2', {}, `${mc.sigla || mc.nome} · ${ddmm(sem.semana)} a ${ddmm(iso(new Date(dia(sem.semana).getTime() + 5 * 864e5)))}`),
+          h('small', {}, enviado ? `Enviado em ${dataBR(sem.enviado_em)}` + (sem.retorno_em ? ` · retorno de ${dataBR(sem.retorno_em)}` : '') : 'Rascunho: revise e envie para aprovação')),
+        h('div', { class: 'sm-dec-btns' },
+          h('button', { class: 'btn sec', type: 'button', onclick: () => revisa(Math.max(0, ps.findIndex(p => !p.s.ok))) }, '⚡ Revisar rápido'),
+          h('button', { class: 'btn pri', type: 'button', onclick: e => enviar(e.currentTarget) }, sem.pacote_id ? 'Reenviar ajustes' : 'Enviar para aprovação'))),
+      h('div', { class: 'sm-prog', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': n, 'aria-valuenow': enviado ? apr : rev, 'aria-label': enviado ? 'Aprovadas' : 'Revisadas' },
+        h('i', { style: { width: `${Math.round(100 * (enviado ? apr : rev) / n)}%` } })),
+      h('div', { class: 'sm-nums' },
+        num(`${rev}/${n}`, 'revisadas', '#2f7fd0'),
+        enviado ? num(conta('aguardando'), 'aguardando', ST.aguardando[1]) : null,
+        enviado ? num(apr, 'aprovadas', ST.aprovado[1]) : null,
+        enviado && conta('ajustes') + conta('recusado') ? num(conta('ajustes') + conta('recusado'), 'com ajuste', ST.ajustes[1]) : null,
         h('span', { class: 'esp' }),
-        h('button', { class: 'btn sec', type: 'button', onclick: async () => { if (await confirma('Montar de novo apaga as mudanças desta semana. Continuar?')) gera(); } }, 'Refazer semana'),
-        h('button', { class: 'btn sec', type: 'button', onclick: e => baixar(e.currentTarget) }, 'Baixar pacote'),
-        sem.pacote_id ? h('button', { class: 'btn sec', type: 'button', onclick: e => retorno(e.currentTarget) }, 'Buscar aprovações') : null,
-        h('button', { class: 'btn pri', type: 'button', onclick: e => enviar(e.currentTarget) }, sem.pacote_id ? 'Reenviar pendentes' : 'Enviar para aprovação')) : '');
+        h('div', { class: 'sm-mais' },
+          sem.pacote_id ? h('button', { class: 'btn sec mini', type: 'button', onclick: e => retorno(e.currentTarget) }, 'Buscar aprovações') : null,
+          h('button', { class: 'btn sec mini', type: 'button', onclick: e => baixar(e.currentTarget) }, 'Baixar pacote'),
+          h('button', { class: 'btn sec mini', type: 'button', onclick: async () => { if (await confirma('Montar de novo apaga as mudanças desta semana. Continuar?')) gera(); } }, 'Refazer semana'))),
+      config));
   }
 
-  // avisos: datas comemorativas, lembretes e cobrança de quem aprova
+  // avisos: cobrança de quem aprova e próximas datas
   function pintaAvisos(mc) {
     limpa(avisos);
-    const segunda = dia(sem.semana);
-    const lem = lembretes(mc, segunda);
-    const pend = pendentes();
+    if (!sem.dias) return;
+    const pend = pecas().filter(p => p.s.status !== 'aprovado').map(p => ({ data: p.d.data, dia: p.d.dia, tipo: p.tr, status: p.s.status }));
     const hoje = iso(new Date()), amanha = iso(new Date(Date.now() + 864e5));
-    const urgentes = sem.status === 'enviado' ? pend.filter(p => p.data <= amanha) : [];
-    if (urgentes.length) {
-      const txt = msgCobranca(urgentes, mc);
-      const link = waLink(sem.aprovador_whatsapp, txt);
-      avisos.append(h('div', { class: 'sm-alerta' },
-        h('strong', {}, `${urgentes.length} peça${urgentes.length > 1 ? 's' : ''} sem aprovação para ${urgentes.some(p => p.data <= hoje) ? 'hoje' : 'amanhã'}`),
-        h('span', {}, `${sem.aprovador_nome || 'Quem aprova'} ainda não liberou. Sem aprovação a publicidade não sai no horário.`),
-        link ? h('a', { class: 'btn mini wa', href: link, target: '_blank', rel: 'noopener' }, 'Cobrar no WhatsApp') : h('button', { class: 'btn mini sec', type: 'button', onclick: () => copia(txt, 'Mensagem copiada.') }, 'Copiar cobrança')));
-    } else if (sem.status === 'enviado' && pend.length) {
-      const txt = msgCobranca(pend, mc), link = waLink(sem.aprovador_whatsapp, txt);
-      avisos.append(h('div', { class: 'sm-info' }, h('span', {}, `${pend.length} peça${pend.length > 1 ? 's' : ''} esperando aprovação.`),
-        link ? h('a', { class: 'btn mini wa', href: link, target: '_blank', rel: 'noopener' }, 'Lembrar quem aprova') : null));
+    if (sem.status === 'enviado' && pend.length) {
+      const urg = pend.filter(p => p.data <= amanha);
+      const txt = msgCobranca(urg.length ? urg : pend, mc), link = waLink(sem.aprovador_whatsapp, txt);
+      avisos.append(h('div', { class: urg.length ? 'sm-alerta' : 'sm-info' },
+        h('strong', {}, urg.length ? `${urg.length} peça${urg.length > 1 ? 's' : ''} sem aprovação para ${urg.some(p => p.data <= hoje) ? 'hoje' : 'amanhã'}` : `${pend.length} peça${pend.length > 1 ? 's' : ''} esperando aprovação`),
+        urg.length ? h('span', {}, `${sem.aprovador_nome || 'Quem aprova'} ainda não liberou. Sem aprovação a publicidade não sai no horário.`) : null,
+        link ? h('a', { class: 'btn mini wa', href: link, target: '_blank', rel: 'noopener' }, urg.length ? 'Cobrar no WhatsApp' : 'Lembrar quem aprova')
+          : h('button', { class: 'btn mini sec', type: 'button', onclick: () => copia(txt, 'Mensagem copiada.') }, 'Copiar cobrança')));
     }
+    const lem = lembretes(mc, dia(sem.semana));
     if (lem.length) avisos.append(h('div', { class: 'sm-lembretes' }, h('strong', {}, 'Próximas datas'),
       ...lem.slice(0, 8).map(l => h('span', { class: 'tag', style: { '--c': l.faltam <= 14 ? '#e0a43a' : '#6f879b' } }, `${ddmm(l.data)} · ${l.nome}`))));
   }
-  function pendentes() {
-    const out = [];
-    for (const d of sem.dias || []) for (const t of TIPOS) { const s = d.slots[t.v]; if (s.status !== 'aprovado') out.push({ data: d.data, dia: d.dia, tipo: t.r, status: s.status }); }
-    return out;
-  }
   function msgCobranca(lista, mc) {
     const linhas = lista.slice(0, 12).map(p => `• ${p.dia} ${ddmm(p.data)} – ${p.tipo}${p.status === 'ajustes' ? ' (ajuste pedido)' : ''}`);
-    return `Olá${sem.aprovador_nome ? ', ' + sem.aprovador_nome : ''}! Aqui é a Cotidiana Soluções. As mídias da semana de ${ddmm(sem.semana)} da ${mc.sigla || mc.nome} estão esperando aprovação:\n\n${linhas.join('\n')}\n\nCada uma tem 3 opções de horário e estilo. É só escolher e aprovar na tela de Aprovação de mídia${sem.destino ? ': ' + sem.destino : ''}.\n\nObrigado!`;
+    return `Olá${sem.aprovador_nome ? ', ' + sem.aprovador_nome : ''}! Aqui é a Cotidiana Soluções. As mídias da semana de ${ddmm(sem.semana)} da ${mc.sigla || mc.nome} estão esperando aprovação:\n\n${linhas.join('\n')}\n\nCada uma tem 3 opções de horário e estilo (a 1ª é a nossa recomendação). É só escolher e aprovar na tela de Aprovação de mídia${sem.destino ? ': ' + sem.destino : ''}.\n\nObrigado!`;
   }
 
-  // ---------- cartões ----------
-  const chave = (i, t, k) => `${sem.id || 'novo'}|${i}|${t}|${k}`;
+  // faixa da semana: a recomendada de cada peça, num relance; toque leva ao dia
+  function pintaFaixa() {
+    limpa(faixa).append(...sem.dias.map((d, i) => h('button', { type: 'button', class: 'sm-fx' + (d.comemorativa ? ' com' : ''), onclick: () => grade.children[i]?.scrollIntoView({ behavior: 'smooth', block: 'start' }) },
+      h('span', { class: 'sm-fx-dia' }, h('b', {}, d.dia.slice(0, 3)), ' ', ddmm(d.data)),
+      h('span', { class: 'sm-fx-imgs' }, ...TIPOS.map(t => { const s = d.slots[t.v], st = ST[s.status];
+        return h('span', { class: 'sm-fx-img' + (s.ok ? ' ok' : ''), style: st ? { '--c': st[1] } : null, title: `${t.r}: ${st ? st[0] : s.ok ? 'revisada' : 'a revisar'}` },
+          h('img', { alt: '', width: 54, height: 96, 'data-u': s.opcoes[0].uid }), h('small', {}, t.r)); })),
+      h('span', { class: 'sm-fx-tema' }, d.tema))));
+  }
+
+  // ---------- cartões dos dias ----------
   function cartaoDia(d, i) {
-    return h('section', { class: 'cartao sm-dia' + (d.comemorativa ? ' com' : '') },
-      h('header', {}, h('div', {}, h('h3', {}, `${d.dia} ${ddmm(d.data)}`), h('small', {}, d.tema)),
-        d.comemorativa ? h('span', { class: 'tag', style: { '--c': '#e0a43a' } }, 'Data comemorativa') : null),
-      ...TIPOS.map(t => {
-        const s = d.slots[t.v], st = ST[s.status];
-        return h('div', { class: 'sm-slot' },
-          h('div', { class: 'sm-slot-topo' }, h('strong', {}, t.r),
-            st ? h('span', { class: 'tag', style: { '--c': st[1] } }, st[0] + (s.status === 'aprovado' && s.escolhida != null ? ` · opção ${s.escolhida + 1}` : '')) : null),
-          s.obs ? h('p', { class: 'sm-obs' }, '“' + s.obs + '”') : null,
-          h('div', { class: 'sm-ops' }, s.opcoes.map((o, k) => h('button', { type: 'button', class: 'sm-op' + (s.escolhida === k ? ' esc' : ''), 'data-k': chave(i, t.v, k), onclick: () => edita(i, t.v, k), 'aria-label': `${t.r} de ${d.dia}, opção ${k + 1}` },
-            h('img', { alt: '', width: 108, height: 192 }),
-            h('span', {}, h('b', {}, `${k + 1} · ${o.horario}`), h('small', {}, (ESTILOS.find(e => e.v === o.estilo)?.r || '').split(' (')[0]))))));
-      }));
-  }
-  const assinatura = (o, t) => JSON.stringify([o, t, marca().id, !!logo]);
-  async function arteDe(i, t, k) {
-    const o = sem.dias[i].slots[t].opcoes[k];
-    if (o.propria) { const img = await idb.get(chave(i, t, k)).catch(() => null); if (img) return { url: img, propria: true }; }
-    const c = desenhaOpcao(document.createElement('canvas'), { opcao: o, tipo: t, marca: marca(), logo });
-    return { canvas: c };
-  }
-  async function desenhaMinis() {
-    await carregaFontes();
-    for (const [i, d] of sem.dias.entries()) for (const t of TIPOS) for (const k of [0, 1, 2]) {
-      const img = grade.querySelector(`[data-k="${CSS.escape(chave(i, t.v, k))}"] img`); if (!img) continue;
-      const o = d.slots[t.v].opcoes[k], a = assinatura(o, t.v) + (o.propria ? chave(i, t.v, k) : '');
-      if (!minis.has(a)) {
-        const r = await arteDe(i, t.v, k);
-        minis.set(a, r.canvas ? miniatura(r.canvas) : r.url);
-        await new Promise(ok => setTimeout(ok, 0));
+    const card = h('section', { class: 'cartao sm-dia' + (d.comemorativa ? ' com' : ''), 'data-i': i });
+    const alca = h('span', { class: 'sm-alca', draggable: 'true', title: 'Arraste sobre outro dia para trocar os temas', 'aria-hidden': 'true' }, '⠿');
+    alca.addEventListener('dragstart', e => { e.dataTransfer.setData('text/x-dia', String(i)); e.dataTransfer.effectAllowed = 'move'; card.classList.add('arrastando'); });
+    alca.addEventListener('dragend', () => card.classList.remove('arrastando'));
+    alvoDrop(card, async e => {
+      const de = e.dataTransfer.getData('text/x-dia');
+      if (de !== '' && +de !== i) return trocaDias(+de, i);
+      const f = e.dataTransfer.files?.[0];
+      if (f && !e.target.closest('.sm-op')) { // foto no dia inteiro: vale para as 6 opções do dia
+        const url = await preparaImagem(f);
+        for (const t of TIPOS) for (const o of d.slots[t.v].opcoes) await poeFoto(o, url);
+        await salva(); pinta(); toast(`Foto aplicada nas 6 opções de ${d.dia}.`);
       }
-      img.src = minis.get(a);
+    }, ['text/x-dia', 'Files']);
+    card.append(
+      h('header', {},
+        alca,
+        h('div', { class: 'sm-dia-tit' }, h('h3', {}, d.dia, h('span', { class: 'sm-data' }, ddmm(d.data))), h('small', {}, d.tema)),
+        d.comemorativa ? h('span', { class: 'tag', style: { '--c': '#e0a43a' } }, '★ Data comemorativa') : null,
+        h('span', { class: 'sm-dia-mov' },
+          i > 0 ? h('button', { class: 'ico', type: 'button', title: 'Trocar tema com o dia anterior', 'aria-label': 'Trocar com o dia anterior', onclick: () => trocaDias(i, i - 1) }, '↑') : null,
+          i < sem.dias.length - 1 ? h('button', { class: 'ico', type: 'button', title: 'Trocar tema com o próximo dia', 'aria-label': 'Trocar com o próximo dia', onclick: () => trocaDias(i, i + 1) }, '↓') : null)),
+      ...TIPOS.map(t => slot(d, i, t)),
+      h('p', { class: 'sm-solte' }, 'Solte uma foto aqui para usar no dia inteiro'));
+    return card;
+  }
+  function slot(d, i, t) {
+    const s = d.slots[t.v], st = ST[s.status];
+    return h('div', { class: 'sm-slot' },
+      h('div', { class: 'sm-slot-topo' }, h('strong', {}, t.r),
+        st ? h('span', { class: 'tag', style: { '--c': st[1] } }, st[0] + (s.status === 'aprovado' && s.escolhida != null ? ` · opção ${s.escolhida + 1}` : '')) : null,
+        h('span', { class: 'esp' }),
+        h('button', { type: 'button', class: 'sm-ok' + (s.ok ? ' on' : ''), 'aria-pressed': s.ok ? 'true' : 'false', title: 'Marcar como revisada', onclick: async () => { s.ok = !s.ok; await salva(); pinta(); } }, s.ok ? '✓ Revisada' : 'Revisar')),
+      s.obs ? h('p', { class: 'sm-obs' }, '“' + s.obs + '”') : null,
+      h('div', { class: 'sm-ops' }, s.opcoes.map((o, k) => opcao(d, i, t, s, o, k))));
+  }
+  function opcao(d, i, t, s, o, k) {
+    const b = h('div', { class: 'sm-op' + (s.escolhida === k ? ' esc' : '') + (k === 0 ? ' rec' : ''), draggable: 'true', role: 'button', tabindex: '0', 'aria-label': `${t.r} de ${d.dia}, opção ${k + 1}${k === 0 ? ' (recomendada)' : ''}. Enter edita.`,
+      onclick: e => { if (!e.target.closest('.sm-op-rec')) edita(i, t.v, k); }, onkeydown: e => { if (e.key === 'Enter') edita(i, t.v, k); } },
+      h('img', { alt: '', width: 120, height: 213, 'data-u': o.uid }),
+      k === 0 ? h('span', { class: 'sm-op-selo', title: 'Recomendada' }, '★', h('span', { class: 'sm-op-selo-t' }, ' Recomendada')) : h('button', { type: 'button', class: 'sm-op-rec', title: 'Tornar a recomendada (vai como opção 1)', 'aria-label': 'Tornar a recomendada', onclick: () => move(s, k, 0) }, '★'),
+      o.foto ? h('span', { class: 'sm-op-foto', title: o.pronta ? 'Arte pronta enviada' : 'Com foto' }, o.pronta ? 'arte' : 'foto') : null,
+      h('span', { class: 'sm-op-info' }, h('b', {}, `${k + 1} · ${o.horario}`), h('small', {}, nomeEstilo(o.estilo))));
+    b.addEventListener('dragstart', e => { e.dataTransfer.setData('text/x-op', `${i}|${t.v}|${k}`); e.dataTransfer.effectAllowed = 'move'; b.classList.add('arrastando'); });
+    b.addEventListener('dragend', () => b.classList.remove('arrastando'));
+    alvoDrop(b, async e => {
+      e.stopPropagation();
+      const de = e.dataTransfer.getData('text/x-op');
+      if (de) { const [di, dt, dk] = de.split('|'); if (+di === i && dt === t.v && +dk !== k) return move(s, +dk, k); if (+di !== i || dt !== t.v) toast('Para reordenar, arraste dentro da mesma peça.', 'erro'); return; }
+      const f = e.dataTransfer.files?.[0];
+      if (f) { await poeFoto(o, await preparaImagem(f)); await salva(); pinta(); toast(`Foto aplicada na opção ${k + 1}.`); }
+    }, ['text/x-op', 'Files']);
+    return b;
+  }
+  // alvo de soltar (arrastar e soltar) com destaque visual
+  function alvoDrop(alvo, aoSoltar, tipos) {
+    const aceita = e => [...(e.dataTransfer?.types || [])].some(x => tipos.includes(x));
+    alvo.addEventListener('dragover', e => { if (!aceita(e)) return; e.preventDefault(); alvo.classList.add('sobre'); });
+    alvo.addEventListener('dragleave', e => { if (!alvo.contains(e.relatedTarget)) alvo.classList.remove('sobre'); });
+    alvo.addEventListener('drop', e => { if (!aceita(e)) return; e.preventDefault(); alvo.classList.remove('sobre'); aoSoltar(e).catch(er => toast(er.message, 'erro')); });
+  }
+  // reordenar: o conteúdo muda de posição, o horário fica com a posição (1ª, 2ª, 3ª)
+  async function move(s, de, para) {
+    const cont = s.opcoes.map(o => Object.fromEntries(CONTEUDO.map(c => [c, o[c]])));
+    const [x] = cont.splice(de, 1); cont.splice(para, 0, x);
+    s.opcoes.forEach((o, k) => { for (const c of CONTEUDO) delete o[c]; Object.assign(o, cont[k]); });
+    s.ok = false; await salva(); pinta();
+  }
+  async function trocaDias(a, b) {
+    const A = sem.dias[a], B = sem.dias[b];
+    for (const t of TIPOS) for (const k of [0, 1, 2]) {
+      const oa = A.slots[t.v].opcoes[k], ob = B.slots[t.v].opcoes[k];
+      const ca = Object.fromEntries(CONTEUDO.map(c => [c, oa[c]])), cb = Object.fromEntries(CONTEUDO.map(c => [c, ob[c]]));
+      for (const c of CONTEUDO) { delete oa[c]; delete ob[c]; } Object.assign(oa, cb); Object.assign(ob, ca);
     }
+    [A.tema, B.tema] = [B.tema, A.tema]; [A.comemorativa, B.comemorativa] = [B.comemorativa, A.comemorativa];
+    for (const t of TIPOS) { A.slots[t.v].ok = false; B.slots[t.v].ok = false; }
+    await salva(); pinta(); toast(`Temas de ${A.dia} e ${B.dia} trocados.`);
+  }
+
+  // ---------- artes ----------
+  const assinatura = o => JSON.stringify([o, marca().id, !!logo]);
+  async function arte(o, tipo) {
+    const img = await fotoDe(o);
+    return desenhaOpcao(document.createElement('canvas'), { opcao: o, tipo, marca: marca(), logo, foto: o.pronta ? null : img, pronta: o.pronta ? img : null });
+  }
+  let rodada = 0;
+  async function desenhaMinis() {
+    const minha = ++rodada;
+    await carregaFontes();
+    // primeiro a recomendada de cada peça (aparece na faixa), depois as outras
+    const fila = pecas().flatMap(p => p.s.opcoes.map((o, k) => ({ o, t: p.t, k }))).sort((a, b) => (a.k > 0) - (b.k > 0));
+    for (const { o, t } of fila) {
+      if (minha !== rodada) return;
+      const a = assinatura(o) + t;
+      if (!minis.has(a)) { minis.set(a, miniatura(await arte(o, t))); await espera(); }
+      for (const img of el.querySelectorAll(`img[data-u="${CSS.escape(o.uid)}"]`)) img.src = minis.get(a);
+    }
+  }
+
+  // ---------- revisar rápido: peça por peça, em tela cheia ----------
+  function revisa(n0 = 0) {
+    const ps = pecas(); let n = Math.min(n0, ps.length - 1);
+    const corpo = h('div', { class: 'sm-rev' });
+    const jan = modal('Revisar rápido', corpo, { largo: true });
+    corpo.closest('.modal')?.classList.add('sm-rev-modal');
+    const tecla = e => {
+      if (!document.body.contains(corpo)) return document.removeEventListener('keydown', tecla);
+      if (e.target.closest?.('input,textarea,select')) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); vai(1, true); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); vai(-1); }
+      else if (['1', '2', '3'].includes(e.key)) { e.preventDefault(); recomenda(+e.key - 1); }
+      else if (e.key.toLowerCase() === 'e') { e.preventDefault(); const p = ps[n]; jan.fecha(); edita(p.i, p.t, 0); }
+    };
+    document.addEventListener('keydown', tecla);
+    async function recomenda(k) { const p = ps[n]; if (k > 0) await move(p.s, k, 0); p.s.ok = true; await salva(); pinta(); vai(1); }
+    function vai(d, marcar) {
+      if (marcar && !ps[n].s.ok) { ps[n].s.ok = true; salva().then(() => pinta()); }
+      const nn = n + d;
+      if (nn >= ps.length) { toast(`Revisão concluída: ${ps.filter(p => p.s.ok).length} de ${ps.length} revisadas.`); jan.fecha(); return; }
+      n = Math.max(0, nn); mostra();
+    }
+    async function mostra() {
+      const p = ps[n], imgs = p.s.opcoes.map(() => h('img', { alt: '', width: 270, height: 480 }));
+      limpa(corpo).append(
+        h('div', { class: 'sm-rev-topo' },
+          h('div', {}, h('b', {}, `${p.d.dia} ${ddmm(p.d.data)} · ${p.tr}`), h('small', {}, ` ${p.d.tema}${p.d.comemorativa ? ' · ★ data comemorativa' : ''}`)),
+          h('span', { class: 'sm-rev-n' }, `${n + 1} de ${ps.length}`)),
+        h('div', { class: 'sm-rev-ops' }, p.s.opcoes.map((o, k) => h('button', { type: 'button', class: 'sm-rev-op' + (k === 0 ? ' rec' : ''), onclick: () => recomenda(k) },
+          imgs[k], h('span', {}, h('b', {}, `${k + 1} · ${o.horario}`), ' ', nomeEstilo(o.estilo), k === 0 ? h('em', {}, '★ recomendada') : null),
+          h('small', { class: 'sm-rev-leg' }, (p.t === 'reels' ? o.texto : o.legenda || '').slice(0, 220))))),
+        h('div', { class: 'sm-rev-acoes' },
+          h('button', { class: 'btn sec', type: 'button', disabled: n === 0 || null, onclick: () => vai(-1) }, '← Anterior'),
+          h('span', { class: 'dica' }, 'Clique na melhor (ou tecle 1, 2, 3) · → mantém e segue · E edita'),
+          h('button', { class: 'btn sec', type: 'button', onclick: () => { jan.fecha(); edita(p.i, p.t, 0); } }, 'Editar'),
+          h('button', { class: 'btn pri', type: 'button', onclick: () => vai(1, true) }, 'Manter e seguir →')));
+      await carregaFontes();
+      for (const [k, o] of p.s.opcoes.entries()) { const a = assinatura(o) + p.t; if (!minis.has(a)) minis.set(a, miniatura(await arte(o, p.t))); imgs[k].src = minis.get(a); }
+    }
+    mostra();
   }
 
   // ---------- editar uma opção ----------
@@ -192,38 +335,48 @@ export async function render(el) {
     const d = sem.dias[i], s = d.slots[t], o = { ...s.opcoes[k] };
     const tipoR = TIPOS.find(x => x.v === t).r;
     const cv = h('canvas', { class: 'ps-canvas', width: 1080, height: 1920 });
-    const prev = h('div', { class: 'ps-moldura story' }, cv);
+    let fotoNova; // undefined = sem mudança, null = remover, string = nova
+    const prev = h('div', { class: 'ps-moldura story sm-drop' }, cv, h('p', { class: 'sm-solte' }, 'Arraste uma foto para cá'));
     const campo = (rot, nome, tipo = 'text', extra = {}) => { const inp = tipo === 'area' ? h('textarea', { rows: extra.rows || 3, name: nome }, o[nome] || '') : h('input', { type: tipo, name: nome, value: o[nome] || '', ...extra }); inp.addEventListener('input', () => { o[nome] = inp.value; redesenha(); }); return h('label', {}, rot, inp); };
-    const selEst = h('select', { name: 'estilo', onchange: () => { o.estilo = selEst.value; redesenha(); } }, ESTILOS.map(e => h('option', { value: e.v, selected: e.v === o.estilo || null }, e.r)));
+    const estilos = h('div', { class: 'sm-estilos', role: 'radiogroup', 'aria-label': 'Estilo' }, ESTILOS.map(e => h('button', { type: 'button', role: 'radio', class: 'sm-est' + (e.v === o.estilo ? ' on' : ''), 'aria-checked': e.v === o.estilo ? 'true' : 'false', title: e.d,
+      onclick: ev => { o.estilo = e.v; estilos.querySelectorAll('.sm-est').forEach(b => { b.classList.toggle('on', b === ev.currentTarget); b.setAttribute('aria-checked', b === ev.currentTarget ? 'true' : 'false'); }); redesenha(); } }, e.r)));
+    const selVar = h('select', { name: 'variacao', onchange: () => { o.variacao = selVar.value; redesenha(); } }, h('option', { value: '' }, 'Automático'), VARIACOES.map(v => h('option', { value: v.v, selected: v.v === o.variacao || null }, v.r)));
+    const pronta = h('input', { type: 'checkbox', checked: o.pronta || null, onchange: () => { o.pronta = pronta.checked; redesenha(); } });
+    const arquivo = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => usaArquivo(arquivo.files[0]) });
     const aviso = h('p', { class: 'ps-aviso' });
-    const arquivo = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
-      const f = arquivo.files[0]; if (!f) return;
-      try { const url = await ajustaEnviada(f); await idb.set(chave(i, t, k), url); o.propria = true; redesenha(); toast('Arte própria aplicada nesta opção.'); }
-      catch (e) { toast(e.message, 'erro'); }
-    } });
+    async function usaArquivo(f) { try { fotoNova = await preparaImagem(f); o.foto = true; redesenha(); } catch (e) { toast(e.message, 'erro'); } }
+    alvoDrop(prev, async e => { if (e.dataTransfer.files?.[0]) await usaArquivo(e.dataTransfer.files[0]); }, ['Files']);
     let timer;
     function redesenha() { clearTimeout(timer); timer = setTimeout(async () => {
       await carregaFontes();
-      if (o.propria) { const url = await idb.get(chave(i, t, k)).catch(() => null); if (url) { const im = await carregaImg(url); cv.getContext('2d').drawImage(im, 0, 0, 1080, 1920); aviso.textContent = 'Usando a arte enviada pela equipe. Os campos de texto valem só para a legenda.'; aviso.className = 'ps-aviso alerta'; return; } }
-      desenhaOpcao(cv, { opcao: o, tipo: t, marca: marca(), logo }); aviso.textContent = ''; aviso.className = 'ps-aviso';
+      const img = fotoNova ? await carregaImg(fotoNova) : fotoNova === null ? null : await fotoDe(o);
+      desenhaOpcao(cv, { opcao: o, tipo: t, marca: marca(), logo, foto: o.pronta ? null : img, pronta: o.pronta ? img : null });
+      aviso.textContent = o.pronta && img ? 'Arte pronta: a imagem vai como está; os textos valem só para a legenda.' : img ? 'Foto usada como fundo da arte.' : '';
+      aviso.className = 'ps-aviso' + (o.pronta && img ? ' alerta' : '');
     }, 120); }
     const form = h('form', { class: 'ps-form', onsubmit: async e => {
-      e.preventDefault(); s.opcoes[k] = o; await salva(); jan.fecha(); pinta();
+      e.preventDefault();
+      if (fotoNova) await poeFoto(o, fotoNova); else if (fotoNova === null) await tiraFoto(o);
+      Object.assign(s.opcoes[k], o); s.ok = false; await salva(); jan.fecha(); pinta();
     } },
-      h('div', { class: 'grade-form' }, h('label', {}, 'Estilo', selEst), campo('Horário', 'horario', 'time')),
+      h('div', { class: 'sm-campo' }, h('span', { class: 'sm-rot' }, 'Estilo'), estilos),
+      h('div', { class: 'grade-form' }, h('label', {}, 'Visual', selVar), campo('Horário', 'horario', 'time')),
       campo('Chamada (texto pequeno)', 'chapeu'), campo('Título', 'titulo'),
       campo('Destaque grande (estilo Destaque)', 'destaque'), campo('Botão', 'botao'),
       campo(t === 'story' ? 'Texto do story' : 'Roteiro do reels', 'texto', 'area', { rows: t === 'story' ? 2 : 5 }),
       campo('Legenda', 'legenda', 'area', { rows: 4 }),
-      h('div', { class: 'linha-btns' },
-        h('button', { class: 'btn sec mini', type: 'button', onclick: () => arquivo.click() }, o.propria ? 'Trocar arte própria' : 'Usar arte própria'),
-        h('button', { class: 'btn sec mini', type: 'button', onclick: async () => { await idb.del(chave(i, t, k)).catch(() => null); o.propria = false; redesenha(); } }, 'Voltar à arte automática'),
-        arquivo),
+      h('div', { class: 'ps-grupo sm-foto' },
+        h('div', { class: 'linha-btns' },
+          h('button', { class: 'btn sec mini', type: 'button', onclick: () => arquivo.click() }, o.foto ? 'Trocar foto' : 'Escolher foto'),
+          h('button', { class: 'btn sec mini', type: 'button', onclick: () => { fotoNova = null; o.foto = false; o.pronta = false; pronta.checked = false; redesenha(); } }, 'Tirar foto'), arquivo),
+        h('label', { class: 'sm-check' }, pronta, 'É uma arte pronta (feita no Canva, Photoshop...): usar a imagem inteira, sem texto por cima')),
       aviso,
-      h('div', { class: 'linha-btns' }, h('span', { class: 'esp' }),
+      h('div', { class: 'linha-btns' },
+        k > 0 ? h('button', { class: 'btn sec', type: 'button', onclick: async () => { jan.fecha(); await move(s, k, 0); } }, '★ Tornar recomendada') : null,
+        h('span', { class: 'esp' }),
         h('button', { class: 'btn sec', type: 'button', onclick: () => jan.fecha() }, 'Cancelar'),
         h('button', { class: 'btn pri', type: 'submit' }, 'Salvar opção')));
-    const jan = modal(`${d.dia} ${ddmm(d.data)} · ${tipoR} · opção ${k + 1}`, h('div', { class: 'ps-grade sm-editor' }, h('div', { class: 'ps-col' }, form), h('div', { class: 'ps-fixo' }, prev)), { largo: true });
+    const jan = modal(`${d.dia} ${ddmm(d.data)} · ${tipoR} · opção ${k + 1}${k === 0 ? ' (recomendada)' : ''}`, h('div', { class: 'ps-grade sm-editor' }, h('div', { class: 'ps-col' }, form), h('div', { class: 'ps-fixo' }, prev)), { largo: true });
     redesenha();
   }
 
@@ -231,32 +384,30 @@ export async function render(el) {
   async function montaPacote(soPendentes, btn) {
     await carregaFontes();
     const mc = marca(), itens = [];
-    const lista = [];
-    for (const [i, d] of sem.dias.entries()) for (const t of TIPOS) { const s = d.slots[t.v]; if (!soPendentes || !s.status || s.status === 'ajustes' || s.status === 'recusado') lista.push([i, d, t, s]); }
+    const lista = pecas().filter(p => !soPendentes || !p.s.status || p.s.status === 'ajustes' || p.s.status === 'recusado');
     let n = 0;
-    for (const [i, d, t, s] of lista) {
+    for (const p of lista) {
       const opcoes = [];
-      for (const k of [0, 1, 2]) {
+      for (const [k, o] of p.s.opcoes.entries()) {
         if (btn) btn.textContent = `Preparando ${++n}/${lista.length * 3}…`;
-        const r = await arteDe(i, t.v, k), o = s.opcoes[k];
-        opcoes.push({ imagem: r.canvas ? jpeg(r.canvas) : r.url, horario: o.horario, estilo: ESTILOS.find(e => e.v === o.estilo)?.r || o.estilo, titulo: o.titulo, texto: o.texto, legenda: o.legenda });
-        await new Promise(ok => setTimeout(ok, 0));
+        opcoes.push({ imagem: jpeg(await arte(o, p.t)), horario: o.horario, estilo: nomeEstilo(o.estilo), titulo: o.titulo, texto: o.texto, legenda: o.legenda, recomendada: k === 0 });
+        await espera();
       }
-      itens.push({ ref: `${sem.semana}|${d.data}|${t.v}`, tipo: t.r, data: d.data, dia: d.dia, tema: d.tema, comemorativa: d.comemorativa || null, titulo: `${d.dia} ${ddmm(d.data)} · ${t.r} · ${d.tema}`, opcoes });
+      itens.push({ ref: `${sem.semana}|${p.d.data}|${p.t}`, tipo: p.tr, data: p.d.data, dia: p.d.dia, tema: p.d.tema, comemorativa: p.d.comemorativa || null, titulo: `${p.d.dia} ${ddmm(p.d.data)} · ${p.tr} · ${p.d.tema}`, opcoes });
     }
-    const id = `${sem.id || 'x'}-${Date.now().toString(36)}`;
-    return { versao: VERSAO, tipo: 'cotidiana-midia-pacote', id, origem: 'Cotidiana Soluções', cliente: mc.sigla || mc.nome, semana: sem.semana, gerado_em: new Date().toISOString(),
+    return { versao: VERSAO, tipo: 'cotidiana-midia-pacote', id: `${sem.id || 'x'}-${Date.now().toString(36)}`, origem: 'Cotidiana Soluções', cliente: mc.sigla || mc.nome, semana: sem.semana, gerado_em: new Date().toISOString(),
       lembretes: lembretes(mc, dia(sem.semana)).slice(0, 10).map(({ data, nome }) => ({ data, nome })), itens };
   }
   async function ocupado(btn, fn) {
     const txt = btn.textContent; btn.disabled = true;
     try { await fn(); } catch (e) { toast(e.message, 'erro'); } finally { btn.disabled = false; btn.textContent = txt; }
   }
-  function enviar(btn) {
-    if (!origemDe(sem.destino || '')) { toast('Informe o endereço da tela de aprovação do cliente.', 'erro'); topo.querySelector('details').open = true; return; }
+  async function enviar(btn) {
+    if (!origemDe(sem.destino || '')) { toast('Informe o endereço da tela de aprovação do cliente.', 'erro'); const c = painel.querySelector('details'); if (c) c.open = true; return; }
+    const falta = pecas().filter(p => !p.s.ok && !p.s.status).length;
+    if (falta && !sem.pacote_id && !(await confirma(`${falta} peça${falta > 1 ? 's ainda não foram revisadas' : ' ainda não foi revisada'}. Enviar mesmo assim?`))) return;
     return ocupado(btn, async () => {
-      const soPend = !!sem.pacote_id;
-      const pacote = await montaPacote(soPend, btn);
+      const pacote = await montaPacote(!!sem.pacote_id, btn);
       if (!pacote.itens.length) return toast('Nada para reenviar: o que falta já está esperando aprovação.');
       btn.textContent = 'Aguardando a plataforma… (faça login na janela)';
       try {
@@ -272,10 +423,8 @@ export async function render(el) {
     if (!origemDe(sem.destino || '')) return toast('Informe o endereço da tela de aprovação do cliente.', 'erro');
     return ocupado(btn, async () => {
       btn.textContent = 'Aguardando a plataforma…';
-      const ids = sem.pacotes?.length ? sem.pacotes : [sem.pacote_id];
       let mudou = 0;
-      // o pacote mais recente vale mais: aplica do mais antigo para o mais novo
-      for (const id of ids.slice(-3)) {
+      for (const id of (sem.pacotes?.length ? sem.pacotes : [sem.pacote_id]).slice(-3)) { // do mais antigo para o mais novo
         const r = await pedeRetorno(sem.destino, id);
         for (const it of r.itens) {
           const [, data, t] = String(it.ref || '').split('|'); const d = sem.dias.find(x => x.data === data); if (!d || !d.slots[t]) continue;
