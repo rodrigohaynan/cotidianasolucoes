@@ -1,11 +1,12 @@
 // Área Mídia: tudo de posts num lugar só, em abas.
-// Fila de aprovação · Posts padrão · Notícias e posts · Artes de pesar
+// Fila de aprovação · Semana de mídias · Posts padrão · Notícias e posts · Artes de pesar
 import { sb, q } from '../supa.js';
 import { h, limpa, toast, copia, dataHoraBR, carregando, erroEm, waLink } from '../ui.js';
 import { buscaPedidos, enviaAoCliente, chave as chaveRobo } from '../robo/sinc.js';
 
 export const ABAS = [
   { id: 'fila', r: 'Fila de aprovação', arq: 'midia' },
+  { id: 'semana', r: 'Semana de mídias', arq: 'semana' },
   { id: 'padrao', r: 'Posts padrão', arq: 'padrao' },
   { id: 'noticias', r: 'Notícias e posts', arq: 'noticias' },
   { id: 'pesar', r: 'Artes de pesar', arq: 'pesar' },
