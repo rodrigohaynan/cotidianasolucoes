@@ -8,7 +8,7 @@
 import { sb, q } from '../supa.js';
 import { h, limpa, toast, confirma, copia, waLink, modal, dataBR, carregando, erroEm } from '../ui.js';
 import { carregaFontes } from '../fontes-arte.js';
-import { VARIACOES } from '../noticias/arte.js';
+import { VARIACOES, NOMES_CAMADA } from '../noticias/arte.js';
 import { carregaMarcas, eAspra } from '../noticias/marcas.js';
 import { TIPOS, montaSemana, lembretes, datasEntre, eSeguranca, novoUid } from '../midia/calendario.js';
 import { ESTILOS, nomeEstilo, desenhaOpcao, jpeg, miniatura, preparaImagem } from '../midia/semana-arte.js';
@@ -24,7 +24,7 @@ const ddmm = s => dia(s).toLocaleDateString('pt-BR', { day: '2-digit', month: '2
 const carregaImg = src => new Promise((ok, falha) => { if (!src) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = falha; i.src = src; });
 const espera = () => new Promise(ok => setTimeout(ok, 0));
 // conteúdo de uma opção que troca de lugar (o horário fica com a posição)
-const CONTEUDO = ['uid', 'estilo', 'variacao', 'chapeu', 'titulo', 'destaque', 'botao', 'texto', 'legenda', 'foto', 'pronta'];
+const CONTEUDO = ['uid', 'estilo', 'variacao', 'chapeu', 'titulo', 'destaque', 'botao', 'texto', 'legenda', 'foto', 'pronta', 'ajusteFoto', 'escurece', 'camadas'];
 
 // ---------- fotos e artes arrastadas (ficam neste navegador, no IndexedDB) ----------
 const idb = (() => {
@@ -333,25 +333,126 @@ export async function render(el) {
   // ---------- editar uma opção ----------
   async function edita(i, t, k) {
     const d = sem.dias[i], s = d.slots[t], o = { ...s.opcoes[k] };
+    // cópias: o que for mexido na arte só vale ao salvar
+    o.camadas = JSON.parse(JSON.stringify(o.camadas || {})); o.ajusteFoto = { zoom: 1, x: 0, y: 0, ...(o.ajusteFoto || {}) };
     const tipoR = TIPOS.find(x => x.v === t).r;
-    const cv = h('canvas', { class: 'ps-canvas', width: 1080, height: 1920 });
+    const cv = h('canvas', { class: 'ps-canvas sm-cv', width: 1080, height: 1920, tabindex: 0, 'aria-label': 'Arte: arraste a foto, o logo ou os textos para ajustar' });
+    const caixa = h('div', { class: 'sm-sel', hidden: true }), guia = h('div', { class: 'sm-guia', hidden: true });
     let fotoNova; // undefined = sem mudança, null = remover, string = nova
-    const prev = h('div', { class: 'ps-moldura story sm-drop' }, cv, h('p', { class: 'sm-solte' }, 'Arraste uma foto para cá'));
+    const prev = h('div', { class: 'ps-moldura story sm-drop sm-palco' }, cv, caixa, guia, h('p', { class: 'sm-solte' }, 'Arraste uma foto para cá'));
     const campo = (rot, nome, tipo = 'text', extra = {}) => { const inp = tipo === 'area' ? h('textarea', { rows: extra.rows || 3, name: nome }, o[nome] || '') : h('input', { type: tipo, name: nome, value: o[nome] || '', ...extra }); inp.addEventListener('input', () => { o[nome] = inp.value; redesenha(); }); return h('label', {}, rot, inp); };
     const estilos = h('div', { class: 'sm-estilos', role: 'radiogroup', 'aria-label': 'Estilo' }, ESTILOS.map(e => h('button', { type: 'button', role: 'radio', class: 'sm-est' + (e.v === o.estilo ? ' on' : ''), 'aria-checked': e.v === o.estilo ? 'true' : 'false', title: e.d,
       onclick: ev => { o.estilo = e.v; estilos.querySelectorAll('.sm-est').forEach(b => { b.classList.toggle('on', b === ev.currentTarget); b.setAttribute('aria-checked', b === ev.currentTarget ? 'true' : 'false'); }); redesenha(); } }, e.r)));
     const selVar = h('select', { name: 'variacao', onchange: () => { o.variacao = selVar.value; redesenha(); } }, h('option', { value: '' }, 'Automático'), VARIACOES.map(v => h('option', { value: v.v, selected: v.v === o.variacao || null }, v.r)));
-    const pronta = h('input', { type: 'checkbox', checked: o.pronta || null, onchange: () => { o.pronta = pronta.checked; redesenha(); } });
+    const pronta = h('input', { type: 'checkbox', checked: o.pronta || null, onchange: () => { o.pronta = pronta.checked; sel = null; redesenha(); } });
     const arquivo = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => usaArquivo(arquivo.files[0]) });
     const aviso = h('p', { class: 'ps-aviso' });
-    async function usaArquivo(f) { try { fotoNova = await preparaImagem(f); o.foto = true; redesenha(); } catch (e) { toast(e.message, 'erro'); } }
+    async function usaArquivo(f) { try { guarda(); fotoNova = await preparaImagem(f); o.foto = true; o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; redesenha(); } catch (e) { toast(e.message, 'erro'); } }
     alvoDrop(prev, async e => { if (e.dataTransfer.files?.[0]) await usaArquivo(e.dataTransfer.files[0]); }, ['Files']);
+
+    // ---------- ajuste livre na própria arte ----------
+    let img = null, imgDe, sel = null, arr = null;
+    const hist = [];
+    const estado = () => JSON.stringify({ c: o.camadas, f: o.ajusteFoto, e: o.escurece });
+    function guarda() { const e = estado(); if (hist[hist.length - 1] !== e) { hist.push(e); if (hist.length > 60) hist.shift(); } btDesfaz.disabled = !hist.length; }
+    function desfaz() { const e = hist.pop(); if (!e) return; const v = JSON.parse(e); o.camadas = v.c; o.ajusteFoto = v.f; o.escurece = v.e; btDesfaz.disabled = !hist.length; sincroniza(); pintaJa(); }
+    const cam = kk => (o.camadas[kk] ||= { dx: 0, dy: 0, esc: 1 });
+    const temFoto = () => !!img;
+    const rect = kk => (cv._camadas || []).find(c => c.k === kk);
+    const zoom = h('input', { type: 'range', min: 1, max: 3, step: 0.01, 'aria-label': 'Zoom da foto', oninput: () => { o.ajusteFoto.zoom = +zoom.value; pintaJa(); }, onpointerdown: guarda, onfocus: guarda });
+    const veu = h('input', { type: 'range', min: 0, max: 0.95, step: 0.01, 'aria-label': 'Escurecer a foto', oninput: () => { o.escurece = +veu.value; veuV.textContent = Math.round(veu.value * 100) + '%'; pintaJa(); }, onpointerdown: guarda, onfocus: guarda });
+    const veuV = h('b', {});
+    const tam = h('input', { type: 'range', min: 0.3, max: 3, step: 0.01, 'aria-label': 'Tamanho do item escolhido', oninput: () => { if (sel && sel !== 'foto') { cam(sel).esc = +tam.value; tamV.textContent = Math.round(tam.value * 100) + '%'; pintaJa(); } }, onpointerdown: guarda, onfocus: guarda });
+    const tamV = h('b', {});
+    const nomeSel = h('strong', {});
+    const btDesfaz = h('button', { class: 'btn mini sec', type: 'button', disabled: true, onclick: desfaz, title: 'Ctrl+Z' }, '↶ Desfazer');
+    const blocoFoto = h('div', { class: 'sm-aj-linha' },
+      h('label', {}, h('span', {}, 'Zoom da foto'), zoom),
+      h('label', {}, h('span', {}, 'Escurecer a foto ', veuV), veu),
+      h('button', { class: 'btn mini sec', type: 'button', onclick: () => { guarda(); o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; sincroniza(); pintaJa(); } }, 'Foto no centro'));
+    const blocoSel = h('div', { class: 'sm-aj-linha' },
+      h('label', {}, h('span', {}, 'Tamanho ', tamV), tam),
+      h('div', { class: 'linha-btns' },
+        h('button', { class: 'btn mini sec', type: 'button', onclick: () => { const r = rect(sel); if (!r) return; guarda(); cam(sel).dx += 540 - (r.x + r.w / 2); pintaJa(); } }, '↔ Centralizar'),
+        h('button', { class: 'btn mini sec', type: 'button', onclick: () => { guarda(); delete o.camadas[sel]; sincroniza(); pintaJa(); } }, 'Voltar ao lugar')));
+    const ajuda = h('p', { class: 'dica sm-aj-dica' }, 'Arraste direto na arte a foto, o logo ou qualquer texto. Rodinha do mouse muda o tamanho, setas fazem o ajuste fino.');
+    const painelAj = h('div', { class: 'sm-ajuste' },
+      h('div', { class: 'sm-aj-topo' }, h('span', { class: 'sm-rot' }, 'Ajustar arte'), nomeSel, h('span', { class: 'esp' }), btDesfaz,
+        h('button', { class: 'btn mini sec', type: 'button', onclick: () => { guarda(); o.camadas = {}; o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; delete o.escurece; sel = null; sincroniza(); pintaJa(); } }, 'Tudo no padrão')),
+      ajuda, blocoFoto, blocoSel);
+    function sincroniza() {
+      zoom.value = o.ajusteFoto.zoom || 1; veu.value = o.escurece ?? 0.7; veuV.textContent = Math.round(veu.value * 100) + '%';
+      blocoFoto.hidden = !temFoto();
+      veu.closest('label').hidden = !!o.pronta;
+      const c = sel && sel !== 'foto' ? cam(sel) : null;
+      blocoSel.hidden = !c; if (c) { tam.value = c.esc || 1; tamV.textContent = Math.round((c.esc || 1) * 100) + '%'; }
+      nomeSel.textContent = sel === 'foto' ? '· Foto' : sel ? '· ' + (NOMES_CAMADA[sel] || sel) : '';
+      painelAj.hidden = !temFoto() && !(cv._camadas || []).length;
+    }
+    function marcaSel() {
+      const r = sel && sel !== 'foto' ? rect(sel) : null;
+      caixa.hidden = !r; if (!r) return;
+      const e = cv.clientWidth / cv.width;
+      Object.assign(caixa.style, { left: cv.offsetLeft + r.x * e - 4 + 'px', top: cv.offsetTop + r.y * e - 4 + 'px', width: r.w * e + 8 + 'px', height: r.h * e + 8 + 'px' });
+      caixa.dataset.nome = NOMES_CAMADA[sel] || sel;
+    }
+    function pintaJa() {
+      desenhaOpcao(cv, { opcao: o, tipo: t, marca: marca(), logo, foto: o.pronta ? null : img, pronta: o.pronta ? img : null });
+      if (sel && sel !== 'foto' && !rect(sel)) sel = null;
+      marcaSel(); sincroniza();
+    }
+    cv.style.touchAction = 'none';
+    const ponto = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; };
+    const acha = p => o.pronta ? null : [...(cv._camadas || [])].reverse().find(c => p.x >= c.x - 10 && p.x <= c.x + c.w + 10 && p.y >= c.y - 10 && p.y <= c.y + c.h + 10);
+    cv.addEventListener('pointerdown', e => {
+      const p = ponto(e), c = acha(p); cv.focus();
+      if (c) { guarda(); sel = c.k; const a = cam(c.k); arr = { tipo: 'c', p, ini: { ...a }, base: c.x + c.w / 2 - (a.dx || 0) }; }
+      else if (temFoto()) { guarda(); sel = 'foto'; arr = { tipo: 'f', p, ini: { ...o.ajusteFoto } }; }
+      else { sel = null; pintaJa(); return; }
+      cv.setPointerCapture(e.pointerId); cv.classList.add('arrastando'); pintaJa();
+    });
+    cv.addEventListener('pointermove', e => {
+      const p = ponto(e);
+      if (!arr) { cv.style.cursor = acha(p) ? 'move' : temFoto() ? 'grab' : ''; return; }
+      const dx = p.x - arr.p.x, dy = p.y - arr.p.y;
+      if (arr.tipo === 'c') {
+        const a = cam(sel); let nx = arr.ini.dx + dx; const centro = arr.base + nx;
+        const ima = Math.abs(centro - 540) < 14 && !e.altKey; if (ima) nx = 540 - arr.base; guia.hidden = !ima;
+        a.dx = Math.round(nx); a.dy = Math.round(arr.ini.dy + dy);
+      } else {
+        const lim = v => Math.max(-100, Math.min(100, Math.round(v))), z = o.ajusteFoto.zoom || 1;
+        o.ajusteFoto.x = lim(arr.ini.x - dx / cv.width * 250 / Math.max(0.4, z - 0.6)); o.ajusteFoto.y = lim(arr.ini.y - dy / cv.height * 250 / Math.max(0.4, z - 0.6));
+      }
+      pintaJa();
+    });
+    const solta = () => { if (arr) { arr = null; guia.hidden = true; cv.classList.remove('arrastando'); } };
+    cv.addEventListener('pointerup', solta); cv.addEventListener('pointercancel', solta);
+    cv.addEventListener('wheel', e => {
+      if (!sel) return; e.preventDefault(); guardaRoda();
+      const f = e.deltaY < 0 ? 1.04 : 1 / 1.04;
+      if (sel === 'foto') o.ajusteFoto.zoom = Math.max(1, Math.min(3, (o.ajusteFoto.zoom || 1) * f));
+      else { const a = cam(sel); a.esc = Math.max(0.3, Math.min(3, (a.esc || 1) * f)); }
+      pintaJa();
+    }, { passive: false });
+    let rodaT; function guardaRoda() { if (!rodaT) guarda(); clearTimeout(rodaT); rodaT = setTimeout(() => { rodaT = null; }, 500); }
+    cv.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); desfaz(); return; }
+      const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!m || !sel) return; e.preventDefault(); guardaRoda();
+      const n = e.shiftKey ? 20 : 2;
+      if (sel === 'foto') { o.ajusteFoto.x = Math.max(-100, Math.min(100, (o.ajusteFoto.x || 0) - m[0] * n)); o.ajusteFoto.y = Math.max(-100, Math.min(100, (o.ajusteFoto.y || 0) - m[1] * n)); }
+      else { const a = cam(sel); a.dx += m[0] * n; a.dy += m[1] * n; }
+      pintaJa();
+    });
+    const aoRedimensionar = () => { if (!cv.isConnected) return window.removeEventListener('resize', aoRedimensionar); marcaSel(); }; window.addEventListener('resize', aoRedimensionar);
+
     let timer;
     function redesenha() { clearTimeout(timer); timer = setTimeout(async () => {
       await carregaFontes();
-      const img = fotoNova ? await carregaImg(fotoNova) : fotoNova === null ? null : await fotoDe(o);
-      desenhaOpcao(cv, { opcao: o, tipo: t, marca: marca(), logo, foto: o.pronta ? null : img, pronta: o.pronta ? img : null });
-      aviso.textContent = o.pronta && img ? 'Arte pronta: a imagem vai como está; os textos valem só para a legenda.' : img ? 'Foto usada como fundo da arte.' : '';
+      const chave = fotoNova === undefined ? 'orig' : fotoNova;
+      if (imgDe !== chave) { img = fotoNova ? await carregaImg(fotoNova) : fotoNova === null ? null : await fotoDe(o); imgDe = chave; if (!img && sel === 'foto') sel = null; }
+      pintaJa();
+      aviso.textContent = o.pronta && img ? 'Arte pronta: a imagem vai como está (dá para arrastar e dar zoom); os textos valem só para a legenda.' : '';
       aviso.className = 'ps-aviso' + (o.pronta && img ? ' alerta' : '');
     }, 120); }
     const form = h('form', { class: 'ps-form', onsubmit: async e => {
@@ -368,7 +469,7 @@ export async function render(el) {
       h('div', { class: 'ps-grupo sm-foto' },
         h('div', { class: 'linha-btns' },
           h('button', { class: 'btn sec mini', type: 'button', onclick: () => arquivo.click() }, o.foto ? 'Trocar foto' : 'Escolher foto'),
-          h('button', { class: 'btn sec mini', type: 'button', onclick: () => { fotoNova = null; o.foto = false; o.pronta = false; pronta.checked = false; redesenha(); } }, 'Tirar foto'), arquivo),
+          h('button', { class: 'btn sec mini', type: 'button', onclick: () => { fotoNova = null; o.foto = false; o.pronta = false; o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; pronta.checked = false; redesenha(); } }, 'Tirar foto'), arquivo),
         h('label', { class: 'sm-check' }, pronta, 'É uma arte pronta (feita no Canva, Photoshop...): usar a imagem inteira, sem texto por cima')),
       aviso,
       h('div', { class: 'linha-btns' },
@@ -376,7 +477,7 @@ export async function render(el) {
         h('span', { class: 'esp' }),
         h('button', { class: 'btn sec', type: 'button', onclick: () => jan.fecha() }, 'Cancelar'),
         h('button', { class: 'btn pri', type: 'submit' }, 'Salvar opção')));
-    const jan = modal(`${d.dia} ${ddmm(d.data)} · ${tipoR} · opção ${k + 1}${k === 0 ? ' (recomendada)' : ''}`, h('div', { class: 'ps-grade sm-editor' }, h('div', { class: 'ps-col' }, form), h('div', { class: 'ps-fixo' }, prev)), { largo: true });
+    const jan = modal(`${d.dia} ${ddmm(d.data)} · ${tipoR} · opção ${k + 1}${k === 0 ? ' (recomendada)' : ''}`, h('div', { class: 'ps-grade sm-editor' }, h('div', { class: 'ps-col' }, form), h('div', { class: 'ps-fixo' }, prev, painelAj)), { largo: true });
     redesenha();
   }
 
