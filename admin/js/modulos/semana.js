@@ -11,9 +11,10 @@ import { carregaFontes } from '../fontes-arte.js';
 import { VARIACOES, NOMES_CAMADA } from '../noticias/arte.js';
 import { carregaMarcas, eAspra } from '../noticias/marcas.js';
 import { escolheDoBanco } from './marcas-midia.js';
+import { BORDAS, ENFEITES, CORES_ENF, comTexto } from '../midia/enfeites.js';
 import { TIPOS, montaSemana, lembretes, datasEntre, eSeguranca, novoUid } from '../midia/calendario.js';
 import { ESTILOS, nomeEstilo, desenhaOpcao, jpeg, miniatura, preparaImagem } from '../midia/semana-arte.js';
-import { VERSAO, PADRAO_ASPRA, origemDe, enviaPacote, pedeRetorno, baixaPacote } from '../midia/ponte.js';
+import { VERSAO, PADRAO_ASPRA, TESTE_ASPRA, origemDe, enviaPacote, pedeRetorno, baixaPacote } from '../midia/ponte.js';
 
 const T = 'crm_midia_semanas';
 const ST = { aguardando: ['Aguardando', '#e0a43a'], aprovado: ['Aprovado', '#0fc0ac'], ajustes: ['Pediu ajustes', '#f08a3c'], recusado: ['Recusado', '#e2654f'] };
@@ -25,7 +26,9 @@ const ddmm = s => dia(s).toLocaleDateString('pt-BR', { day: '2-digit', month: '2
 const carregaImg = src => new Promise((ok, falha) => { if (!src) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = falha; i.src = src; });
 const espera = () => new Promise(ok => setTimeout(ok, 0));
 // conteúdo de uma opção que troca de lugar (o horário fica com a posição)
-const CONTEUDO = ['uid', 'estilo', 'variacao', 'chapeu', 'titulo', 'destaque', 'botao', 'texto', 'legenda', 'foto', 'pronta', 'ajusteFoto', 'escurece', 'camadas'];
+// painel aberto numa prévia ou no computador: a ASPRA vai para a versão de teste dela (presidente simulado)
+const emTeste = /^deploy-preview-|^localhost$|^127\./.test(location.hostname);
+const CONTEUDO = ['uid', 'estilo', 'variacao', 'chapeu', 'titulo', 'destaque', 'botao', 'texto', 'legenda', 'foto', 'pronta', 'ajusteFoto', 'escurece', 'camadas', 'enfeites', 'borda', 'filtro'];
 
 // ---------- fotos e artes arrastadas (ficam neste navegador, no IndexedDB) ----------
 const idb = (() => {
@@ -76,7 +79,7 @@ export async function render(el) {
       if (!sem) {
         const ant = await q(sb.from(T).select('destino,aprovador_nome,aprovador_whatsapp').eq('marca_id', mc.id).order('semana', { ascending: false }).limit(1)).catch(() => []);
         sem = { novo: true, marca_id: mc.id, marca_nome: mc.nome, semana: inSemana.value, status: 'rascunho',
-          destino: ant[0]?.destino || (eAspra(mc) ? PADRAO_ASPRA : ''), aprovador_nome: ant[0]?.aprovador_nome || mc.aprovador || '', aprovador_whatsapp: ant[0]?.aprovador_whatsapp || '', dias: null };
+          destino: ant[0]?.destino || (eAspra(mc) ? (emTeste ? TESTE_ASPRA : PADRAO_ASPRA) : ''), aprovador_nome: ant[0]?.aprovador_nome || mc.aprovador || '', aprovador_whatsapp: ant[0]?.aprovador_whatsapp || '', dias: null };
       }
       for (const p of pecas()) for (const o of p.s.opcoes) { o.uid ||= novoUid(); delete o.propria; }
       pinta();
@@ -121,7 +124,10 @@ export async function render(el) {
     const config = h('details', { class: 'sm-config', open: aberto || (sem.dias && !sem.destino) || null },
       h('summary', {}, 'Para onde vai a aprovação', h('small', {}, sem.destino ? (origemDe(sem.destino) || 'endereço inválido').replace(/^https?:\/\//, '') : 'configurar')),
       h('div', { class: 'grade-form' },
-        h('label', {}, 'Tela de aprovação na plataforma do cliente', destino),
+        h('label', {}, 'Tela de aprovação na plataforma do cliente', destino,
+          eAspra(mc) ? h('span', { class: 'sm-destinos' },
+            h('button', { type: 'button', class: 'sm-chip' + (sem.destino === PADRAO_ASPRA ? ' on' : ''), onclick: () => salva({ destino: PADRAO_ASPRA }).then(() => pintaPainel(mc)) }, 'Oficial (com login)'),
+            h('button', { type: 'button', class: 'sm-chip' + (sem.destino === TESTE_ASPRA ? ' on' : ''), onclick: () => salva({ destino: TESTE_ASPRA }).then(() => pintaPainel(mc)) }, 'Teste (presidente simulado)')) : null),
         h('label', {}, 'Quem aprova (nome ou cargo)', apNome),
         h('label', {}, 'WhatsApp de quem aprova (para cobrar)', apTel)),
       h('p', { class: 'dica' }, 'A plataforma do cliente abre numa janela; faça login lá e confirme. Nenhuma senha fica guardada aqui. Cliente sem plataforma própria: use "Baixar pacote".'));
@@ -351,63 +357,97 @@ export async function render(el) {
     async function usaArquivo(f) { try { guarda(); fotoNova = await preparaImagem(f); o.foto = true; o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; redesenha(); } catch (e) { toast(e.message, 'erro'); } }
     alvoDrop(prev, async e => { if (e.dataTransfer.files?.[0]) await usaArquivo(e.dataTransfer.files[0]); }, ['Files']);
 
-    // ---------- ajuste livre na própria arte ----------
+    // ---------- ajuste livre na própria arte: fundo, borda, enfeites, logo e textos ----------
+    o.enfeites = JSON.parse(JSON.stringify(o.enfeites || [])); o.filtro = { desfoque: 0, brilho: 1, pb: false, ...(o.filtro || {}) };
     let img = null, imgDe, sel = null, arr = null;
     const hist = [];
-    const estado = () => JSON.stringify({ c: o.camadas, f: o.ajusteFoto, e: o.escurece });
-    function guarda() { const e = estado(); if (hist[hist.length - 1] !== e) { hist.push(e); if (hist.length > 60) hist.shift(); } btDesfaz.disabled = !hist.length; }
-    function desfaz() { const e = hist.pop(); if (!e) return; const v = JSON.parse(e); o.camadas = v.c; o.ajusteFoto = v.f; o.escurece = v.e; btDesfaz.disabled = !hist.length; sincroniza(); pintaJa(); }
-    const cam = kk => (o.camadas[kk] ||= { dx: 0, dy: 0, esc: 1 });
+    const estado = () => JSON.stringify({ c: o.camadas, f: o.ajusteFoto, e: o.escurece, n: o.enfeites, b: o.borda || '', x: o.filtro });
+    function guarda() { const e = estado(); if (hist[hist.length - 1] !== e) { hist.push(e); if (hist.length > 80) hist.shift(); } btDesfaz.disabled = !hist.length; }
+    function desfaz() { const e = hist.pop(); if (!e) return; const v = JSON.parse(e); o.camadas = v.c; o.ajusteFoto = v.f; o.escurece = v.e; o.enfeites = v.n; o.borda = v.b; o.filtro = v.x; btDesfaz.disabled = !hist.length; sincroniza(); pintaJa(); }
+    const ehEnf = kk => String(kk || '').startsWith('enf:');
+    const enf = kk => o.enfeites.find(e => 'enf:' + e.id === kk);
+    const cam = kk => ehEnf(kk) ? enf(kk) : (o.camadas[kk] ||= { dx: 0, dy: 0, esc: 1 });
     const temFoto = () => !!img;
     const rect = kk => (cv._camadas || []).find(c => c.k === kk);
-    const zoom = h('input', { type: 'range', min: 1, max: 3, step: 0.01, 'aria-label': 'Zoom da foto', oninput: () => { o.ajusteFoto.zoom = +zoom.value; pintaJa(); }, onpointerdown: guarda, onfocus: guarda });
-    const veu = h('input', { type: 'range', min: 0, max: 0.95, step: 0.01, 'aria-label': 'Escurecer a foto', oninput: () => { o.escurece = +veu.value; veuV.textContent = Math.round(veu.value * 100) + '%'; pintaJa(); }, onpointerdown: guarda, onfocus: guarda });
-    const veuV = h('b', {});
-    const tam = h('input', { type: 'range', min: 0.3, max: 3, step: 0.01, 'aria-label': 'Tamanho do item escolhido', oninput: () => { if (sel && sel !== 'foto') { cam(sel).esc = +tam.value; tamV.textContent = Math.round(tam.value * 100) + '%'; pintaJa(); } }, onpointerdown: guarda, onfocus: guarda });
-    const tamV = h('b', {});
+    const faixa = (rot, attrs, fmt) => { const v = h('b', {}); const inp = h('input', { type: 'range', onpointerdown: guarda, onfocus: guarda, ...attrs }); const pinta = () => { v.textContent = fmt ? fmt(+inp.value) : ''; }; inp.addEventListener('input', pinta); return { inp, pinta, el: h('label', {}, h('span', {}, rot + ' ', v), inp) }; };
+    const zoom = faixa('Zoom', { min: 1, max: 3, step: 0.01, 'aria-label': 'Zoom da foto', oninput: () => { o.ajusteFoto.zoom = +zoom.inp.value; pintaJa(); } }, v => Math.round(v * 100) + '%');
+    const veu = faixa('Escurecer', { min: 0, max: 0.95, step: 0.01, 'aria-label': 'Escurecer a foto', oninput: () => { o.escurece = +veu.inp.value; pintaJa(); } }, v => Math.round(v * 100) + '%');
+    const desf = faixa('Desfoque', { min: 0, max: 24, step: 1, 'aria-label': 'Desfoque do fundo', oninput: () => { o.filtro.desfoque = +desf.inp.value; pintaJa(); } }, v => v ? v + ' px' : 'nenhum');
+    const brilho = faixa('Brilho', { min: 0.6, max: 1.4, step: 0.02, 'aria-label': 'Brilho da foto', oninput: () => { o.filtro.brilho = +brilho.inp.value; pintaJa(); } }, v => Math.round(v * 100) + '%');
+    const pb = h('input', { type: 'checkbox', onchange: () => { guarda(); o.filtro.pb = pb.checked; pintaJa(); } });
+    const tam = faixa('Tamanho', { min: 0.3, max: 3, step: 0.01, 'aria-label': 'Tamanho do item escolhido', oninput: () => { if (sel && sel !== 'foto') { cam(sel).esc = +tam.inp.value; pintaJa(); } } }, v => Math.round(v * 100) + '%');
+    const giro = faixa('Girar', { min: -45, max: 45, step: 1, 'aria-label': 'Girar enfeite', oninput: () => { const e = enf(sel); if (e) { e.rot = +giro.inp.value; pintaJa(); } } }, v => v + '°');
+    const txtEnf = h('textarea', { rows: 2, 'aria-label': 'Texto do enfeite', onfocus: guarda, oninput: () => { const e = enf(sel); if (e) { e.texto = txtEnf.value; pintaJa(); } } });
+    const coresEnf = h('div', { class: 'sm-cores' }, CORES_ENF.map(c => h('button', { type: 'button', class: 'sm-cor sm-cor-' + c.v, title: c.r, 'aria-label': c.r, 'data-c': c.v, onclick: () => { const e = enf(sel); if (!e) return; guarda(); e.cor = c.v; pintaJa(); } })));
     const nomeSel = h('strong', {});
     const btDesfaz = h('button', { class: 'btn mini sec', type: 'button', disabled: true, onclick: desfaz, title: 'Ctrl+Z' }, '↶ Desfazer');
-    const blocoFoto = h('div', { class: 'sm-aj-linha' },
-      h('label', {}, h('span', {}, 'Zoom da foto'), zoom),
-      h('label', {}, h('span', {}, 'Escurecer a foto ', veuV), veu),
-      h('button', { class: 'btn mini sec', type: 'button', onclick: () => { guarda(); o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; sincroniza(); pintaJa(); } }, 'Foto no centro'));
-    const blocoSel = h('div', { class: 'sm-aj-linha' },
-      h('label', {}, h('span', {}, 'Tamanho ', tamV), tam),
-      h('div', { class: 'linha-btns' },
-        h('button', { class: 'btn mini sec', type: 'button', onclick: () => { const r = rect(sel); if (!r) return; guarda(); cam(sel).dx += 540 - (r.x + r.w / 2); pintaJa(); } }, '↔ Centralizar'),
-        h('button', { class: 'btn mini sec', type: 'button', onclick: () => { guarda(); delete o.camadas[sel]; sincroniza(); pintaJa(); } }, 'Voltar ao lugar')));
-    const ajuda = h('p', { class: 'dica sm-aj-dica' }, 'Arraste direto na arte a foto, o logo ou qualquer texto. Rodinha do mouse muda o tamanho, setas fazem o ajuste fino.');
-    const painelAj = h('div', { class: 'sm-ajuste' },
-      h('div', { class: 'sm-aj-topo' }, h('span', { class: 'sm-rot' }, 'Ajustar arte'), nomeSel, h('span', { class: 'esp' }), btDesfaz,
-        h('button', { class: 'btn mini sec', type: 'button', onclick: () => { guarda(); o.camadas = {}; o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; delete o.escurece; sel = null; sincroniza(); pintaJa(); } }, 'Tudo no padrão')),
-      ajuda, blocoFoto, blocoSel);
-    function sincroniza() {
-      zoom.value = o.ajusteFoto.zoom || 1; veu.value = o.escurece ?? 0.7; veuV.textContent = Math.round(veu.value * 100) + '%';
-      blocoFoto.hidden = !temFoto();
-      veu.closest('label').hidden = !!o.pronta;
-      const c = sel && sel !== 'foto' ? cam(sel) : null;
-      blocoSel.hidden = !c; if (c) { tam.value = c.esc || 1; tamV.textContent = Math.round((c.esc || 1) * 100) + '%'; }
-      nomeSel.textContent = sel === 'foto' ? '· Foto' : sel ? '· ' + (NOMES_CAMADA[sel] || sel) : '';
-      painelAj.hidden = !temFoto() && !(cv._camadas || []).length;
+    const bordas = h('div', { class: 'sm-chips' }, BORDAS.map(b => h('button', { type: 'button', class: 'sm-chip', 'data-v': b.v, onclick: () => { guarda(); o.borda = b.v; pintaJa(); } }, b.r)));
+    let nEnf = 0;
+    function poeEnfeite(tipo) {
+      guarda(); const d0 = ENFEITES.find(e => e.v === tipo);
+      const e = { id: Date.now().toString(36) + (nEnf++), tipo, x: 540 + ((nEnf % 3) - 1) * 60, y: 760 + (nEnf % 4) * 50, esc: 1, rot: tipo === 'faixa' || tipo === 'etiqueta' ? -6 : 0, cor: tipo === 'texto' || tipo === 'balao' ? 'branco' : 'ouro' };
+      if (d0?.texto != null) e.texto = d0.texto;
+      o.enfeites.push(e); sel = 'enf:' + e.id; pintaJa(); if (d0?.texto != null) setTimeout(() => { txtEnf.focus(); txtEnf.select(); }, 30);
     }
+    const enfeites = h('div', { class: 'sm-enfs' }, ENFEITES.map(e => h('button', { type: 'button', class: 'sm-enf', title: 'Pôr ' + e.r.toLowerCase(), onclick: () => poeEnfeite(e.v) }, h('i', {}, e.i), e.r)));
+    const fotoBts = h('div', { class: 'linha-btns' },
+      h('button', { class: 'btn mini sec', type: 'button', onclick: () => arquivo.click() }, 'Trocar foto'),
+      h('button', { class: 'btn mini sec', type: 'button', onclick: doBanco }, 'Banco de imagens'),
+      h('button', { class: 'btn mini sec', type: 'button', onclick: () => { guarda(); fotoNova = null; o.foto = false; o.pronta = false; o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; pronta.checked = false; redesenha(); } }, 'Sem foto'));
+    const ctlFoto = h('div', { class: 'sm-aj-linha' }, zoom.el, veu.el, desf.el, brilho.el, h('label', { class: 'sm-check' }, pb, 'Preto e branco'),
+      h('button', { class: 'btn mini sec', type: 'button', onclick: () => { guarda(); o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; o.filtro = { desfoque: 0, brilho: 1, pb: false }; delete o.escurece; sincroniza(); pintaJa(); } }, 'Foto no padrão'));
+    const blocoSel = h('div', { class: 'sm-aj-sel' },
+      h('div', { class: 'sm-aj-topo' }, h('span', { class: 'sm-rot' }, 'Selecionado'), nomeSel),
+      h('div', { class: 'sm-aj-linha' }, tam.el, giro.el), txtEnf, coresEnf,
+      h('div', { class: 'linha-btns' },
+        h('button', { class: 'btn mini sec', type: 'button', onclick: () => { const r = rect(sel); if (!r) return; guarda(); const c = cam(sel); if (ehEnf(sel)) c.x = 540; else c.dx += 540 - (r.x + r.w / 2); pintaJa(); } }, '↔ Centralizar'),
+        h('button', { class: 'btn mini sec sm-so-enf', type: 'button', onclick: () => { const e = enf(sel); if (!e) return; guarda(); const n = { ...e, id: Date.now().toString(36) + (nEnf++), x: e.x + 40, y: e.y + 40 }; o.enfeites.push(n); sel = 'enf:' + n.id; pintaJa(); } }, 'Duplicar'),
+        h('button', { class: 'btn mini sec sm-so-enf', type: 'button', onclick: removeSel }, 'Remover'),
+        h('button', { class: 'btn mini sec sm-so-cam', type: 'button', onclick: () => { guarda(); delete o.camadas[sel]; pintaJa(); } }, 'Voltar ao lugar')));
+    function removeSel() { if (!ehEnf(sel)) return; guarda(); o.enfeites = o.enfeites.filter(e => 'enf:' + e.id !== sel); sel = null; pintaJa(); }
+    const secao = (tit, aberta, ...filhos) => h('details', { class: 'sm-aj-sec', open: aberta || null }, h('summary', {}, tit), ...filhos);
+    const painelAj = h('div', { class: 'sm-ajuste' },
+      h('div', { class: 'sm-aj-topo' }, h('span', { class: 'sm-rot' }, 'Ajustar arte'), h('span', { class: 'esp' }), btDesfaz,
+        h('button', { class: 'btn mini sec', type: 'button', onclick: () => { guarda(); o.camadas = {}; o.enfeites = []; o.borda = ''; o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; o.filtro = { desfoque: 0, brilho: 1, pb: false }; delete o.escurece; sel = null; sincroniza(); pintaJa(); } }, 'Tudo no padrão')),
+      h('p', { class: 'dica sm-aj-dica' }, 'Arraste direto na arte a foto, o logo, os textos e os enfeites. Rodinha do mouse muda o tamanho, setas fazem o ajuste fino, Delete apaga o enfeite.'),
+      blocoSel,
+      secao('Fundo (foto)', true, fotoBts, ctlFoto),
+      secao('Borda', false, bordas),
+      secao('Enfeites', false, enfeites));
+    function sincroniza() {
+      zoom.inp.value = o.ajusteFoto.zoom || 1; veu.inp.value = o.escurece ?? 0.7; desf.inp.value = o.filtro.desfoque || 0; brilho.inp.value = o.filtro.brilho || 1; pb.checked = !!o.filtro.pb;
+      [zoom, veu, desf, brilho].forEach(f => f.pinta());
+      ctlFoto.hidden = !temFoto(); veu.el.hidden = !!o.pronta;
+      bordas.querySelectorAll('.sm-chip').forEach(b => b.classList.toggle('on', b.dataset.v === (o.borda || '')));
+      const e = ehEnf(sel) ? enf(sel) : null, c = sel && sel !== 'foto' ? cam(sel) : null;
+      blocoSel.hidden = !c;
+      if (c) { tam.inp.value = c.esc || 1; tam.pinta(); }
+      giro.el.hidden = !e; coresEnf.hidden = !e; txtEnf.hidden = !(e && comTexto(e.tipo));
+      if (e) { giro.inp.value = e.rot || 0; giro.pinta(); if (document.activeElement !== txtEnf) txtEnf.value = e.texto || ''; coresEnf.querySelectorAll('.sm-cor').forEach(b => b.classList.toggle('on', b.dataset.c === (e.cor || 'ouro'))); }
+      blocoSel.querySelectorAll('.sm-so-enf').forEach(b => { b.hidden = !e; }); blocoSel.querySelector('.sm-so-cam').hidden = !!e;
+      nomeSel.textContent = e ? (ENFEITES.find(x => x.v === e.tipo)?.r || 'Enfeite') : sel ? (NOMES_CAMADA[sel] || sel) : '';
+    }
+    async function doBanco() { const src = await escolheDoBanco(marca(), modal); if (!src) return;
+      try { const bl = await (await fetch(src)).blob(); await usaArquivo(new File([bl], 'banco', { type: bl.type || 'image/jpeg' })); } catch { toast('Não consegui abrir essa imagem do banco.', 'erro'); } }
     function marcaSel() {
       const r = sel && sel !== 'foto' ? rect(sel) : null;
       caixa.hidden = !r; if (!r) return;
       const e = cv.clientWidth / cv.width;
       Object.assign(caixa.style, { left: cv.offsetLeft + r.x * e - 4 + 'px', top: cv.offsetTop + r.y * e - 4 + 'px', width: r.w * e + 8 + 'px', height: r.h * e + 8 + 'px' });
-      caixa.dataset.nome = NOMES_CAMADA[sel] || sel;
+      caixa.dataset.nome = nomeSel.textContent || NOMES_CAMADA[sel] || '';
     }
     function pintaJa() {
       desenhaOpcao(cv, { opcao: o, tipo: t, marca: marca(), logo, foto: o.pronta ? null : img, pronta: o.pronta ? img : null });
       if (sel && sel !== 'foto' && !rect(sel)) sel = null;
-      marcaSel(); sincroniza();
+      sincroniza(); marcaSel();
     }
     cv.style.touchAction = 'none';
     const ponto = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; };
-    const acha = p => o.pronta ? null : [...(cv._camadas || [])].reverse().find(c => p.x >= c.x - 10 && p.x <= c.x + c.w + 10 && p.y >= c.y - 10 && p.y <= c.y + c.h + 10);
+    const acha = p => [...(cv._camadas || [])].reverse().find(c => (!o.pronta || ehEnf(c.k)) && p.x >= c.x - 10 && p.x <= c.x + c.w + 10 && p.y >= c.y - 10 && p.y <= c.y + c.h + 10);
     cv.addEventListener('pointerdown', e => {
       const p = ponto(e), c = acha(p); cv.focus();
-      if (c) { guarda(); sel = c.k; const a = cam(c.k); arr = { tipo: 'c', p, ini: { ...a }, base: c.x + c.w / 2 - (a.dx || 0) }; }
+      if (c && ehEnf(c.k)) { guarda(); sel = c.k; const n = enf(c.k); arr = { tipo: 'e', p, ini: { x: n.x, y: n.y } }; }
+      else if (c) { guarda(); sel = c.k; const a = cam(c.k); arr = { tipo: 'c', p, ini: { ...a }, base: c.x + c.w / 2 - (a.dx || 0) }; }
       else if (temFoto()) { guarda(); sel = 'foto'; arr = { tipo: 'f', p, ini: { ...o.ajusteFoto } }; }
       else { sel = null; pintaJa(); return; }
       cv.setPointerCapture(e.pointerId); cv.classList.add('arrastando'); pintaJa();
@@ -417,9 +457,11 @@ export async function render(el) {
       if (!arr) { cv.style.cursor = acha(p) ? 'move' : temFoto() ? 'grab' : ''; return; }
       const dx = p.x - arr.p.x, dy = p.y - arr.p.y;
       if (arr.tipo === 'c') {
-        const a = cam(sel); let nx = arr.ini.dx + dx; const centro = arr.base + nx;
-        const ima = Math.abs(centro - 540) < 14 && !e.altKey; if (ima) nx = 540 - arr.base; guia.hidden = !ima;
+        const a = cam(sel); let nx = arr.ini.dx + dx; const ima = Math.abs(arr.base + nx - 540) < 14 && !e.altKey; if (ima) nx = 540 - arr.base; guia.hidden = !ima;
         a.dx = Math.round(nx); a.dy = Math.round(arr.ini.dy + dy);
+      } else if (arr.tipo === 'e') {
+        const n = enf(sel); let nx = arr.ini.x + dx; const ima = Math.abs(nx - 540) < 14 && !e.altKey; if (ima) nx = 540; guia.hidden = !ima;
+        n.x = Math.round(Math.max(0, Math.min(1080, nx))); n.y = Math.round(Math.max(0, Math.min(1920, arr.ini.y + dy)));
       } else {
         const lim = v => Math.max(-100, Math.min(100, Math.round(v))), z = o.ajusteFoto.zoom || 1;
         o.ajusteFoto.x = lim(arr.ini.x - dx / cv.width * 250 / Math.max(0.4, z - 0.6)); o.ajusteFoto.y = lim(arr.ini.y - dy / cv.height * 250 / Math.max(0.4, z - 0.6));
@@ -432,16 +474,18 @@ export async function render(el) {
       if (!sel) return; e.preventDefault(); guardaRoda();
       const f = e.deltaY < 0 ? 1.04 : 1 / 1.04;
       if (sel === 'foto') o.ajusteFoto.zoom = Math.max(1, Math.min(3, (o.ajusteFoto.zoom || 1) * f));
-      else { const a = cam(sel); a.esc = Math.max(0.3, Math.min(3, (a.esc || 1) * f)); }
+      else { const a = cam(sel); a.esc = Math.max(0.2, Math.min(4, (a.esc || 1) * f)); }
       pintaJa();
     }, { passive: false });
     let rodaT; function guardaRoda() { if (!rodaT) guarda(); clearTimeout(rodaT); rodaT = setTimeout(() => { rodaT = null; }, 500); }
     cv.addEventListener('keydown', e => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); desfaz(); return; }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && ehEnf(sel)) { e.preventDefault(); removeSel(); return; }
       const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if (!m || !sel) return; e.preventDefault(); guardaRoda();
       const n = e.shiftKey ? 20 : 2;
       if (sel === 'foto') { o.ajusteFoto.x = Math.max(-100, Math.min(100, (o.ajusteFoto.x || 0) - m[0] * n)); o.ajusteFoto.y = Math.max(-100, Math.min(100, (o.ajusteFoto.y || 0) - m[1] * n)); }
+      else if (ehEnf(sel)) { const a = enf(sel); a.x += m[0] * n; a.y += m[1] * n; }
       else { const a = cam(sel); a.dx += m[0] * n; a.dy += m[1] * n; }
       pintaJa();
     });
@@ -470,8 +514,7 @@ export async function render(el) {
       h('div', { class: 'ps-grupo sm-foto' },
         h('div', { class: 'linha-btns' },
           h('button', { class: 'btn sec mini', type: 'button', onclick: () => arquivo.click() }, o.foto ? 'Trocar foto' : 'Escolher foto'),
-          h('button', { class: 'btn sec mini', type: 'button', onclick: async () => { const src = await escolheDoBanco(marca(), modal); if (!src) return;
-            try { const bl = await (await fetch(src)).blob(); await usaArquivo(new File([bl], 'banco', { type: bl.type || 'image/jpeg' })); } catch { toast('Não consegui abrir essa imagem do banco.', 'erro'); } } }, 'Do banco de imagens'),
+          h('button', { class: 'btn sec mini', type: 'button', onclick: doBanco }, 'Do banco de imagens'),
           h('button', { class: 'btn sec mini', type: 'button', onclick: () => { fotoNova = null; o.foto = false; o.pronta = false; o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; pronta.checked = false; redesenha(); } }, 'Tirar foto'), arquivo),
         h('label', { class: 'sm-check' }, pronta, 'É uma arte pronta (feita no Canva, Photoshop...): usar a imagem inteira, sem texto por cima')),
       aviso,
@@ -515,12 +558,19 @@ export async function render(el) {
       if (!pacote.itens.length) return toast('Nada para reenviar: o que falta já está esperando aprovação.');
       btn.textContent = 'Aguardando a plataforma… (faça login na janela)';
       try {
-        const r = await enviaPacote(sem.destino, pacote);
+        const r = await enviaPacote(sem.destino, pacote, avisaDemora);
         for (const it of pacote.itens) { const [, data, t] = it.ref.split('|'); const s = sem.dias.find(d => d.data === data).slots[t]; s.status = 'aguardando'; s.escolhida = null; s.obs = ''; }
         await salva({ status: 'enviado', pacote_id: pacote.id, enviado_em: new Date().toISOString(), pacotes: [...(sem.pacotes || []), pacote.id] });
         toast(`${r.itens || pacote.itens.length} peças entregues para aprovação.`); pinta();
       } catch (e) { if (e.popup) baixaPacote(pacote); throw e; }
     });
+  }
+  function avisaDemora() {
+    const msg = sem.destino === PADRAO_ASPRA
+      ? 'A plataforma oficial da ASPRA ainda não tem a tela que recebe da Cotidiana (a atualização ainda não foi publicada). Feche a janela, escolha "Teste (presidente simulado)" em "Para onde vai a aprovação" e envie de novo.'
+      : 'A plataforma abriu mas não respondeu. Faça login na janela que abriu; se já entrou, ela ainda não recebe pacotes da Cotidiana: use "Baixar pacote".';
+    painel.querySelector('.sm-aviso-ponte')?.remove();
+    painel.querySelector('.sm-dec')?.prepend(h('p', { class: 'ps-aviso alerta sm-aviso-ponte', role: 'alert' }, msg));
   }
   function baixar(btn) { return ocupado(btn, async () => { baixaPacote(await montaPacote(false, btn)); toast('Pacote baixado. Na plataforma do cliente: Aprovação de mídia > Importar pacote.'); }); }
   function retorno(btn) {
@@ -529,7 +579,7 @@ export async function render(el) {
       btn.textContent = 'Aguardando a plataforma…';
       let mudou = 0;
       for (const id of (sem.pacotes?.length ? sem.pacotes : [sem.pacote_id]).slice(-3)) { // do mais antigo para o mais novo
-        const r = await pedeRetorno(sem.destino, id);
+        const r = await pedeRetorno(sem.destino, id, avisaDemora);
         for (const it of r.itens) {
           const [, data, t] = String(it.ref || '').split('|'); const d = sem.dias.find(x => x.data === data); if (!d || !d.slots[t]) continue;
           const s = d.slots[t]; if (s.status === 'aprovado' && it.status !== 'aprovado') continue;

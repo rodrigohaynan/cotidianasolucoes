@@ -2,6 +2,7 @@
 // formato story de noticias/arte.js (respeita a área que o Instagram cobre em cima e embaixo).
 // Foto arrastada para a opção vira fundo (editorial/marca) ou a arte inteira ("arte pronta").
 import { desenhaNoticia, VARIACOES, variacaoPara } from '../noticias/arte.js';
+import { fotoFiltrada, desenhaBorda, desenhaEnfeites } from './enfeites.js';
 
 export const W = 1080, H = 1920;
 export const ESTILOS = [
@@ -16,13 +17,14 @@ export const nomeEstilo = v => ESTILOS.find(e => e.v === v)?.r || v;
 // opts: { opcao, tipo, marca, logo, foto (Image), pronta (Image) }
 export function desenhaOpcao(canvas, { opcao: o, tipo, marca = {}, logo = null, foto = null, pronta = null }) {
   const aj = o.ajusteFoto || {};
+  foto = fotoFiltrada(foto, o.filtro); pronta = fotoFiltrada(pronta, o.filtro);
   if (pronta) {
     canvas.width = W; canvas.height = H; canvas._camadas = [];
     const ctx = canvas.getContext('2d'), e = Math.max(W / pronta.width, H / pronta.height) * Math.max(1, Number(aj.zoom) || 1);
     const dw = pronta.width * e, dh = pronta.height * e, dx = (Number(aj.x) || 0) / 100 * (dw - W) / 2, dy = (Number(aj.y) || 0) / 100 * (dh - H) / 2;
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
     ctx.drawImage(pronta, (W - dw) / 2 - dx, (H - dh) / 2 - dy, dw, dh);
-    return canvas;
+    return extras(canvas, o, marca);
   }
   const est = o.estilo || 'marca';
   const modelo = est === 'editorial' ? 'editorial' : est === 'texto' ? (foto ? 'foto' : 'texto') : 'marca';
@@ -32,6 +34,12 @@ export function desenhaOpcao(canvas, { opcao: o, tipo, marca = {}, logo = null, 
     subtitulo: tipo === 'story' ? o.texto : '', marca, logo,
     imagem: modelo === 'editorial' || modelo === 'foto' ? foto : null, fundo: modelo === 'marca' ? foto : null,
     ajuste: aj, ajusteFundo: aj, escurece: o.escurece ?? 0.7, camadas: o.camadas || null });
+  return extras(canvas, o, marca);
+}
+
+function extras(canvas, o, marca) {
+  desenhaBorda(canvas.getContext('2d'), o.borda, marca, W, H);
+  desenhaEnfeites(canvas, o.enfeites, marca);
   return canvas;
 }
 

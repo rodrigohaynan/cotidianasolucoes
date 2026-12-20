@@ -14,6 +14,8 @@
 
 export const VERSAO = 1;
 export const PADRAO_ASPRA = 'https://aspra-plataforma.netlify.app/#/painel/aprovacoes';
+// Versão de teste da plataforma da ASPRA (prévia da atualização que recebe o pacote), já como presidente simulado, sem login
+export const TESTE_ASPRA = 'https://deploy-preview-2--aspra-plataforma.netlify.app/?simular=sim-presidente#/painel/aprovacoes';
 
 export function origemDe(url) { try { const u = new URL(url); return u.protocol === 'https:' || u.hostname === 'localhost' ? u.origin : null; } catch { return null; } }
 // Endereço que a janela abre: o mesmo do cliente com ?receber=cotidiana (antes do #)
@@ -23,7 +25,7 @@ export function enderecoJanela(url) {
 
 let aberta = null;
 // Abre a plataforma e espera ela dizer que está pronta. acao(janela, origem) roda a cada "pronto".
-function conversa(url, { aoPronto, aoMsg, tempo = 15 * 60 * 1000 }) {
+function conversa(url, { aoPronto, aoMsg, aoDemora, tempo = 15 * 60 * 1000 }) {
   const origem = origemDe(url);
   if (!origem) return Promise.reject(new Error('Endereço da plataforma inválido (precisa ser https).'));
   // janela da plataforma ainda aberta (e já logada) desta mesma sessão: reaproveita sem recarregar
@@ -33,9 +35,13 @@ function conversa(url, { aoPronto, aoMsg, tempo = 15 * 60 * 1000 }) {
   aberta = { jan, origem };
   if (reusa) { try { jan.focus(); } catch { } setTimeout(() => aoPronto(jan, origem), 0); }
   return new Promise((ok, falha) => {
-    const fim = (fn, v) => { clearInterval(vigia); clearTimeout(limite); window.removeEventListener('message', ouve); fn(v); };
+    let respondeu = reusa;
+    // a plataforma abriu mas não disse "pronta": ou falta login, ou ela ainda não tem a tela que recebe da Cotidiana
+    const demora = setTimeout(() => { if (!respondeu && aoDemora) aoDemora(); }, 25000);
+    const fim = (fn, v) => { clearInterval(vigia); clearTimeout(limite); clearTimeout(demora); window.removeEventListener('message', ouve); fn(v); };
     function ouve(e) {
       if (e.origin !== origem || e.source !== jan || !e.data || typeof e.data !== 'object') return;
+      respondeu = true;
       if (e.data.tipo === 'cotidiana-midia-pronto') aoPronto(jan, origem);
       else { const r = aoMsg(e.data); if (r !== undefined) fim(ok, r); }
     }
@@ -45,14 +51,14 @@ function conversa(url, { aoPronto, aoMsg, tempo = 15 * 60 * 1000 }) {
   });
 }
 
-export function enviaPacote(url, pacote) {
-  return conversa(url, {
+export function enviaPacote(url, pacote, aoDemora) {
+  return conversa(url, { aoDemora,
     aoPronto: (jan, origem) => jan.postMessage({ tipo: 'cotidiana-midia-pacote', pacote }, origem),
     aoMsg: d => d.tipo === 'cotidiana-midia-recebido' && d.pacote === pacote.id ? d : undefined,
   });
 }
-export function pedeRetorno(url, pacoteId) {
-  return conversa(url, {
+export function pedeRetorno(url, pacoteId, aoDemora) {
+  return conversa(url, { aoDemora,
     aoPronto: (jan, origem) => jan.postMessage({ tipo: 'cotidiana-midia-pedir-retorno', pacote: pacoteId }, origem),
     aoMsg: d => d.tipo === 'cotidiana-midia-retorno' && d.pacote === pacoteId && Array.isArray(d.itens) ? d : undefined,
   });
