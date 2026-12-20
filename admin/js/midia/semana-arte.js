@@ -1,17 +1,21 @@
 // Arte das opções da Semana de mídias: story e capa de reels em 9:16 (1080×1920), desenhadas direto no
 // formato story de noticias/arte.js (respeita a área que o Instagram cobre em cima e embaixo).
 // Foto arrastada para a opção vira fundo (editorial/marca) ou a arte inteira ("arte pronta").
-import { desenhaNoticia, VARIACOES, variacaoPara } from '../noticias/arte.js';
+import { desenhaNoticia, VARIACOES, variacaoPara, modeloSemFoto } from '../noticias/arte.js';
 import { fotoFiltrada, desenhaBorda, desenhaEnfeites } from './enfeites.js';
 
 export const W = 1080, H = 1920;
 export const ESTILOS = [
-  { v: 'marca', r: 'Institucional', d: 'Padrão da marca, com brasão/logo e assinatura' },
-  { v: 'editorial', r: 'Editorial', d: 'Foto grande e título forte, visual de revista' },
-  { v: 'destaque', r: 'Destaque', d: 'Palavra ou número grande em destaque' },
-  { v: 'texto', r: 'Tipográfico', d: 'Só texto, direto ao ponto' },
+  { v: 'tela-cheia', r: 'Foto cheia', d: 'Foto real em tela cheia com faixa de texto', foto: true },
+  { v: 'recorte', r: 'Recorte', d: 'Foto recortada com bloco de cor sólida', foto: true },
+  { v: 'tipografico', r: 'Tipográfico', d: 'Sem foto: título forte em fundo sólido da marca' },
+  { v: 'colagem', r: 'Colagem', d: 'Duas fotos (a segunda vem do banco de imagens)', foto: true },
+  { v: 'comunicado', r: 'Comunicado', d: 'Nota oficial, sóbrio' },
+  { v: 'sorteio', r: 'Sorteio', d: 'Prêmio + data, regras na legenda' },
 ];
-export const nomeEstilo = v => ESTILOS.find(e => e.v === v)?.r || v;
+// layouts antigos (semanas montadas antes do padrão de agência) continuam abrindo
+const ANTIGOS = { marca: 'Institucional (antigo)', editorial: 'Editorial (antigo)', destaque: 'Destaque (antigo)', texto: 'Tipográfico (antigo)' };
+export const nomeEstilo = v => ESTILOS.find(e => e.v === v)?.r || ANTIGOS[v] || v;
 
 // Ajustes livres guardados na opção: ajusteFoto {zoom, x, y}, escurece (0 a 0.95) e camadas {logo|titulo|...: {dx, dy, esc}}.
 // opts: { opcao, tipo, marca, logo, foto (Image), pronta (Image) }
@@ -26,13 +30,13 @@ export function desenhaOpcao(canvas, { opcao: o, tipo, marca = {}, logo = null, 
     ctx.drawImage(pronta, (W - dw) / 2 - dx, (H - dh) / 2 - dy, dw, dh);
     return extras(canvas, o, marca);
   }
-  const est = o.estilo || 'marca';
-  const modelo = est === 'editorial' ? 'editorial' : est === 'texto' ? (foto ? 'foto' : 'texto') : 'marca';
+  const est = o.estilo || 'tipografico', antigo = !!ANTIGOS[est];
+  const modelo = antigo ? (est === 'editorial' ? 'editorial' : est === 'texto' ? (foto ? 'foto' : 'texto') : 'marca') : (foto ? est : modeloSemFoto(est));
   const variacao = o.variacao && VARIACOES.some(v => v.v === o.variacao) ? o.variacao : variacaoPara((o.uid || '') + o.titulo, marca);
   desenhaNoticia({ canvas, formato: 'story', modelo, variacao, titulo: o.titulo || ' ', chapeu: o.chapeu,
-    destaque: est === 'destaque' ? (o.destaque || o.chapeu || '') : '', botao: '', // sem botão falso na arte: a chamada vai na legenda
+    destaque: est === 'destaque' ? (o.destaque || o.chapeu || '') : est === 'sorteio' ? (o.destaque || '') : '', botao: '', // sem botão falso na arte: a chamada vai na legenda
     subtitulo: tipo === 'story' ? o.texto : '', marca, logo,
-    imagem: modelo === 'editorial' || modelo === 'foto' ? foto : null, fundo: modelo === 'marca' ? foto : null,
+    imagem: antigo ? (modelo === 'editorial' || modelo === 'foto' ? foto : null) : foto, fundo: antigo && modelo === 'marca' ? foto : null,
     ajuste: aj, ajusteFundo: aj, escurece: o.escurece ?? 0.7, camadas: o.camadas || null });
   return extras(canvas, o, marca);
 }

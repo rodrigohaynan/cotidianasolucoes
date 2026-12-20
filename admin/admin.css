@@ -835,3 +835,4 @@ input[type=color]{padding:4px;height:42px;cursor:pointer}
 .nt-palco{position:relative;width:100%;max-width:440px;line-height:0}
 .ps-moldura.story .nt-palco{max-width:300px}
 .nt-palco .ps-canvas{max-width:none}
+.sm-ajuste .nt-guia-op{flex-direction:row;justify-content:flex-start;font-size:12px}

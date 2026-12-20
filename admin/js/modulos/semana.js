@@ -11,6 +11,7 @@ import { carregaFontes } from '../fontes-arte.js';
 import { VARIACOES, NOMES_CAMADA } from '../noticias/arte.js';
 import { carregaMarcas, eAspra } from '../noticias/marcas.js';
 import { escolheDoBanco } from './marcas-midia.js';
+import { listaImagens } from '../noticias/imagens.js';
 import { BORDAS, ENFEITES, CORES_ENF, comTexto } from '../midia/enfeites.js';
 import { TIPOS, outraOpcao, montaSemana, lembretes, datasEntre, eSeguranca, novoUid } from '../midia/calendario.js';
 import { ESTILOS, nomeEstilo, desenhaOpcao, jpeg, miniatura, preparaImagem } from '../midia/semana-arte.js';
@@ -113,7 +114,21 @@ export async function render(el) {
     limpa(grade).append(...sem.dias.map((d, i) => cartaoDia(d, i)));
     desenhaMinis();
   }
-  async function gera() { sem.dias = montaSemana(marca(), dia(sem.semana)); await salva({ status: 'rascunho' }); pinta(); }
+  async function gera() {
+    sem.dias = montaSemana(marca(), dia(sem.semana));
+    await fotosDoBanco();
+    await salva({ status: 'rascunho' }); pinta();
+  }
+  // padrão de agência: foto real primeiro, do banco de imagens do cliente (cada peça de foto ganha uma, em rodízio)
+  async function fotosDoBanco() {
+    const lista = (await listaImagens(marca()).catch(() => [])).filter(x => x.imagem && x.tipo !== 'logo');
+    if (!lista.length) return;
+    let n = 0;
+    for (const p of pecas()) for (const o of p.s.opcoes) {
+      if (o.foto || !ESTILOS.find(e => e.v === o.estilo)?.foto) continue;
+      try { const bl = await (await fetch(lista[n % lista.length].imagem)).blob(); await poeFoto(o, await preparaImagem(new File([bl], 'banco', { type: bl.type || 'image/jpeg' }))); n++; } catch { }
+    }
+  }
 
   // painel de decisão: números, progresso e as ações principais
   function pintaPainel(mc) {
@@ -353,8 +368,10 @@ export async function render(el) {
     const tipoR = TIPOS.find(x => x.v === t).r;
     const cv = h('canvas', { class: 'ps-canvas sm-cv', width: 1080, height: 1920, tabindex: 0, 'aria-label': 'Arte: arraste a foto, o logo ou os textos para ajustar' });
     const caixa = h('div', { class: 'sm-sel', hidden: true }), guia = h('div', { class: 'sm-guia', hidden: true });
+    const zona = h('div', { class: 'nt-guia', hidden: localStorage.getItem('sm-zona') !== '1' || null, 'aria-hidden': 'true' }, h('span', { class: 'topo' }, 'Área coberta (nome do perfil)'), h('span', { class: 'base' }, 'Área coberta (responder, legenda)'));
+    const verZona = h('input', { type: 'checkbox', checked: localStorage.getItem('sm-zona') === '1' || null, onchange: () => { zona.hidden = !verZona.checked; localStorage.setItem('sm-zona', verZona.checked ? '1' : '0'); marcaSel(); } });
     let fotoNova; // undefined = sem mudança, null = remover, string = nova
-    const prev = h('div', { class: 'ps-moldura story sm-drop sm-palco' }, cv, caixa, guia, h('p', { class: 'sm-solte' }, 'Arraste uma foto para cá'));
+    const prev = h('div', { class: 'ps-moldura story sm-drop sm-palco' }, cv, zona, caixa, guia, h('p', { class: 'sm-solte' }, 'Arraste uma foto para cá'));
     const campo = (rot, nome, tipo = 'text', extra = {}) => { const inp = tipo === 'area' ? h('textarea', { rows: extra.rows || 3, name: nome }, o[nome] || '') : h('input', { type: tipo, name: nome, value: o[nome] || '', ...extra }); inp.addEventListener('input', () => { o[nome] = inp.value; redesenha(); }); return h('label', {}, rot, inp); };
     const estilos = h('div', { class: 'sm-estilos', role: 'radiogroup', 'aria-label': 'Estilo' }, ESTILOS.map(e => h('button', { type: 'button', role: 'radio', class: 'sm-est' + (e.v === o.estilo ? ' on' : ''), 'aria-checked': e.v === o.estilo ? 'true' : 'false', title: e.d,
       onclick: ev => { o.estilo = e.v; estilos.querySelectorAll('.sm-est').forEach(b => { b.classList.toggle('on', b === ev.currentTarget); b.setAttribute('aria-checked', b === ev.currentTarget ? 'true' : 'false'); }); redesenha(); } }, e.r)));
@@ -417,6 +434,7 @@ export async function render(el) {
     const painelAj = h('div', { class: 'sm-ajuste' },
       h('div', { class: 'sm-aj-topo' }, h('span', { class: 'sm-rot' }, 'Ajustar arte'), h('span', { class: 'esp' }), btDesfaz,
         h('button', { class: 'btn mini sec', type: 'button', onclick: () => { guarda(); o.camadas = {}; o.enfeites = []; o.borda = ''; o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; o.filtro = { desfoque: 0, brilho: 1, pb: false }; delete o.escurece; sel = null; sincroniza(); pintaJa(); } }, 'Tudo no padrão')),
+      h('label', { class: 'nt-guia-op' }, verZona, ' Mostrar zona segura do story'),
       h('p', { class: 'dica sm-aj-dica' }, 'Arraste direto na arte a foto, o logo, os textos e os enfeites. Rodinha do mouse muda o tamanho, setas fazem o ajuste fino, Delete apaga o enfeite.'),
       blocoSel,
       secao('Fundo (foto)', true, fotoBts, ctlFoto),
@@ -438,6 +456,7 @@ export async function render(el) {
     async function doBanco() { const src = await escolheDoBanco(marca(), modal); if (!src) return;
       try { const bl = await (await fetch(src)).blob(); await usaArquivo(new File([bl], 'banco', { type: bl.type || 'image/jpeg' })); } catch { toast('Não consegui abrir essa imagem do banco.', 'erro'); } }
     function marcaSel() {
+      Object.assign(zona.style, { inset: 'auto', left: cv.offsetLeft + 'px', top: cv.offsetTop + 'px', width: cv.clientWidth + 'px', height: cv.clientHeight + 'px' });
       const r = sel && sel !== 'foto' ? rect(sel) : null;
       caixa.hidden = !r; if (!r) return;
       const e = cv.clientWidth / cv.width;
@@ -451,7 +470,7 @@ export async function render(el) {
     }
     cv.style.touchAction = 'none';
     const ponto = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; };
-    const acha = p => [...(cv._camadas || [])].reverse().find(c => (!o.pronta || ehEnf(c.k)) && p.x >= c.x - 10 && p.x <= c.x + c.w + 10 && p.y >= c.y - 10 && p.y <= c.y + c.h + 10);
+    const acha = p => [...(cv._camadas || [])].reverse().find(c => c.k !== 'imagem' && (!o.pronta || ehEnf(c.k)) && p.x >= c.x - 10 && p.x <= c.x + c.w + 10 && p.y >= c.y - 10 && p.y <= c.y + c.h + 10);
     cv.addEventListener('pointerdown', e => {
       const p = ponto(e), c = acha(p); cv.focus();
       if (c && ehEnf(c.k)) { guarda(); sel = c.k; const n = enf(c.k); arr = { tipo: 'e', p, ini: { x: n.x, y: n.y } }; }
@@ -514,9 +533,9 @@ export async function render(el) {
       Object.assign(s.opcoes[k], o); s.ok = false; await salva(); jan.fecha(); pinta();
     } },
       h('div', { class: 'sm-campo' }, h('span', { class: 'sm-rot' }, 'Estilo'), estilos),
-      h('div', { class: 'grade-form' }, h('label', {}, 'Visual', selVar), campo('Horário', 'horario', 'time')),
+      h('div', { class: 'grade-form' }, h('label', {}, 'Visual (modelos antigos)', selVar), campo('Horário', 'horario', 'time')),
       campo('Chamada (texto pequeno)', 'chapeu'), campo('Título', 'titulo'),
-      campo('Destaque grande (estilo Destaque)', 'destaque'),
+      campo('Data do sorteio (modelo Sorteio)', 'destaque'),
       campo(t === 'story' ? 'Texto do story' : 'Roteiro do reels', 'texto', 'area', { rows: t === 'story' ? 2 : 5 }),
       campo('Legenda', 'legenda', 'area', { rows: 4 }),
       h('div', { class: 'ps-grupo sm-foto' },

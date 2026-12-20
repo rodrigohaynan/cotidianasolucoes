@@ -9,8 +9,8 @@ export const TIPOS = [{ v: 'story', r: 'Story' }, { v: 'reels', r: 'Reels' }];
 // Estilo padrão de cada uma das 3 opções (lista completa em semana-arte.js)
 export const ESTILOS_PADRAO = ['marca', 'editorial', 'destaque'];
 // Rodízio de layouts da semana: cada tipo (story/reels) muda de layout todo dia, nunca 2 dias seguidos iguais.
-// Quando entrarem modelos novos na Mídia, é só pôr o nome aqui (precisa existir em semana-arte.js).
-export const ESTILOS_RODIZIO = ['editorial', 'marca', 'texto', 'destaque'];
+// Os de foto usam o banco de imagens do cliente; sem foto viram o tipográfico (modeloSemFoto).
+export const ESTILOS_RODIZIO = ['tela-cheia', 'tipografico', 'recorte', 'colagem']; // modelos de agência (noticias/agencia.js)
 export const estiloDoDia = (i, tipo) => ESTILOS_RODIZIO[(i + (tipo === 'reels' ? 2 : 0)) % ESTILOS_RODIZIO.length];
 export const novoUid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
 // 3 horários por tipo (um para cada opção). Sábado tem rotina diferente.
