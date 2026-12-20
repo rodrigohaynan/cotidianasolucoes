@@ -3,6 +3,7 @@ import { sb, q } from '../supa.js';
 import { MARCAS_INICIAIS } from '../modulos/pesar.js';
 
 const T = 'crm_artes_marcas';
+const LOGO_V = 'v2-sem-fundo'; // mude quando trocar os arquivos de admin/img/marcas/ para os painéis atualizarem
 // Padrão visual da ASPRA-MS conferido no Instagram @aspra.ms (dez/2026): verde e dourado, assinatura "ASPRA somos todos nós."
 export const PADRAO_ASPRA = { cor1: '#0b5a2f', cor2: '#f5cf5c', slogan: 'ASPRA somos todos nós.', hashtags_noticias: '#asprams #somostodosnos' };
 export const eAspra = m => /aspra/i.test(`${m?.nome || ''} ${m?.sigla || ''} ${m?.palavras || ''}`);
@@ -21,18 +22,19 @@ export async function carregaMarcas() {
   const apagadas = JSON.parse(localStorage.getItem('marcas-apagadas') || '[]');
   const faltam = MARCAS_INICIAIS.filter(i => !marcas.some(m => (m.nome || '').toLowerCase() === i.nome.toLowerCase()) && !apagadas.includes(i.nome));
   if (faltam.length) {
-    const novas = await Promise.all(faltam.map(async ({ logo_src, ...m }) => ({ ...m, logo: logo_src ? await logoEmbutido(logo_src) : (m.logo || '') })));
-    try { await q(sb.from(T).insert(novas)); } catch { for (const n of novas) { const { segmento, cidade, ...base } = n; try { await q(sb.from(T).insert(base)); } catch { } } }
+    const novas = await Promise.all(faltam.map(async ({ logo_src, ...m }) => ({ ...m, logo: logo_src ? await logoEmbutido(logo_src) : (m.logo || ''), logo_padrao: logo_src ? LOGO_V : '' })));
+    try { await q(sb.from(T).insert(novas)); } catch { for (const n of novas) { const { segmento, cidade, visuais, logo_padrao, logo_manual, logo_pos, plataforma, plataforma_nome, plataforma_img, ...base } = n; try { await q(sb.from(T).insert(base)); } catch { } } }
     marcas = await q(sb.from(T).select('*').order('nome'));
   }
   // completa o segmento de marcas antigas (decide quais modelos aparecem)
   // logos fixos (arquivos em admin/img/marcas/): marca sem logo recebe o do arquivo e fica salva assim
   for (const m of marcas) {
     const i = MARCAS_INICIAIS.find(x => x.nome.toLowerCase() === (m.nome || '').toLowerCase()); if (!i) continue;
-    if (!m.segmento && i.segmento) m.segmento = i.segmento; if (!m.visuais && i.visuais) m.visuais = i.visuais;
-    if (!m.logo && i.logo_src) {
+    for (const k of ['segmento', 'visuais', 'plataforma', 'plataforma_nome', 'plataforma_img', 'plataforma_itens']) if (!m[k] && i[k]) m[k] = i[k];
+    // logo padrão sem fundo (v2); só troca se a equipe não enviou um logo próprio
+    if (i.logo_src && !m.logo_manual && (!m.logo || m.logo_padrao !== LOGO_V)) {
       const logo = await logoEmbutido(i.logo_src);
-      if (logo) { const novo = { logo, logo_fundo: i.logo_fundo || m.logo_fundo || '' }; Object.assign(m, novo); try { await q(sb.from(T).update(novo).eq('id', m.id)); } catch { } }
+      if (logo) { const novo = { logo, logo_fundo: i.logo_fundo ?? '', logo_padrao: LOGO_V }; Object.assign(m, novo); try { await q(sb.from(T).update(novo).eq('id', m.id)); } catch { } }
     }
   }
   // marca da ASPRA criada antes com as cores provisórias (azul): passa para o verde e dourado oficiais

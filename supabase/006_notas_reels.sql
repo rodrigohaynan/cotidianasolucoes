@@ -12,3 +12,13 @@ alter table public.crm_noticias add column if not exists roteiro text;
 alter table public.crm_artes_marcas add column if not exists segmento text;
 alter table public.crm_artes_marcas add column if not exists logo_pos text;
 alter table public.crm_artes_marcas add column if not exists visuais text;
+alter table public.crm_artes_marcas add column if not exists logo_manual boolean default false;
+alter table public.crm_artes_marcas add column if not exists logo_padrao text;
+alter table public.crm_artes_marcas add column if not exists plataforma text;
+alter table public.crm_artes_marcas add column if not exists plataforma_nome text;
+alter table public.crm_artes_marcas add column if not exists plataforma_img text;
+alter table public.crm_artes_marcas add column if not exists plataforma_itens text;
+-- Logo arrastado na prévia, enquadramento da imagem de fundo e itens do modelo Plataforma
+alter table public.crm_noticias add column if not exists logo_livre jsonb;
+alter table public.crm_noticias add column if not exists ajuste_fundo jsonb;
+alter table public.crm_noticias add column if not exists itens text;

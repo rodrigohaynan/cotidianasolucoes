@@ -20,7 +20,11 @@
     "modo_robo": "fila",
     "segmento": "associacao",
     "visuais": "ondas, diagonal, moldura",
-    "cidade": "Campo Grande-MS"
+    "cidade": "Campo Grande-MS",
+    "plataforma": "asprams.com.br",
+    "plataforma_nome": "Plataforma do Associado ASPRA-MS",
+    "plataforma_img": "/img/aspra-m.webp",
+    "plataforma_itens": "Convênios e parceiros com desconto; Acompanhe suas demandas no jurídico; Notícias e avisos da associação"
   },
   {
     "nome": "Cotidiana Soluções",
@@ -52,7 +56,7 @@
     "cor2": "#e2a64b",
     "segmento": "imobiliaria",
     "visuais": "arco, ondas, limpo",
-    "logo_fundo": "branco",
+    "logo_fundo": "",
     "slogan": "Imóveis • Temporada • Serviços",
     "hashtags_noticias": "#newhous #itapoa",
     "cidade": "Itapoá-SC",
@@ -66,7 +70,11 @@
     "hashtags": "#notadepesar",
     "logo": "/admin/img/marcas/newhous.png",
     "numeros": [],
-    "modo_robo": "fila"
+    "modo_robo": "fila",
+    "plataforma": "",
+    "plataforma_nome": "Newhous",
+    "plataforma_img": "/img/newhous-m.webp",
+    "plataforma_itens": "Compre, alugue ou reserve sua temporada; Pré-reserva que segura as datas; Atendente virtual 24h"
   },
   {
     "nome": "IMOVON",
@@ -75,7 +83,7 @@
     "cor2": "#22a99b",
     "segmento": "imobiliaria",
     "visuais": "limpo, moldura, lateral",
-    "logo_fundo": "branco",
+    "logo_fundo": "",
     "slogan": "Seu próximo endereço começa aqui.",
     "hashtags_noticias": "#imovon #imoveis",
     "cidade": "",
@@ -89,7 +97,11 @@
     "hashtags": "#notadepesar",
     "logo": "/admin/img/marcas/imovon.png",
     "numeros": [],
-    "modo_robo": "fila"
+    "modo_robo": "fila",
+    "plataforma": "imovon.com.br",
+    "plataforma_nome": "IMOVON",
+    "plataforma_img": "/img/imovon-m.webp",
+    "plataforma_itens": "Busca por cidade, bairro e mapa; Anúncios verificados e moderados; Aluguel, temporada, rural e leilões"
   },
   {
     "nome": "Ever Clean",
@@ -98,7 +110,7 @@
     "cor2": "#3aa655",
     "segmento": "limpeza",
     "visuais": "diagonal, limpo, lateral",
-    "logo_fundo": "branco",
+    "logo_fundo": "",
     "slogan": "Higiene profissional.",
     "hashtags_noticias": "#everclean #higieneprofissional",
     "cidade": "",
@@ -112,7 +124,11 @@
     "hashtags": "#notadepesar",
     "logo": "/admin/img/marcas/everclean.png",
     "numeros": [],
-    "modo_robo": "fila"
+    "modo_robo": "fila",
+    "plataforma": "everclean.com.br",
+    "plataforma_nome": "Ever Clean",
+    "plataforma_img": "/img/ever-m.webp",
+    "plataforma_itens": "Catálogo com o seu preço; Pague por Pix, boleto ou cartão; Acompanhe o pedido até a entrega"
   },
   {
     "nome": "Parceria Rural",
@@ -121,7 +137,7 @@
     "cor2": "#f08a1c",
     "segmento": "agro",
     "visuais": "lateral, arco, diagonal",
-    "logo_fundo": "branco",
+    "logo_fundo": "",
     "slogan": "O futuro do agro começa aqui.",
     "hashtags_noticias": "#parceriarural #agro",
     "cidade": "Campo Grande-MS",
@@ -135,7 +151,11 @@
     "hashtags": "#notadepesar",
     "logo": "/admin/img/marcas/parceria-rural.png",
     "numeros": [],
-    "modo_robo": "fila"
+    "modo_robo": "fila",
+    "plataforma": "",
+    "plataforma_nome": "Parceria Rural",
+    "plataforma_img": "/img/parceria-m.webp",
+    "plataforma_itens": "Cotações do dia ao vivo; Classificados com mapa por região; Calendário e notícias do agro"
   },
   {
     "nome": "Modelo genérico",

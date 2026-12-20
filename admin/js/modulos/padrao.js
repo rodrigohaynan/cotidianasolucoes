@@ -35,6 +35,13 @@ export async function render(el) {
     h('div', { class: 'ferramentas' }, busca), chips, grade);
 
   const marcaAtual = () => marcas.find(m => m.id === selMarca.value) || marcas[0] || {};
+  // valores que já vêm da marca (endereço da plataforma, nome, funções...)
+  const daMarca = (m, mc) => Object.fromEntries(Object.entries(m.padroes || {}).map(([c, k]) => [c, mc[k] || '']).filter(([, v]) => v));
+  // listas "a; b; c" viram uma linha por item na legenda (depois do ✅)
+  const naLegenda = v => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, String(x).includes(';') ? String(x).split(';').map(t => t.trim()).filter(Boolean).join('\n✅ ') : x]));
+  const ePlataforma = m => m.arte?.modelo === 'plataforma';
+  const telas = new Map();
+  const telaDe = mc => { const src = mc.plataforma_img || ''; if (!telas.has(src)) telas.set(src, src ? carregaImg(src).catch(() => null) : Promise.resolve(null)); return telas.get(src); };
 
   // miniaturas com a marca do cliente (desenhadas uma vez por marca)
   const minis = new Map();
@@ -45,10 +52,12 @@ export async function render(el) {
     await carregaFontes();
     if (logoDe !== mc.id) { logoDe = mc.id; logo = mc.logo ? carregaImg(mc.logo).catch(() => null) : Promise.resolve(null); }
     const logoImg = await logo;
-    const a = m.arte || {}, ex = v => preenche(v, mc, EXEMPLOS).replace(/\[[^\]]*\]/g, '').trim();
+    const vals = { ...EXEMPLOS, ...daMarca(m, mc) };
+    const a = m.arte || {}, ex = v => preenche(v, mc, vals).replace(/\[[^\]]*\]/g, '').trim();
+    const tela = ePlataforma(m) ? await telaDe(mc) : null;
     const story = m.formato === 'story';
     const cv = desenhaNoticia({ canvas: document.createElement('canvas'), formato: story ? 'story' : 'feed', modelo: a.modelo || 'marca', variacao: variacaoPara(m.id, mc), titulo: ex(a.titulo || m.titulo), chapeu: ex(m.chapeu), destaque: ex(a.destaque || ''), botao: ex(a.botao || ''), subtitulo: '',
-      corpo: ex(m.texto).replace(/\n\nASPRA somos todos nós\.$/, ''), assinatura: 'Diretoria da ' + (mc.sigla || mc.nome || 'entidade'), local_data: new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }), marca: mc, logo: logoImg });
+      itens: ex(a.itens || ''), tela, corpo: ex(m.texto).replace(/\n\nASPRA somos todos nós\.$/, ''), assinatura: 'Diretoria da ' + (mc.sigla || mc.nome || 'entidade'), local_data: new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }), marca: mc, logo: logoImg });
     const c = document.createElement('canvas'); c.width = 270; c.height = story ? 480 : 338; c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
     const url = c.toDataURL('image/jpeg', 0.75); minis.set(chave, url); return url;
   }
@@ -63,7 +72,9 @@ export async function render(el) {
   }
   // modelos gerais + os do tipo de cliente (imobiliária, limpeza...) + os exclusivos da marca; os do cliente aparecem primeiro
   const segmento = () => marcaAtual().segmento || (eAspra(marcaAtual()) ? 'associacao' : '');
-  const doCliente = () => MODELOS_POST.filter(m => (!m.marcas || (m.marcas === 'aspra' && eAspra(marcaAtual()))) && (!m.seg || m.seg === segmento()))
+  // "Já conhece a nossa plataforma?" só para quem tem plataforma própria cadastrada (a da Cotidiana não entra)
+  const temPlataforma = () => !!(marcaAtual().plataforma || marcaAtual().plataforma_img);
+  const doCliente = () => MODELOS_POST.filter(m => (!m.marcas || (m.marcas === 'aspra' && eAspra(marcaAtual()))) && (!m.seg || m.seg === segmento()) && (!ePlataforma(m) || temPlataforma()))
     .sort((a, b) => ((b.marcas || b.seg) ? 1 : 0) - ((a.marcas || a.seg) ? 1 : 0));
   function pintaChips() {
     const tem = new Set(doCliente().map(m => m.cat));
@@ -87,12 +98,13 @@ export async function render(el) {
     const vai = (valores = {}) => {
       sessionStorage.setItem('midia-marca', mc.id || '');
       const a = m.arte || {}, p = v => v ? preenche(v, mc, valores) : '';
-      sessionStorage.setItem('midia-preenche', JSON.stringify({ titulo: p(m.titulo), texto: p(m.texto), tags: m.tags, chapeu: p(m.chapeu), modelo_post: m.id, modelo: a.modelo || 'marca', formato: m.formato || 'feed', roteiro: roteiroDe(m, mc, valores), variacao: variacaoPara(m.id + Date.now(), mc),
+      sessionStorage.setItem('midia-preenche', JSON.stringify({ titulo: p(m.titulo), texto: preenche(m.texto || '', mc, naLegenda(valores)), itens: p(a.itens), tags: m.tags, chapeu: p(m.chapeu), modelo_post: m.id, modelo: a.modelo || 'marca', formato: m.formato || 'feed', roteiro: roteiroDe(m, mc, valores), variacao: variacaoPara(m.id + Date.now(), mc),
         titulo_arte: p(a.titulo), destaque: p(a.destaque), botao: p(a.botao), moldura: a.moldura || 'larga', pedeParceiro: !!a.parceiro, pedeFoto: !!a.moldura }));
       location.hash = '#/midia/noticias';
     };
     if (!m.campos?.length) return vai();
-    const ins = m.campos.map(c => h('input', { type: 'text', name: c, required: true, placeholder: DICAS[c] || '' }));
+    const pre = daMarca(m, mc);
+    const ins = m.campos.map(c => h('input', { type: 'text', name: c, required: true, placeholder: DICAS[c] || '', value: pre[c] || '' }));
     const form = h('form', { class: 'form', onsubmit: e => { e.preventDefault(); const v = {}; ins.forEach(i => { v[i.name] = i.value; }); jan.fecha(); vai(v); } },
       h('p', { class: 'dica' }, 'Preencha para completar o texto. Depois dá para ajustar tudo no editor.'),
       h('div', { class: 'grade-form' }, m.campos.map((c, i) => h('label', {}, c[0].toUpperCase() + c.slice(1), ins[i]))),

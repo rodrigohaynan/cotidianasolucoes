@@ -50,7 +50,7 @@ const slug = s => String(s || 'noticia').normalize('NFD').replace(/[̀-ͯ]/g, ''
 export async function render(el) {
   carregaFontes();
   let marcas = [], lista = [];
-  const st = { marcaId: '', tags: [], img: null, imgSrc: '', ajuste: { zoom: 1, x: 0, y: 0 }, formato: 'feed', modelo: 'editorial', id: null, logo: null, logoDe: '', legEditada: false };
+  const st = { marcaId: '', tags: [], img: null, imgSrc: '', ajuste: { zoom: 1, x: 0, y: 0 }, ajusteFundo: { zoom: 1, x: 0, y: 0 }, logoLivre: null, tela: null, telaDe: '', formato: 'feed', modelo: 'editorial', id: null, logo: null, logoDe: '', legEditada: false };
 
   // ---------- 1. título ----------
   const titulo = h('textarea', { rows: 2, maxlength: 160, placeholder: 'Ex.: Associação inaugura novo espaço de atendimento', oninput: () => { contTit.textContent = `${conta(titulo.value)}/160`; mudou(); } });
@@ -74,7 +74,7 @@ export async function render(el) {
   const ajustes = h('div', { class: 'ps-ajustes', hidden: true }, h('label', {}, 'Zoom', zoom), h('label', {}, 'Para os lados', fx), h('label', {}, 'Para cima / baixo', fy));
 
   // cliente e extras
-  const selMarca = h('select', { 'aria-label': 'Cliente', onchange: () => { st.marcaId = selMarca.value; sessionStorage.setItem('midia-marca', st.marcaId); aplicaMarca(); mudou(); } });
+  const selMarca = h('select', { 'aria-label': 'Cliente', onchange: () => { st.marcaId = selMarca.value; sessionStorage.setItem('midia-marca', st.marcaId); st.logoLivre = null; pintaLivre(); aplicaMarca(); mudou(); } });
   const cta = h('input', { type: 'text', placeholder: CTA_PADRAO, oninput: () => mudou() });
   const fixas = h('input', { type: 'text', placeholder: 'Ex.: #aspra (entram em toda notícia deste cliente)', onchange: salvaFixas });
   const chapeu = h('input', { type: 'text', maxlength: 40, placeholder: 'Sai da 1ª tag', oninput: () => { chapeu.dataset.editado = '1'; desenha(); } });
@@ -95,7 +95,8 @@ export async function render(el) {
   const escurece = h('input', { type: 'range', min: 0.35, max: 0.95, step: 0.01, value: 0.72, 'aria-label': 'Escurecer fundo', oninput: () => desenha() });
   // visual e lugar do logo
   const selVar = h('select', { 'aria-label': 'Visual da arte', onchange: () => desenha() }, h('option', { value: 'auto' }, 'Automático (muda a cada post)'), VARIACOES.map(v => h('option', { value: v.v }, v.r)));
-  const selPos = h('select', { 'aria-label': 'Lugar do logo', onchange: () => desenha() }, h('option', { value: '' }, 'Padrão do cliente'), POSICOES_LOGO.map(v => h('option', { value: v.v }, v.r)));
+  const itens = h('input', { type: 'text', maxlength: 200, placeholder: 'Ex.: Convênios; Jurídico; Notícias (modelo Plataforma)', oninput: () => desenha() });
+  const selPos = h('select', { 'aria-label': 'Lugar do logo', onchange: () => { st.logoLivre = null; pintaLivre(); desenha(); } }, h('option', { value: '' }, 'Padrão do cliente'), POSICOES_LOGO.map(v => h('option', { value: v.v }, v.r)));
   // roteiro do vídeo (reels)
   const roteiro = h('textarea', { rows: 7, class: 'ps-legenda', 'aria-label': 'Roteiro do vídeo', placeholder: 'Roteiro do vídeo: gancho, meio e fim.' });
   const blocoRoteiro = h('div', { class: 'nt-roteiro', hidden: true }, h('label', {}, h('span', { class: 'nt-rot' }, 'Roteiro do vídeo (reels)'), roteiro),
@@ -104,6 +105,36 @@ export async function render(el) {
   // ---------- prévia ----------
   const canvas = h('canvas', { class: 'ps-canvas nt-canvas', width: 1080, height: 1350, role: 'img', 'aria-label': 'Sugestão de imagem do post' });
   const moldura = h('div', { class: 'ps-moldura' }, canvas);
+  // arrastar na prévia: pegou no logo, move o logo (fica livre); pegou em outro lugar, move a foto (ou a imagem de fundo)
+  const tamLogo = h('input', { type: 'range', min: 0.08, max: 0.6, step: 0.01, value: 0.25, 'aria-label': 'Tamanho do logo', oninput: () => { if (st.logoLivre) { st.logoLivre.esc = +tamLogo.value; desenha(); } } });
+  const blocoLivre = h('div', { class: 'nt-livre', hidden: true }, h('label', {}, 'Tamanho do logo', tamLogo),
+    h('button', { class: 'btn mini sec', type: 'button', onclick: () => { st.logoLivre = null; pintaLivre(); desenha(); } }, 'Logo no lugar padrão'));
+  function pintaLivre() { blocoLivre.hidden = !st.logoLivre; if (st.logoLivre) tamLogo.value = st.logoLivre.esc; }
+  canvas.style.touchAction = 'none';
+  let arrasto = null;
+  const ponto = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height }; };
+  canvas.addEventListener('pointerdown', e => {
+    const p = ponto(e), lr = canvas._logoRectTodo || canvas._logoRect;
+    if (lr && p.x >= lr.x - 20 && p.x <= lr.x + lr.w + 20 && p.y >= lr.y - 20 && p.y <= lr.y + lr.h + 20) {
+      if (!st.logoLivre) st.logoLivre = { x: (lr.x + lr.w / 2) / canvas.width, y: (lr.y + lr.h / 2) / canvas.height, esc: +(lr.w / canvas.width).toFixed(3) };
+      arrasto = { tipo: 'logo', p, ini: { ...st.logoLivre } }; pintaLivre();
+    } else if (st.img || st.fundo || st.tela) {
+      const alvo = st.img ? st.ajuste : st.ajusteFundo;
+      arrasto = { tipo: 'foto', p, alvo, ini: { ...alvo } };
+    } else return;
+    canvas.setPointerCapture(e.pointerId); canvas.classList.add('arrastando');
+  });
+  canvas.addEventListener('pointermove', e => {
+    const lr = canvas._logoRectTodo || canvas._logoRect;
+    if (!arrasto) { if (lr) { const p = ponto(e); canvas.style.cursor = p.x >= lr.x && p.x <= lr.x + lr.w && p.y >= lr.y && p.y <= lr.y + lr.h ? 'move' : (st.img || st.fundo ? 'grab' : ''); } return; }
+    const p = ponto(e), dx = p.x - arrasto.p.x, dy = p.y - arrasto.p.y;
+    if (arrasto.tipo === 'logo') { st.logoLivre = { ...arrasto.ini, x: Math.min(1, Math.max(0, arrasto.ini.x + dx / canvas.width)), y: Math.min(1, Math.max(0, arrasto.ini.y + dy / canvas.height)) }; }
+    else { const lim = v => Math.max(-100, Math.min(100, Math.round(v))); arrasto.alvo.x = lim(arrasto.ini.x - dx / canvas.width * 250); arrasto.alvo.y = lim(arrasto.ini.y - dy / canvas.height * 250);
+      if (arrasto.alvo === st.ajuste) { fx.value = st.ajuste.x; fy.value = st.ajuste.y; } }
+    desenha();
+  });
+  const solta = () => { if (arrasto) { arrasto = null; canvas.classList.remove('arrastando'); } };
+  canvas.addEventListener('pointerup', solta); canvas.addEventListener('pointercancel', solta);
   const abas = h('div', { class: 'msg-abas ps-abas' }, Object.entries(FORMATOS_N).map(([k, f]) => h('button', { type: 'button', class: 'msg-aba' + (k === 'feed' ? ' on' : ''), 'data-f': k,
     onclick: () => poeFormato(k) }, f.r)));
   function poeFormato(k) { st.formato = FORMATOS_N[k] ? k : 'feed'; blocoRoteiro.hidden = st.formato !== 'story' && !roteiro.value;
@@ -149,6 +180,7 @@ export async function render(el) {
             h('label', {}, 'Foto no padrão da marca', selMoldura),
             h('label', {}, 'Assinatura da nota', assinatura),
             h('label', {}, 'Local e data da nota', localData),
+            h('label', { class: 'cheio' }, 'Itens da plataforma (separe por ;)', itens),
             h('label', {}, 'Chamada no fim da legenda', cta),
             h('label', { class: 'cheio' }, 'Hashtags fixas deste cliente', fixas)))),
       h('section', { class: 'ps-col ps-previa' },
@@ -158,6 +190,8 @@ export async function render(el) {
           h('label', {}, 'Modelo', selModelo),
           h('div', { class: 'grade-form' }, h('label', {}, 'Visual', selVar), h('label', {}, 'Lugar do logo', selPos)),
           moldura,
+          h('p', { class: 'dica nt-arraste' }, 'Dica: arraste o logo ou a foto direto na arte para mudar de lugar.'),
+          blocoLivre,
           h('div', { class: 'linha-btns' },
             h('button', { class: 'btn pri', type: 'button', onclick: baixar }, 'Baixar imagem'),
             podeCompartilhar ? h('button', { class: 'btn wa', type: 'button', onclick: compartilhar }, 'Compartilhar') : null,
@@ -259,12 +293,18 @@ export async function render(el) {
     if (st.logo && m.logo_fundo !== 'branco' && m.logo_fundo !== 'nenhum') m.logo_escuro = logoEscuro(st.logo);
     return st.logo;
   }
+  // tela da plataforma do cliente (modelo Plataforma): imagem cadastrada na marca
+  async function telaDaMarca() {
+    const m = marcaAtual(), src = st.modelo === 'plataforma' ? (m.plataforma_img || '') : '';
+    if (st.telaDe !== src) { st.telaDe = src; st.tela = src ? await carregaImg(src).catch(() => null) : null; }
+    return st.tela;
+  }
   async function desenhaEm(cv, formato = st.formato) {
     await carregaFontes();
-    const logo = await logoDaMarca();
+    const logo = await logoDaMarca(), tela = await telaDaMarca();
     return desenhaNoticia({ canvas: cv, formato, modelo: st.modelo, titulo: tituloArte.value.trim() || titulo.value.trim(), chapeu: chapeu.value, subtitulo: ['marca', 'editorial'].includes(st.modelo) && st.modeloPost ? '' : primeiraFrase(texto.value),
       marca: marcaAtual(), logo, imagem: st.img, ajuste: st.ajuste, destaque: destaque.value, botao: botao.value, parceiro: st.parceiro, moldura: selMoldura.value,
-      fundo: st.fundo, escurece: +escurece.value, variacao: selVar.value, logoPos: selPos.value || '',
+      fundo: st.fundo, ajusteFundo: st.ajusteFundo, escurece: +escurece.value, variacao: selVar.value, logoPos: selPos.value || '', logoLivre: st.logoLivre, tela, itens: itens.value,
       corpo: texto.value, assinatura: assinatura.value.trim() || assinaturaPadrao(), local_data: localData.value.trim() || localPadrao() });
   }
   function assinaturaPadrao() { const m = marcaAtual(); return 'Diretoria da ' + (m.sigla || m.nome || 'entidade'); }
@@ -304,7 +344,7 @@ export async function render(el) {
     const reg = { marca_id: m.id || null, marca_nome: m.nome || '', titulo: titulo.value.trim(), texto: texto.value, tags: st.tags, imagem: st.imgSrc ? await reduz(st.imgSrc, 1080, 'image/jpeg', 0.8) : null,
       ajuste: st.ajuste, modelo: st.modelo, formato: st.formato, modelo_post: st.modeloPost || null, chapeu: chapeu.value.trim(), cta: cta.value.trim(), legenda: leg.value,
       titulo_arte: tituloArte.value.trim(), destaque: destaque.value.trim(), botao: botao.value.trim(), moldura: selMoldura.value, assinatura: assinatura.value.trim(), local_data: localData.value.trim(),
-      fundo: st.fundoSrc ? await reduz(st.fundoSrc, 1080, 'image/jpeg', 0.75) : null, escurece: +escurece.value, variacao: selVar.value, logo_pos: selPos.value, roteiro: roteiro.value, parceiro: st.parceiroSrc || null, status, miniatura: await miniatura() };
+      fundo: st.fundoSrc ? await reduz(st.fundoSrc, 1080, 'image/jpeg', 0.75) : null, escurece: +escurece.value, variacao: selVar.value, logo_pos: selPos.value, logo_livre: st.logoLivre, ajuste_fundo: st.ajusteFundo, itens: itens.value.trim(), roteiro: roteiro.value, parceiro: st.parceiroSrc || null, status, miniatura: await miniatura() };
     try {
       const salvo = st.id ? await q(sb.from(T_NOT).update(reg).eq('id', st.id).select().single()) : await q(sb.from(T_NOT).insert(reg).select().single());
       st.id = salvo.id;
@@ -320,7 +360,7 @@ export async function render(el) {
   }
   function limparTudo() {
     titulo.value = ''; texto.value = ''; cta.value = ''; chapeu.value = ''; delete chapeu.dataset.editado;
-    tituloArte.value = ''; destaque.value = ''; botao.value = ''; selMoldura.value = 'larga'; assinatura.value = ''; localData.value = ''; roteiro.value = ''; selVar.value = 'auto'; selPos.value = ''; tiraFundo(); st.parceiro = null; st.parceiroSrc = ''; parcInfo.textContent = 'Convênios e parceiros: o logo vai num selo branco na arte.';
+    tituloArte.value = ''; destaque.value = ''; botao.value = ''; selMoldura.value = 'larga'; assinatura.value = ''; localData.value = ''; roteiro.value = ''; selVar.value = 'auto'; selPos.value = ''; itens.value = ''; st.logoLivre = null; pintaLivre(); tiraFundo(); st.parceiro = null; st.parceiroSrc = ''; parcInfo.textContent = 'Convênios e parceiros: o logo vai num selo branco na arte.';
     st.tags = []; st.id = null; st.modeloPost = null; st.legEditada = false; tiraImg(); pintaTags();
     titulo.dispatchEvent(new Event('input')); texto.dispatchEvent(new Event('input')); titulo.focus();
   }
@@ -336,7 +376,8 @@ export async function render(el) {
     titulo.value = n.titulo || ''; texto.value = n.texto || ''; cta.value = n.cta || ''; st.tags = [...(n.tags || [])];
     chapeu.value = n.chapeu || ''; if (n.chapeu) chapeu.dataset.editado = '1';
     tituloArte.value = n.titulo_arte || ''; destaque.value = n.destaque || ''; botao.value = n.botao || ''; selMoldura.value = n.moldura || 'larga';
-    assinatura.value = n.assinatura || ''; localData.value = n.local_data || ''; roteiro.value = n.roteiro || ''; selVar.value = n.variacao || 'auto'; selPos.value = n.logo_pos || '';
+    assinatura.value = n.assinatura || ''; localData.value = n.local_data || ''; roteiro.value = n.roteiro || ''; selVar.value = n.variacao || 'auto'; selPos.value = n.logo_pos || ''; itens.value = n.itens || '';
+    st.logoLivre = n.logo_livre || null; st.ajusteFundo = n.ajuste_fundo || { zoom: 1, x: 0, y: 0 }; pintaLivre();
     if (n.escurece) escurece.value = n.escurece;
     if (n.fundo) { st.fundoSrc = n.fundo; st.fundo = await carregaImg(n.fundo).catch(() => null); escurece.parentElement.hidden = !st.fundo; } else tiraFundo();
     if (n.parceiro) { st.parceiroSrc = n.parceiro; st.parceiro = await carregaImg(n.parceiro).catch(() => null); }
@@ -395,7 +436,7 @@ export async function render(el) {
       if (p.chapeu) { chapeu.value = p.chapeu; chapeu.dataset.editado = '1'; }
       st.modeloPost = p.modelo_post || null; if (p.modelo) { st.modelo = p.modelo; selModelo.value = p.modelo; }
       tituloArte.value = p.titulo_arte || ''; destaque.value = p.destaque || ''; botao.value = p.botao || ''; selMoldura.value = p.moldura || 'larga';
-      if (p.roteiro) roteiro.value = p.roteiro; if (p.variacao) selVar.value = p.variacao;
+      if (p.roteiro) roteiro.value = p.roteiro; if (p.variacao) selVar.value = p.variacao; if (p.itens) itens.value = p.itens;
       if (p.formato) poeFormato(p.formato);
       if (p.pedeParceiro || p.pedeFoto || p.destaque || p.botao) el.querySelector('.nt-mais').open = true;
       if (p.pedeParceiro) parcInfo.textContent = 'Este modelo pede o logo do parceiro: clique em "Logo do parceiro".';

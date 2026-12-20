@@ -47,6 +47,18 @@ export const MODELOS_POST = [
   { id: 'nota-agradecimento', cat: 'notas', nome: 'Nota de agradecimento', chapeu: 'Agradecimento', tags: ['Gratidão'], campos: ['a quem', 'motivo'], arte: NOTA,
     titulo: 'Nota de agradecimento', texto: 'A {marca} agradece publicamente [a quem] [motivo].\n\nAtitudes assim fortalecem a nossa causa e fazem a diferença na vida de quem representamos.' },
 
+  // ---------- plataforma do cliente (não a da Cotidiana): "já conhece?" ----------
+  // valores padrão saem da marca (endereço, nome, funções); a arte mostra a tela da plataforma num celular
+  { id: 'plataforma-conhece', cat: 'divulgacao', nome: 'Já conhece a nossa plataforma?', chapeu: 'Já conhece?', tags: ['Plataforma', 'Novidade'], campos: ['plataforma', 'endereço', 'funções'],
+    padroes: { plataforma: 'plataforma_nome', endereço: 'plataforma', funções: 'plataforma_itens' }, arte: { modelo: 'plataforma', titulo: 'Já conhece a [plataforma]?', botao: '[endereço]', itens: '[funções]' },
+    titulo: 'Já conhece a [plataforma]?', texto: 'Já conhece a [plataforma]? Tudo o que você precisa, num lugar só:\n\n✅ [funções]\n\nAcesse: [endereço]' },
+  { id: 'plataforma-funcao', cat: 'divulgacao', nome: 'Você sabia? (função da plataforma)', chapeu: 'Você sabia?', tags: ['Plataforma', 'Dica'], campos: ['função', 'endereço'],
+    padroes: { endereço: 'plataforma' }, arte: { modelo: 'plataforma', titulo: 'Você sabia que dá para [função]?', botao: '[endereço]' },
+    titulo: 'Você sabia que dá para [função]?', texto: 'Você sabia? Na plataforma da {marca} dá para [função], sem sair de casa.\n\nAcesse: [endereço]' },
+  { id: 'plataforma-passo', cat: 'reels', nome: 'Story: como usar a plataforma', formato: 'story', chapeu: 'Passo a passo', tags: ['Plataforma', 'Tutorial'], campos: ['o que fazer', 'endereço'],
+    padroes: { endereço: 'plataforma' }, arte: { modelo: 'plataforma', titulo: 'Como [o que fazer]', botao: '[endereço]', itens: '1. Acesse o site; 2. Entre com seu login; 3. Pronto!' },
+    titulo: 'Como [o que fazer] na plataforma', texto: 'Passo a passo: como [o que fazer] na plataforma da {marca}.\n\n1. Acesse [endereço]\n2. Entre com seu login\n3. Pronto!',
+    roteiro: ['GANCHO (0–3 s): "Em 30 segundos você aprende a [o que fazer]."', 'TELA (3–25 s): grave a tela do celular fazendo o passo a passo, com setas e texto em cada toque.', 'FIM: endereço [endereço] na tela + "Salve para não esquecer".'] },
   // ---------- vídeos e reels para qualquer cliente (com roteiro) ----------
   { id: 'reels-depoimento', cat: 'reels', nome: 'Reels: depoimento de cliente', formato: 'story', chapeu: 'Quem usa, recomenda', tags: ['Depoimento', 'Clientes'], campos: ['cliente', 'frase'],
     arte: { botao: 'Veja o depoimento' }, titulo: '"[frase]"', texto: '"[frase]" — [cliente]\n\nObrigado pela confiança! Quer ter a mesma experiência? Chame a {marca}.',
