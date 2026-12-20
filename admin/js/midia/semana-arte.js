@@ -1,50 +1,49 @@
-// Arte das opções da Semana de mídias: story e capa de reels em 9:16 (1080×1920).
-// O miolo é a arte 4:5 da marca (mesma do feed), centralizada: fica fora das áreas que o Instagram
-// cobre no story (topo e rodapé) e é exatamente o recorte que a capa do reels mostra no perfil.
-import { desenhaNoticia } from '../noticias/arte.js';
+// Arte das opções da Semana de mídias: story e capa de reels em 9:16 (1080×1920), desenhadas direto no
+// formato story de noticias/arte.js (respeita a área que o Instagram cobre em cima e embaixo).
+// Foto arrastada para a opção vira fundo (editorial/marca) ou a arte inteira ("arte pronta").
+import { desenhaNoticia, VARIACOES, variacaoPara } from '../noticias/arte.js';
 
-export const W = 1080, H = 1920, FEED = 1350;
+export const W = 1080, H = 1920;
+export const ESTILOS = [
+  { v: 'marca', r: 'Institucional', d: 'Padrão da marca, com brasão/logo e assinatura' },
+  { v: 'editorial', r: 'Editorial', d: 'Foto grande e título forte, visual de revista' },
+  { v: 'destaque', r: 'Destaque', d: 'Palavra ou número grande em destaque' },
+  { v: 'texto', r: 'Tipográfico', d: 'Só texto, direto ao ponto' },
+];
+export const nomeEstilo = v => ESTILOS.find(e => e.v === v)?.r || v;
 
-// opts: { opcao, tipo, marca, logo }
-export function desenhaOpcao(canvas, { opcao: o, tipo, marca = {}, logo = null }) {
-  const miolo = document.createElement('canvas');
-  const modelo = o.estilo === 'texto' ? 'texto' : 'marca';
-  const destaque = o.estilo === 'destaque' ? (o.destaque || o.chapeu || '') : '';
-  desenhaNoticia({ canvas: miolo, formato: 'feed', modelo, titulo: o.titulo || ' ', chapeu: o.chapeu, destaque, botao: o.botao,
-    subtitulo: tipo === 'story' ? o.texto : '', marca, logo });
-  canvas.width = W; canvas.height = H;
-  const ctx = canvas.getContext('2d');
-  // fundo: a própria arte ampliada, desfocada e escurecida
-  ctx.fillStyle = marca.cor1 || '#0f2d52'; ctx.fillRect(0, 0, W, H);
-  ctx.save();
-  if ('filter' in ctx) ctx.filter = 'blur(36px) brightness(0.55)';
-  const e = H / FEED; ctx.drawImage(miolo, (W - W * e) / 2, 0, W * e, H);
-  ctx.restore();
-  ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(0, 0, W, H);
-  const y = (H - FEED) / 2;
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 40; ctx.drawImage(miolo, 0, y); ctx.restore();
-  if (tipo === 'reels') { // selo de play discreto no canto, só para identificar a capa
-    const cx = W - 110, cy = y - 90, r = 46;
-    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = marca.cor1 || '#0f2d52'; ctx.beginPath(); ctx.moveTo(cx - 14, cy - 22); ctx.lineTo(cx + 24, cy); ctx.lineTo(cx - 14, cy + 22); ctx.closePath(); ctx.fill();
+// opts: { opcao, tipo, marca, logo, foto (Image), pronta (Image) }
+export function desenhaOpcao(canvas, { opcao: o, tipo, marca = {}, logo = null, foto = null, pronta = null }) {
+  if (pronta) {
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d'), e = Math.max(W / pronta.width, H / pronta.height);
+    ctx.drawImage(pronta, (W - pronta.width * e) / 2, (H - pronta.height * e) / 2, pronta.width * e, pronta.height * e);
+    return canvas;
   }
+  const est = o.estilo || 'marca';
+  const modelo = est === 'editorial' ? 'editorial' : est === 'texto' ? (foto ? 'foto' : 'texto') : 'marca';
+  const variacao = o.variacao && VARIACOES.some(v => v.v === o.variacao) ? o.variacao : variacaoPara((o.uid || '') + o.titulo, marca);
+  desenhaNoticia({ canvas, formato: 'story', modelo, variacao, titulo: o.titulo || ' ', chapeu: o.chapeu,
+    destaque: est === 'destaque' ? (o.destaque || o.chapeu || '') : '', botao: o.botao,
+    subtitulo: tipo === 'story' ? o.texto : '', marca, logo,
+    imagem: modelo === 'editorial' || modelo === 'foto' ? foto : null, fundo: modelo === 'marca' ? foto : null, escurece: 0.7 });
   return canvas;
 }
 
-// Imagem final (JPEG) e miniatura
 export const jpeg = (canvas, q = 0.84) => canvas.toDataURL('image/jpeg', q);
-export function miniatura(fonte, larg = 216) {
+export function miniatura(fonte, larg = 240) {
   const c = document.createElement('canvas'); c.width = larg; c.height = Math.round(larg * H / W);
-  c.getContext('2d').drawImage(fonte, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.72);
+  c.getContext('2d').drawImage(fonte, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.74);
 }
-// Imagem enviada pela equipe (feita no Canva, Photoshop...): ajusta para 1080×1920 cobrindo
-export async function ajustaEnviada(arquivo) {
+// Foto/arte enviada pela equipe (arrastada ou escolhida): reduz para no máximo 1440 px e guarda em JPEG
+export async function preparaImagem(arquivo) {
+  if (!arquivo || !/^image\//.test(arquivo.type)) throw new Error('Arraste uma imagem (JPG, PNG ou WebP).');
   const url = URL.createObjectURL(arquivo);
   try {
     const img = await new Promise((ok, falha) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => falha(new Error('Imagem inválida.')); i.src = url; });
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const ctx = c.getContext('2d'), e = Math.max(W / img.width, H / img.height);
-    ctx.drawImage(img, (W - img.width * e) / 2, (H - img.height * e) / 2, img.width * e, img.height * e);
-    return jpeg(c, 0.86);
+    const e = Math.min(1, 1440 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * e); c.height = Math.round(img.height * e);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.86);
   } finally { URL.revokeObjectURL(url); }
 }

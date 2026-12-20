@@ -6,11 +6,9 @@ import { eAspra } from '../noticias/marcas.js';
 
 export const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 export const TIPOS = [{ v: 'story', r: 'Story' }, { v: 'reels', r: 'Reels' }];
-export const ESTILOS = [
-  { v: 'marca', r: 'Institucional (padrão da marca)' },
-  { v: 'destaque', r: 'Destaque grande' },
-  { v: 'texto', r: 'Tipográfico (só texto)' },
-];
+// Estilo padrão de cada uma das 3 opções (lista completa em semana-arte.js)
+export const ESTILOS_PADRAO = ['marca', 'editorial', 'destaque'];
+export const novoUid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
 // 3 horários por tipo (um para cada opção). Sábado tem rotina diferente.
 const HORAS = {
   story: { util: ['07:30', '12:00', '19:30'], sab: ['09:00', '12:30', '18:00'] },
@@ -179,7 +177,7 @@ export function montaSemana(marca, segunda) {
       const hs = horarios(t.v, i);
       slots[t.v] = { escolhida: null, status: null, obs: '', opcoes: [0, 1, 2].map(k => {
         const v = com ? variacaoData(com, k, marca) : L.v[k];
-        return { estilo: ESTILOS[k].v, horario: hs[k], chapeu: v.chapeu || '', titulo: v.titulo || '', destaque: v.destaque || '', botao: v.botao || '',
+        return { uid: novoUid(), estilo: ESTILOS_PADRAO[k], horario: hs[k], chapeu: v.chapeu || '', titulo: v.titulo || '', destaque: v.destaque || '', botao: v.botao || '',
           texto: t.v === 'story' ? (v.story || '') : (v.reels || ''), legenda: com && v.legenda ? v.legenda : legendaDe(v, L.tema, marca, t.v) };
       }) };
     }
