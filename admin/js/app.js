@@ -9,6 +9,7 @@ const raiz = document.getElementById('app');
 const MODULOS = [
   { id: 'painel', rot: 'Painel', ico: 'M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z', arq: 'painel' },
   { id: 'dia', rot: 'Organização do dia', ico: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9', arq: 'dia' },
+  { id: 'atendimento', rot: 'Atendimento', ico: 'M7 9h10M7 13h6M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z', arq: 'atendimento' },
   { id: 'agenda', rot: 'Agenda', ico: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', arq: 'agenda' },
   { id: 'clientes', rot: 'Clientes e leads', ico: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8', arq: 'cadastros' },
   { id: 'contratos', rot: 'Contratos fechados', ico: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4', arq: 'cadastros' },
@@ -17,7 +18,7 @@ const MODULOS = [
   { id: 'caixa', rot: 'Caixa', ico: 'M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6', arq: 'caixa' },
   { id: 'plataformas', rot: 'Plataformas e redes', ico: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20', arq: 'cadastros' },
   { id: 'mensagens', rot: 'Mensagens e automações', ico: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z', arq: 'mensagens' },
-  { id: 'pesar', rot: 'Robô de artes de pesar', ico: 'M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM12 7v6M9.5 9.5h5M8 17h8', arq: 'pesar' },
+  { id: 'midia', rot: 'Mídia', ico: 'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM3 16l5-5 4 4 3-3 6 6M15.5 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z', arq: 'midia' },
   { id: 'captacao', rot: 'Robô de captação', ico: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3', arq: 'captacao' },
   { id: 'mapa', rot: 'Mapa e potencial', ico: 'M1 6v16l7-4 8 4 7-4V2l-7 4-8-4zM8 2v16M16 6v16', arq: 'mapa' },
   { id: 'cofre', rot: 'Cofre de senhas', ico: 'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11V7a5 5 0 0 1 10 0v4', arq: 'cofre' },
@@ -237,6 +238,8 @@ const cache = {};
 async function navega() {
   if (!membro) return;
   const id = (location.hash.match(/^#\/([\w-]+)/) || [])[1] || 'painel';
+  // endereços antigos: robô de pesar e notícias agora ficam dentro de Mídia
+  if (id === 'pesar' || id === 'noticias') { location.replace('#/midia/' + id); return; }
   const m = MODULOS.find(x => x.id === id) || MODULOS[0];
   document.querySelectorAll('.menu a').forEach(a => a.classList.toggle('ativo', a.dataset.id === m.id));
   document.getElementById('tituloModulo').textContent = m.rot;

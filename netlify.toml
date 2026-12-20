@@ -1,11 +1,11 @@
 [build]
   publish = "."
 
-# Robô de artes de pesar no WhatsApp: desenha a arte no servidor (fontes e marcas vão junto)
+# Robô de posts do WhatsApp: desenha a arte no servidor (fontes e marcas vão junto)
 [functions]
   node_bundler = "esbuild"
   external_node_modules = ["@napi-rs/canvas"]
-  included_files = ["admin/fontes/*.ttf", "netlify/pesar/marcas.json"]
+  included_files = ["admin/fontes/*.ttf", "netlify/robo/marcas.json"]
 
 # Arquivos internos do repositório não são publicados no site
 [[redirects]]
@@ -34,6 +34,12 @@
 
 [[redirects]]
   from = "/package*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/conector/*"
   to = "/404.html"
   status = 404
   force = true
