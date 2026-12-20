@@ -11,6 +11,7 @@ export const ABAS = [
   { id: 'noticias', r: 'Notícias e posts', arq: 'noticias' },
   { id: 'pesar', r: 'Pesar', arq: 'pesar' },
   { id: 'robo', r: 'Robô WhatsApp', arq: 'robo' },
+  { id: 'marcas', r: 'Logos e imagens', arq: 'marcas-midia' },
   { id: 'analise', r: 'Análise', arq: 'analise' },
 ];
 const STATUS = { rascunho: ['Rascunho', '#6f879b'], aguardando: ['Aguardando aprovação', '#e0a43a'], aprovada: ['Aprovado', '#0fc0ac'], postada: ['Postado', '#2f7fd0'], recusada: ['Recusado', '#e2654f'] };
@@ -35,6 +36,7 @@ async function fila(el) {
   const aguardando = h('div', { class: 'cartoes ps-hist' });
   const aprovados = h('div', { class: 'cartoes ps-hist' });
   const recusados = h('div', { class: 'cartoes ps-hist' });
+  const publicados = h('div', { class: 'md-pub' });
   const semanas = h('div', { class: 'md-semanas' });
   const btTodos = h('button', { class: 'btn mini pri', type: 'button', hidden: true, onclick: aprovaTodos }, 'Aprovar todos');
   const topoRec = h('div', { class: 'ps-hist-topo', hidden: true }, h('h2', {}, 'Recusados (refazer)'));
@@ -45,7 +47,8 @@ async function fila(el) {
     resumo, semanas,
     h('div', { class: 'ps-hist-topo' }, h('h2', {}, 'Aguardando aprovação'), btTodos), aguardando,
     h('div', { class: 'ps-hist-topo' }, h('h2', {}, 'Aprovados, falta postar')), aprovados,
-    topoRec, recusados);
+    topoRec, recusados,
+    h('div', { class: 'ps-hist-topo' }, h('h2', {}, 'Já publicados'), h('small', { class: 'dica' }, 'Últimos 90 dias, para não repetir')), publicados);
 
   let itens = [], semanasRec = [];
   async function carrega(buscar = false) {
@@ -83,6 +86,11 @@ async function fila(el) {
     const rec = vis.filter(i => i.status === 'recusada').slice(0, 12);
     topoRec.hidden = !rec.length; limpa(recusados).append(...rec.map(cartao));
     btTodos.hidden = n('aguardando') < 2;
+    const lim = Date.now() - 90 * 864e5;
+    const pub = vis.filter(i => i.status === 'postada' && new Date(i.em || 0) >= lim);
+    limpa(publicados).append(...(pub.length ? pub.map(i => h('button', { type: 'button', class: 'md-pub-item', title: 'Ver maior', onclick: () => i.mini && amplia(i) },
+      i.mini ? h('img', { src: i.mini, alt: '', loading: 'lazy' }) : h('span', { class: 'md-pub-sem' }, '—'),
+      h('span', {}, h('strong', {}, i.titulo || 'Post'), h('small', {}, [i.marca, dataHoraBR(i.em)].filter(Boolean).join(' · '))))) : [h('p', { class: 'vazio' }, 'Nada marcado como postado ainda. Depois de postar, clique em "Marcar postado" para entrar no histórico.')]));
     pintaSemanas();
   }
   // Semana de mídias: situação da semana atual e da próxima de cada cliente, para decidir rápido

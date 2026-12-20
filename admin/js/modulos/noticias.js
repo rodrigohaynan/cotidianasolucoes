@@ -1,7 +1,8 @@
 // Notícias: título > texto > tags > imagem. O painel já sugere a arte do post de feed do Instagram
 // (com a identidade do cliente) e a legenda dentro dos limites do Instagram, e manda para aprovação.
 import { sb, q } from '../supa.js';
-import { h, limpa, toast, confirma, copia, waLink, dataHoraBR, carregando, erroEm } from '../ui.js';
+import { h, limpa, toast, confirma, copia, waLink, dataHoraBR, carregando, erroEm, modal } from '../ui.js';
+import { escolheDoBanco } from './marcas-midia.js';
 import { carregaFontes } from '../fontes-arte.js';
 import { desenhaNoticia, FORMATOS_N, MODELOS, VARIACOES, POSICOES_LOGO, visuaisDa } from '../noticias/arte.js';
 import { geraLegenda, confere, separaTags, hashtag, montaHashtags, primeiraFrase, conta, LIMITE_LEGENDA, LIMITE_HASHTAGS, ANTES_DO_MAIS } from '../noticias/legenda.js';
@@ -165,6 +166,7 @@ export async function render(el) {
         passo(3, 'Tags', chips, tagIn, infoTags),
         passo(4, 'Imagem',
           h('div', { class: 'linha-btns' }, h('button', { class: 'btn sec', type: 'button', onclick: () => imgArq.click() }, 'Escolher imagem'),
+            h('button', { class: 'btn sec', type: 'button', onclick: async () => { const src = await escolheDoBanco(marcaAtual(), modal); if (src) poeImg(src); } }, 'Banco de imagens do cliente'),
             h('button', { class: 'btn mini sec', type: 'button', onclick: tiraImg }, 'Tirar imagem'), imgArq),
           imgInfo, ajustes,
           h('div', { class: 'linha-btns nt-parc' }, h('button', { class: 'btn sec', type: 'button', onclick: () => parcArq.click() }, 'Logo do parceiro'),

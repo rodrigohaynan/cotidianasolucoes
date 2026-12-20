@@ -3,7 +3,7 @@ import { sb, q } from '../supa.js';
 import { MARCAS_INICIAIS } from '../modulos/pesar.js';
 
 const T = 'crm_artes_marcas';
-const LOGO_V = 'v2-sem-fundo'; // mude quando trocar os arquivos de admin/img/marcas/ para os painéis atualizarem
+const LOGO_V = 'v3-oficial'; // mude quando trocar os arquivos de admin/img/marcas/ para os painéis atualizarem
 // Padrão visual da ASPRA-MS conferido no Instagram @aspra.ms (dez/2026): verde e dourado, assinatura "ASPRA somos todos nós."
 export const PADRAO_ASPRA = { cor1: '#0b5a2f', cor2: '#f5cf5c', slogan: 'ASPRA somos todos nós.', hashtags_noticias: '#asprams #somostodosnos' };
 export const eAspra = m => /aspra/i.test(`${m?.nome || ''} ${m?.sigla || ''} ${m?.palavras || ''}`);

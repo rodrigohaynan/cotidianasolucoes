@@ -1,8 +1,9 @@
 // Posts padrão: modelos prontos com a marca do cliente. "Usar" leva o modelo preenchido para o editor de Notícias e posts.
+import { sb, q } from '../supa.js';
 import { h, limpa, modal, carregando, erroEm } from '../ui.js';
 import { carregaFontes } from '../fontes-arte.js';
 import { desenhaNoticia, variacaoPara } from '../noticias/arte.js';
-import { MODELOS_POST, CATEGORIAS, proximaData, diasAte, preenche, EXEMPLOS, roteiroDe } from '../noticias/modelos.js';
+import { MODELOS_POST, CATEGORIAS, proximaData, diasAte, preenche, EXEMPLOS, roteiroDe, serveParaMarca, fraseDaSemana } from '../noticias/modelos.js';
 import { carregaMarcas, eAspra } from '../noticias/marcas.js';
 
 // Exemplos nos campos que o modelo pede
@@ -36,7 +37,7 @@ export async function render(el) {
 
   const marcaAtual = () => marcas.find(m => m.id === selMarca.value) || marcas[0] || {};
   // valores que já vêm da marca (endereço da plataforma, nome, funções...)
-  const daMarca = (m, mc) => Object.fromEntries(Object.entries(m.padroes || {}).map(([c, k]) => [c, mc[k] || '']).filter(([, v]) => v));
+  const daMarca = (m, mc) => Object.fromEntries(Object.entries(m.padroes || {}).map(([c, k]) => [c, k === '@frase' ? fraseDaSemana(mc) : k === '@frase2' ? fraseDaSemana(mc, new Date(), 3) : mc[k] || '']).filter(([, v]) => v));
   // listas "a; b; c" viram uma linha por item na legenda (depois do ✅)
   const naLegenda = v => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, String(x).includes(';') ? String(x).split(';').map(t => t.trim()).filter(Boolean).join('\n✅ ') : x]));
   const ePlataforma = m => m.arte?.modelo === 'plataforma';
@@ -45,6 +46,9 @@ export async function render(el) {
 
   // miniaturas com a marca do cliente (desenhadas uma vez por marca)
   const minis = new Map();
+  // histórico: modelos já usados por este cliente nos últimos 60 dias (aparecem por último, com a data)
+  let usados = [];
+  const usadoEm = m => { const mc = marcaAtual(); const u = usados.find(n => n.modelo_post === m.id && (n.marca_id === mc.id || n.marca_nome === mc.nome)); return u ? new Date(u.criado_em) : null; };
   let logo = null, logoDe = '';
   async function mini(m) {
     const mc = marcaAtual(), chave = mc.id + '|' + m.id;
@@ -66,7 +70,8 @@ export async function render(el) {
     mini(m).then(u => { img.src = u; });
     const cat = CATEGORIAS.find(c => c.v === m.cat);
     return h('article', { class: 'cartao pp-item' + (m.marcas ? ' exclusivo' : '') }, img,
-      m.marcas || m.seg ? h('span', { class: 'pp-selo' }, m.marcas ? 'Padrão ' + (marcaAtual().sigla || marcaAtual().nome) : 'Para ' + (marcaAtual().sigla || marcaAtual().nome)) : null,
+      usadoEm(m) ? h('span', { class: 'pp-selo usado' }, 'Usado em ' + usadoEm(m).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })) :
+      m.marcas || m.seg || m.segs ? h('span', { class: 'pp-selo' }, m.marcas ? 'Padrão ' + (marcaAtual().sigla || marcaAtual().nome) : 'Para ' + (marcaAtual().sigla || marcaAtual().nome)) : null,
       h('header', {}, h('h3', {}, m.nome), h('small', {}, extra || (m.formato === 'story' ? 'Story / Reels 9:16' : cat?.r) || '')),
       h('button', { class: 'btn mini pri', type: 'button', onclick: () => usar(m) }, 'Usar modelo'));
   }
@@ -74,8 +79,8 @@ export async function render(el) {
   const segmento = () => marcaAtual().segmento || (eAspra(marcaAtual()) ? 'associacao' : '');
   // "Já conhece a nossa plataforma?" só para quem tem plataforma própria cadastrada (a da Cotidiana não entra)
   const temPlataforma = () => !!(marcaAtual().plataforma || marcaAtual().plataforma_img);
-  const doCliente = () => MODELOS_POST.filter(m => (!m.marcas || (m.marcas === 'aspra' && eAspra(marcaAtual()))) && (!m.seg || m.seg === segmento()) && (!ePlataforma(m) || temPlataforma()))
-    .sort((a, b) => ((b.marcas || b.seg) ? 1 : 0) - ((a.marcas || a.seg) ? 1 : 0));
+  const doCliente = () => MODELOS_POST.filter(m => serveParaMarca(m, { ...marcaAtual(), segmento: segmento() }) && (!ePlataforma(m) || temPlataforma()))
+    .sort((a, b) => (usadoEm(a) ? 1 : 0) - (usadoEm(b) ? 1 : 0) || ((b.marcas || b.seg) ? 1 : 0) - ((a.marcas || a.seg) ? 1 : 0));
   function pintaChips() {
     const tem = new Set(doCliente().map(m => m.cat));
     chips.querySelectorAll('button').forEach(b => { b.hidden = !!b.dataset.c && !tem.has(b.dataset.c); });
@@ -115,6 +120,9 @@ export async function render(el) {
   carregando(grade);
   try {
     marcas = await carregaMarcas();
+    const desde = Date.now() - 60 * 864e5;
+    usados = (await q(sb.from('crm_noticias').select('modelo_post,marca_id,marca_nome,criado_em,status').order('criado_em', { ascending: false }).limit(300)).catch(() => []))
+      .filter(n => n.modelo_post && n.status !== 'recusada' && new Date(n.criado_em) >= desde);
     selMarca.append(...marcas.map(m => h('option', { value: m.id }, m.nome)));
     const salva = sessionStorage.getItem('midia-marca');
     if (marcas.some(m => m.id === salva)) selMarca.value = salva;

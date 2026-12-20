@@ -11,6 +11,19 @@ function pascoa(ano) { // algoritmo de Meeus
 }
 const domingo = (ano, mes, n) => { const d = new Date(ano, mes - 1, 1); d.setDate(1 + ((7 - d.getDay()) % 7) + 7 * (n - 1)); return d; };
 
+// O modelo serve para este cliente? Cada cliente vê só o que faz sentido para o ramo dele:
+// marcas = exclusivo de um cliente (ex.: 'aspra'); seg/segs = só para esses ramos (notas oficiais são de associação, como a ASPRA);
+// uf = só para clientes daquele estado (cidade "Campo Grande-MS"); naoPara = o cliente já tem versão própria.
+const ehAspra = m => /aspra/i.test(`${m?.nome || ''} ${m?.sigla || ''} ${m?.palavras || ''}`);
+export function serveParaMarca(m, marca = {}) {
+  const seg = marca.segmento || (ehAspra(marca) ? 'associacao' : '');
+  if (m.marcas && !(m.marcas === 'aspra' && ehAspra(marca))) return false;
+  if (m.naoPara === 'aspra' && ehAspra(marca)) return false;
+  if (m.seg && m.seg !== seg) return false;
+  if (m.segs && !m.segs.includes(seg)) return false;
+  if (m.uf && !new RegExp('[-/ ]' + m.uf + '$', 'i').test(String(marca.cidade || '').trim())) return false;
+  return true;
+}
 // Tipo de cliente: decide quais modelos de nicho aparecem (seg no modelo). Sem seg = serve para todos.
 export const SEGMENTOS = [
   { v: '', r: 'Geral' }, { v: 'associacao', r: 'Associação / entidade de classe' }, { v: 'imobiliaria', r: 'Imobiliária / imóveis' },
@@ -29,22 +42,23 @@ export const CATEGORIAS = [
   { v: 'avisos', r: 'Avisos e comunicados' },
   { v: 'eventos', r: 'Eventos e convites' },
   { v: 'relacionamento', r: 'Relacionamento' },
+  { v: 'semana', r: 'Início de semana e frases' },
 ];
 
 const NOTA = { modelo: 'nota' };
 export const MODELOS_POST = [
   // ---------- notas oficiais (texto completo na arte, tom formal) ----------
-  { id: 'nota-repudio', cat: 'notas', nome: 'Nota de repúdio', chapeu: 'Nota de repúdio', tags: ['Nota de repúdio', 'Posicionamento'], campos: ['contra o quê', 'o que aconteceu'], arte: NOTA,
+  { id: 'nota-repudio', segs: ['associacao'], naoPara: 'aspra', cat: 'notas', nome: 'Nota de repúdio', chapeu: 'Nota de repúdio', tags: ['Nota de repúdio', 'Posicionamento'], campos: ['contra o quê', 'o que aconteceu'], arte: NOTA,
     titulo: 'Nota de repúdio', texto: 'A {marca} vem a público manifestar seu veemente repúdio [contra o quê].\n\n[o que aconteceu]\n\nNão aceitaremos qualquer forma de desrespeito. Seguiremos atentos e firmes, cobrando das autoridades competentes as providências cabíveis.' },
-  { id: 'nota-oficial', cat: 'notas', nome: 'Nota oficial', chapeu: 'Nota oficial', tags: ['Nota oficial', 'Comunicado'], campos: ['assunto', 'posicionamento'], arte: NOTA,
+  { id: 'nota-oficial', segs: ['associacao'], naoPara: 'aspra', cat: 'notas', nome: 'Nota oficial', chapeu: 'Nota oficial', tags: ['Nota oficial', 'Comunicado'], campos: ['assunto', 'posicionamento'], arte: NOTA,
     titulo: 'Nota oficial', texto: 'A {marca}, por meio de sua diretoria, vem a público se manifestar sobre [assunto].\n\n[posicionamento]\n\nSeguimos à disposição pelos canais oficiais.' },
-  { id: 'nota-esclarecimento', cat: 'notas', nome: 'Nota de esclarecimento', chapeu: 'Esclarecimento', tags: ['Esclarecimento', 'Comunicado'], campos: ['o que está circulando', 'o que é verdade'], arte: NOTA,
+  { id: 'nota-esclarecimento', segs: ['associacao'], cat: 'notas', nome: 'Nota de esclarecimento', chapeu: 'Esclarecimento', tags: ['Esclarecimento', 'Comunicado'], campos: ['o que está circulando', 'o que é verdade'], arte: NOTA,
     titulo: 'Nota de esclarecimento', texto: 'Diante de informações que vêm circulando sobre [o que está circulando], a {marca} esclarece:\n\n[o que é verdade]\n\nPedimos que todos confiram as informações apenas pelos nossos canais oficiais antes de compartilhar.' },
-  { id: 'nota-solidariedade', cat: 'notas', nome: 'Nota de solidariedade / apoio', chapeu: 'Nota de solidariedade', tags: ['Solidariedade', 'Apoio'], campos: ['a quem', 'motivo'], arte: NOTA,
+  { id: 'nota-solidariedade', segs: ['associacao'], cat: 'notas', nome: 'Nota de solidariedade / apoio', chapeu: 'Nota de solidariedade', tags: ['Solidariedade', 'Apoio'], campos: ['a quem', 'motivo'], arte: NOTA,
     titulo: 'Nota de solidariedade', texto: 'A {marca} manifesta sua solidariedade [a quem] [motivo].\n\nNeste momento, nos colocamos à disposição para o que for preciso. Seguimos juntos.' },
-  { id: 'nota-pesar-institucional', cat: 'notas', nome: 'Nota de pesar (autoridade ou parceiro)', chapeu: 'Nota de pesar', tags: ['Nota de pesar', 'Luto'], campos: ['nome', 'quem foi'], arte: NOTA,
+  { id: 'nota-pesar-institucional', segs: ['associacao'], cat: 'notas', nome: 'Nota de pesar (autoridade ou parceiro)', chapeu: 'Nota de pesar', tags: ['Nota de pesar', 'Luto'], campos: ['nome', 'quem foi'], arte: NOTA,
     titulo: 'Nota de pesar', texto: 'A {marca} lamenta profundamente o falecimento de [nome], [quem foi].\n\nNeste momento de dor, nos solidarizamos com familiares, amigos e colegas, e rogamos a Deus que conforte o coração de todos.' },
-  { id: 'nota-agradecimento', cat: 'notas', nome: 'Nota de agradecimento', chapeu: 'Agradecimento', tags: ['Gratidão'], campos: ['a quem', 'motivo'], arte: NOTA,
+  { id: 'nota-agradecimento', segs: ['associacao'], cat: 'notas', nome: 'Nota de agradecimento', chapeu: 'Agradecimento', tags: ['Gratidão'], campos: ['a quem', 'motivo'], arte: NOTA,
     titulo: 'Nota de agradecimento', texto: 'A {marca} agradece publicamente [a quem] [motivo].\n\nAtitudes assim fortalecem a nossa causa e fazem a diferença na vida de quem representamos.' },
 
   // ---------- plataforma do cliente (não a da Cotidiana): "já conhece?" ----------
@@ -136,6 +150,22 @@ export const MODELOS_POST = [
   { id: 'story-enquete', cat: 'reels', nome: 'Story: pergunta / enquete', formato: 'story', chapeu: 'Queremos ouvir você', tags: ['Enquete'], campos: ['pergunta'],
     arte: { botao: 'Responda na caixinha' },
     titulo: '[pergunta]', texto: '[pergunta]\n\nResponda na caixinha do story!' },
+  // ---------- início de semana, bom dia e frases (a frase muda toda semana e combina com o ramo do cliente) ----------
+  { id: 'boa-semana', cat: 'semana', nome: 'Boa semana (segunda)', chapeu: 'Boa semana', tags: ['Boa semana', 'Segunda-feira'], campos: ['frase'], padroes: { frase: '@frase' },
+    arte: { modelo: 'marca', titulo: '[frase]', destaque: 'Boa semana!' },
+    titulo: 'Boa semana!', texto: 'Bom dia e boa semana! ☀️\n\n[frase]\n\nConte com a {marca} nesta semana.' },
+  { id: 'bom-dia-story', cat: 'semana', nome: 'Story: bom dia', formato: 'story', chapeu: 'Bom dia', tags: ['Bom dia'], campos: ['frase'], padroes: { frase: '@frase' },
+    arte: { modelo: 'marca', titulo: 'Bom dia!', destaque: '', botao: '[frase]' },
+    titulo: 'Bom dia!', texto: 'Bom dia! ☀️ [frase]' },
+  { id: 'frase-semana', cat: 'semana', nome: 'Frase da semana', chapeu: 'Frase da semana', tags: ['Reflexão', 'Motivação'], campos: ['frase'], padroes: { frase: '@frase' },
+    arte: { modelo: 'marca', titulo: '"[frase]"' },
+    titulo: '[frase]', texto: '[frase]\n\nSalve e compartilhe com quem precisa ler isso hoje. 💬' },
+  { id: 'meio-semana', cat: 'semana', nome: 'Quarta: força para o resto da semana', formato: 'story', chapeu: 'Metade da semana', tags: ['Quarta-feira'], campos: ['frase'], padroes: { frase: '@frase2' },
+    arte: { modelo: 'marca', titulo: 'Metade da semana já foi!', botao: '[frase]' },
+    titulo: 'Metade da semana já foi!', texto: 'Metade da semana já foi! 💪 [frase]' },
+  { id: 'bom-fim-semana', cat: 'semana', nome: 'Sexta: bom fim de semana', chapeu: 'Sextou', tags: ['Fim de semana', 'Sexta-feira'], campos: [],
+    arte: { modelo: 'marca', titulo: 'Bom fim de semana!', destaque: 'Sextou!' },
+    titulo: 'Bom fim de semana!', texto: 'Sextou! 🙌 A {marca} deseja a todos um ótimo fim de semana, com descanso e tempo com quem a gente ama.\n\nNa segunda, estamos de volta.' },
   // ---------- datas ----------
   { id: 'ano-novo', cat: 'datas', nome: 'Ano Novo', quando: '01-01', chapeu: 'Feliz Ano Novo', tags: ['Ano Novo', 'Feliz Ano Novo'],
     titulo: 'Feliz Ano Novo!', texto: 'Que o novo ano chegue com saúde, paz e muitas conquistas. Obrigado por caminhar com a {marca} em mais um ano.\n\nSeguimos juntos!' },
@@ -149,15 +179,15 @@ export const MODELOS_POST = [
     titulo: 'Feliz Dia das Mães!', texto: 'A todas as mães, o nosso carinho e gratidão pelo amor que cuida, ensina e transforma. A {marca} deseja um dia especial.' },
   { id: 'pais', cat: 'datas', nome: 'Dia dos Pais', quando: ano => domingo(ano, 8, 2), chapeu: 'Dia dos Pais', tags: ['Dia dos Pais', 'Pai'],
     titulo: 'Feliz Dia dos Pais!', texto: 'Aos pais que estão presentes, ensinam pelo exemplo e fazem a diferença, a nossa homenagem. Feliz Dia dos Pais!' },
-  { id: 'campo-grande', cat: 'datas', nome: 'Aniversário de Campo Grande', quando: '08-26', chapeu: '26 de agosto', tags: ['Campo Grande', 'Aniversário de Campo Grande'],
+  { id: 'campo-grande', uf: 'MS', cat: 'datas', nome: 'Aniversário de Campo Grande', quando: '08-26', chapeu: '26 de agosto', tags: ['Campo Grande', 'Aniversário de Campo Grande'],
     titulo: 'Parabéns, Campo Grande!', texto: 'Parabéns à nossa Capital Morena! Orgulho de fazer parte da história desta cidade. A {marca} celebra com todos os campo-grandenses.' },
   { id: 'independencia', cat: 'datas', nome: 'Independência do Brasil', quando: '09-07', chapeu: '7 de setembro', tags: ['7 de Setembro', 'Brasil'],
     titulo: 'Independência do Brasil', texto: 'Celebramos hoje a nossa independência e o compromisso de construir um país mais justo para todos. Viva o Brasil!' },
-  { id: 'ms', cat: 'datas', nome: 'Aniversário de Mato Grosso do Sul', quando: '10-11', chapeu: '11 de outubro', tags: ['Mato Grosso do Sul', 'MS'],
+  { id: 'ms', uf: 'MS', cat: 'datas', nome: 'Aniversário de Mato Grosso do Sul', quando: '10-11', chapeu: '11 de outubro', tags: ['Mato Grosso do Sul', 'MS'],
     titulo: 'Parabéns, Mato Grosso do Sul!', texto: 'Hoje é dia de celebrar a criação do nosso estado. Orgulho da nossa terra, da nossa gente e da nossa história. Parabéns, MS!' },
   { id: 'criancas', cat: 'datas', nome: 'Dia das Crianças', quando: '10-12', chapeu: 'Dia das Crianças', tags: ['Dia das Crianças'],
     titulo: 'Feliz Dia das Crianças!', texto: 'Que nunca falte alegria, cuidado e sonhos para as nossas crianças. A {marca} deseja um dia muito especial a todos os pequenos.' },
-  { id: 'servidor', cat: 'datas', nome: 'Dia do Servidor Público', quando: '10-28', chapeu: '28 de outubro', tags: ['Servidor Público'],
+  { id: 'servidor', segs: ['associacao'], cat: 'datas', nome: 'Dia do Servidor Público', quando: '10-28', chapeu: '28 de outubro', tags: ['Servidor Público'],
     titulo: 'Dia do Servidor Público', texto: 'Nossa homenagem a quem dedica a vida a servir a população com compromisso e responsabilidade. Parabéns, servidores!' },
   { id: 'natal', cat: 'datas', nome: 'Natal', quando: '12-25', chapeu: 'Feliz Natal', tags: ['Natal', 'Feliz Natal'],
     titulo: 'Feliz Natal!', texto: 'Que o espírito do Natal traga paz, união e esperança para você e sua família. São os votos de toda a {marca}.' },
@@ -173,18 +203,18 @@ export const MODELOS_POST = [
   // ---------- eventos ----------
   { id: 'convite', cat: 'eventos', nome: 'Convite para evento', chapeu: 'Convite', tags: ['Evento', 'Convite'], campos: ['evento', 'data', 'hora', 'local'],
     titulo: 'Você é nosso convidado: [evento]', texto: 'A {marca} convida você para [evento].\n\n📅 [data]\n🕗 [hora]\n📍 [local]\n\nContamos com a sua presença!' },
-  { id: 'assembleia', cat: 'eventos', nome: 'Convocação de assembleia', chapeu: 'Convocação', tags: ['Assembleia', 'Convocação'], campos: ['data', 'hora', 'local', 'pauta'],
+  { id: 'assembleia', segs: ['associacao'], cat: 'eventos', nome: 'Convocação de assembleia', chapeu: 'Convocação', tags: ['Assembleia', 'Convocação'], campos: ['data', 'hora', 'local', 'pauta'],
     titulo: 'Convocação: Assembleia Geral', texto: 'A {marca} convoca seus associados para a Assembleia Geral.\n\n📅 [data]\n🕗 [hora]\n📍 [local]\n\nPauta: [pauta]\n\nSua participação é muito importante.' },
   { id: 'cobertura', cat: 'eventos', nome: 'Como foi o evento', chapeu: 'Aconteceu', tags: ['Evento'], campos: ['evento'],
     titulo: 'Como foi: [evento]', texto: 'Obrigado a todos que participaram de [evento]! Foi um momento especial para a {marca}.\n\nConfira os registros e marque quem esteve com a gente.' },
   // ---------- relacionamento ----------
-  { id: 'aniversariantes', cat: 'relacionamento', nome: 'Aniversariantes do mês', chapeu: 'Parabéns', tags: ['Aniversariantes', 'Parabéns'], campos: ['mês'],
+  { id: 'aniversariantes', segs: ['associacao'], cat: 'relacionamento', nome: 'Aniversariantes do mês', chapeu: 'Parabéns', tags: ['Aniversariantes', 'Parabéns'], campos: ['mês'],
     titulo: 'Aniversariantes de [mês]', texto: 'A {marca} deseja muitas felicidades a todos os aniversariantes de [mês]! Que o novo ano de vida venha cheio de saúde e conquistas.' },
   { id: 'boas-vindas', cat: 'relacionamento', nome: 'Boas-vindas', chapeu: 'Bem-vindos', tags: ['Boas-vindas'],
     titulo: 'Seja bem-vindo à {marca}!', texto: 'Damos as boas-vindas a todos que chegaram recentemente. Estamos à disposição para o que precisar.\n\nConte com a gente!' },
   { id: 'obrigado', cat: 'relacionamento', nome: 'Agradecimento', chapeu: 'Obrigado', tags: ['Gratidão'],
     titulo: 'Obrigado pela confiança!', texto: 'Cada conquista da {marca} é feita com você. Obrigado pela confiança e por seguir com a gente.' },
-  { id: 'beneficio', cat: 'relacionamento', nome: 'Divulgar benefício ou serviço', chapeu: 'Benefício', tags: ['Benefícios'], campos: ['benefício', 'como usar'],
+  { id: 'beneficio', segs: ['associacao'], cat: 'relacionamento', nome: 'Divulgar benefício ou serviço', chapeu: 'Benefício', tags: ['Benefícios'], campos: ['benefício', 'como usar'],
     titulo: 'Você sabia? [benefício]', texto: 'Quem faz parte da {marca} tem acesso a [benefício].\n\nComo usar: [como usar]\n\nAproveite!' },
 ];
 
@@ -279,6 +309,22 @@ export function proximaData(m, hoje = new Date()) {
 export const diasAte = (d, hoje = new Date()) => d ? Math.round((d - new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())) / 864e5) : null;
 
 // Valores de exemplo para as miniaturas dos modelos
+// Frases originais (sem autor) por ramo; fraseDaSemana escolhe uma diferente a cada semana para não repetir.
+export const FRASES = {
+  associacao: ['Unidos somos mais fortes. Boa semana a todos!', 'Quem serve a sociedade merece ser valorizado todos os dias.', 'Direito conquistado é direito defendido. Seguimos juntos.', 'A força da categoria está em cada um que participa.', 'Coragem, disciplina e respeito: começamos mais uma semana juntos.', 'Representar você é a nossa missão. Conte com a gente.', 'Nenhuma conquista é de um só. Boa semana, família!', 'Cuidar de quem cuida: esse é o nosso compromisso.'],
+  imobiliaria: ['Cada chave entregue é um sonho realizado.', 'O lugar certo muda a rotina inteira. Boa semana!', 'Seu próximo endereço pode estar mais perto do que você imagina.', 'Casa boa é onde a família se encontra.', 'Investir em imóvel é plantar segurança para o futuro.', 'Planeje hoje, more bem amanhã.', 'Semana nova, novas portas se abrindo.', 'Lar não é só lugar: é onde a vida acontece.'],
+  limpeza: ['Ambiente limpo, rotina mais leve.', 'Cuidar do espaço é cuidar das pessoas.', 'Semana nova, casa brilhando.', 'Higiene é saúde: comece a semana com tudo em ordem.', 'Detalhe bem feito faz toda a diferença.', 'Produto certo, trabalho pela metade.', 'Organização começa pelo básico bem feito.', 'Limpeza profissional é tranquilidade garantida.'],
+  tecnologia: ['Menos planilha, mais resultado.', 'Tecnologia boa é a que resolve sem complicar.', 'Automatize o repetitivo e cuide do que importa.', 'Toda grande ideia começa com o primeiro passo.', 'Semana nova, processos mais simples.', 'Dados organizados viram decisões melhores.', 'O seu negócio merece trabalhar enquanto você descansa.', 'Feito é melhor que perfeito, mas bem feito é melhor ainda.'],
+  agro: ['Quem planta com cuidado colhe com orgulho.', 'O agro não para, e a gente também não. Boa semana!', 'Cada safra é uma nova chance de fazer melhor.', 'Trabalho no campo é o que alimenta o país.', 'Planejamento hoje, colheita farta amanhã.', 'Do campo para a mesa: respeito a quem produz.', 'Semana nova, terra pronta para render.', 'Informação certa na hora certa vale ouro no campo.'],
+  '': ['Comece a semana com foco no que importa.', 'Pequenos passos todos os dias levam longe.', 'Semana nova, energia renovada!', 'Quem faz com dedicação colhe resultado.', 'Gentileza e compromisso abrem qualquer porta.', 'Cada dia é uma nova chance de fazer melhor.', 'Faça hoje o que o seu futuro vai agradecer.', 'Bom atendimento é o começo de toda boa história.'],
+};
+export function fraseDaSemana(marca = {}, data = new Date(), desloca = 0) {
+  const seg = marca.segmento || (ehAspra(marca) ? 'associacao' : '');
+  const l = FRASES[seg] || FRASES[''];
+  const sem = Math.floor((data - new Date(data.getFullYear(), 0, 1)) / 6048e5);
+  let h = 0; for (const c of String(marca.nome || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return l[(sem + h + desloca) % l.length];
+}
 export const EXEMPLOS = { desconto: '50%', parceiro: 'Parceiro', 'o que oferece': '', número: '5', prêmio: '1 par de cortesias', 'data do sorteio': '18/12',
   quem: '189 novos sargentos BM', nome: 'Nome do associado', data: '02 de dezembro', hora: '19h', evento: 'Confraternização', resultado: 'Recurso deferido', caso: 'Candidato aprovado',
   assunto: 'o assunto', conquista: 'Conquista da categoria', mês: 'dezembro', feriado: 'Natal', benefício: 'Benefício', veículo: 'Imprensa', 'cargo ou graduação': '', graduação: '',

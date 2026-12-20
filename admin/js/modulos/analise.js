@@ -5,7 +5,7 @@ import { sb, q } from '../supa.js';
 import { h, limpa, carregando, erroEm } from '../ui.js';
 import { carregaMarcas } from '../noticias/marcas.js';
 import { confere } from '../noticias/legenda.js';
-import { MODELOS_POST, proximaData, diasAte } from '../noticias/modelos.js';
+import { MODELOS_POST, proximaData, diasAte, serveParaMarca } from '../noticias/modelos.js';
 import { eAspra } from '../noticias/marcas.js';
 
 const DIA = 864e5;
@@ -61,11 +61,16 @@ export function analisa(posts, artes, marca, hoje = new Date(), semanas = []) {
   if (ajustes) add('aviso', `${ajustes} peça${ajustes > 1 ? 's' : ''} da semana com ajuste pedido ou recusada.`, 'Refaça na Semana de mídias e reenvie: o cliente já disse o que quer.', 8, L.semana);
   if (hoje.getDay() >= 4 && !semProx) add('info', 'A próxima semana ainda não foi montada.', 'Monte até sexta para o cliente aprovar com calma no fim de semana.', 4, L.semana);
 
+  // repetição: o mesmo modelo usado duas vezes em 30 dias
+  const ult30 = posts.filter(p => p.modelo_post && hoje - new Date(p.criado_em || 0) < 30 * DIA && p.status !== 'recusada');
+  const vezes = {}; for (const p of ult30) vezes[p.modelo_post] = (vezes[p.modelo_post] || 0) + 1;
+  const rep = Object.values(vezes).filter(n => n > 1).length;
+  if (rep) add('aviso', `${rep} modelo${rep > 1 ? 's' : ''} repetido${rep > 1 ? 's' : ''} nos últimos 30 dias.`, 'Troque o visual ou o formato: em Posts padrão os modelos já usados aparecem por último, com a data.', 6, ['#/midia/padrao', 'Ver modelos']);
   const pend = [...sem, ...pes].filter(p => p.status === 'aguardando');
   const velhos = pend.filter(p => hoje - new Date(p.atualizado_em || p.criado_em || 0) > 2 * DIA);
   if (velhos.length) add('aviso', `${velhos.length} post${velhos.length > 1 ? 's' : ''} parado${velhos.length > 1 ? 's' : ''} há mais de 2 dias esperando aprovação.`, 'Cobre quem aprova pelo WhatsApp (botão na Semana de mídias).', 8, L.fila);
 
-  const doCliente = MODELOS_POST.filter(m => m.quando && (!m.marcas || (m.marcas === 'aspra' && eAspra(marca))) && (!m.seg || m.seg === (marca.segmento || '')));
+  const doCliente = MODELOS_POST.filter(m => m.quando && serveParaMarca(m, marca));
   const prox = doCliente.map(m => ({ m, d: proximaData(m, hoje) })).map(x => ({ ...x, n: diasAte(x.d, hoje) })).filter(x => x.n >= 0 && x.n <= 10)
     .filter(x => !posts.some(p => p.modelo_post === x.m.id && hoje - new Date(p.criado_em || 0) < 30 * DIA));
   for (const x of prox.slice(0, 4)) add('info', `${x.m.nome} em ${x.n === 0 ? 'hoje' : x.n + ' dia' + (x.n > 1 ? 's' : '')} e ainda sem post.`, 'Em Posts padrão o modelo já está pronto com a marca do cliente.', 2, L.padrao);
