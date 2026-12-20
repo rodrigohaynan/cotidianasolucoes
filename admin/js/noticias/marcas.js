@@ -31,6 +31,8 @@ export async function carregaMarcas() {
   for (const m of marcas) {
     const i = MARCAS_INICIAIS.find(x => x.nome.toLowerCase() === (m.nome || '').toLowerCase()); if (!i) continue;
     for (const k of ['segmento', 'visuais', 'plataforma', 'plataforma_nome', 'plataforma_img', 'plataforma_itens']) if (!m[k] && i[k]) m[k] = i[k];
+    // estilo novo da marca (dez/2026): entra quando a lista ainda é a do padrão anterior
+    if (m.visuais && i.visuais && i.visuais.startsWith(m.visuais + ',')) { m.visuais = i.visuais; try { await q(sb.from(T).update({ visuais: i.visuais }).eq('id', m.id)); } catch { } }
     // logo padrão sem fundo (v2); só troca se a equipe não enviou um logo próprio
     if (i.logo_src && !m.logo_manual && (!m.logo || m.logo_padrao !== LOGO_V)) {
       const logo = await logoEmbutido(i.logo_src);

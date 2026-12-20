@@ -67,8 +67,14 @@ export function geraLegenda(n = {}, marca = {}, { limite = LIMITE_LEGENDA, limit
   const fixo = [titulo, ...rodape].join('\n\n');
   // espaço que sobra para o texto (com as duas quebras de linha que separam)
   const espaco = limite - conta(fixo) - 2;
-  let corpo = espaco > 40 ? resume(n.texto, espaco) : '';
-  const cortado = corpo && conta(limpaTexto(n.texto)) > conta(corpo);
+  // o texto que começa repetindo o título não repete na legenda
+  const norm = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  let texto = limpaTexto(n.texto);
+  const pl = texto.split(/\n+/)[0];
+  if (titulo && norm(pl) && norm(titulo) === norm(pl)) texto = texto.slice(texto.indexOf(pl) + pl.length).trim();
+  else if (titulo && norm(texto).startsWith(norm(titulo)) && norm(titulo).length > 12) { const m = texto.match(/^[^.!?\n]*[.!?]?/); if (m && norm(m[0]) === norm(titulo)) texto = texto.slice(m[0].length).trim(); }
+  let corpo = espaco > 40 ? resume(texto, espaco) : '';
+  const cortado = corpo && conta(texto) > conta(corpo);
   let legenda = [titulo, corpo, ...rodape].filter(Boolean).join('\n\n');
   if (conta(legenda) > limite) legenda = resume(legenda, limite); // título gigante: corta tudo
   return { legenda, hashtags: usadas, hashtagsFora: sobra, cortado };

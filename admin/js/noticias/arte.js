@@ -7,7 +7,7 @@ import { mistura, luz, FONTES } from '../pesar/arte.js';
 export const FORMATOS_N = { feed: { w: 1080, h: 1350, r: 'Feed 4:5' }, quadrado: { w: 1080, h: 1080, r: 'Quadrado 1:1' }, story: { w: 1080, h: 1920, r: 'Story / Reels 9:16' } };
 // Lugar do logo e variações de visual do padrão da marca (para os posts não ficarem todos iguais)
 export const POSICOES_LOGO = [{ v: 'topo', r: 'No topo, centralizado' }, { v: 'esquerda', r: 'Canto de cima, à esquerda' }, { v: 'direita', r: 'Canto de cima, à direita' }, { v: 'rodape', r: 'Embaixo, centralizado' }];
-export const VARIACOES = [{ v: 'ondas', r: 'Ondas' }, { v: 'diagonal', r: 'Faixa diagonal' }, { v: 'moldura', r: 'Moldura fina' }, { v: 'arco', r: 'Arco de luz' }, { v: 'lateral', r: 'Barra lateral' }, { v: 'limpo', r: 'Limpo' }];
+export const VARIACOES = [{ v: 'ondas', r: 'Ondas' }, { v: 'diagonal', r: 'Faixa diagonal' }, { v: 'moldura', r: 'Moldura fina' }, { v: 'arco', r: 'Arco de luz' }, { v: 'lateral', r: 'Barra lateral' }, { v: 'cantos', r: 'Cantos dourados' }, { v: 'circulos', r: 'Círculos suaves' }, { v: 'pontos', r: 'Textura de pontos' }, { v: 'holofote', r: 'Holofote' }, { v: 'limpo', r: 'Limpo' }];
 // Variação "automática": muda conforme o texto, para cada post sair diferente do anterior
 // Cada cliente tem sua personalidade: marca.visuais (ex.: "arco, ondas, limpo") limita a troca automática aos visuais dele.
 export function visuaisDa(marca = {}) { const l = String(marca.visuais || '').split(/[,;\s]+/).filter(v => VARIACOES.some(x => x.v === v)); return l.length ? l : VARIACOES.map(v => v.v); }
@@ -113,8 +113,11 @@ export function desenhaNoticia(opts) {
   const F = FORMATOS_N[opts.formato] || FORMATOS_N.feed;
   let modelo = opts.modelo || 'foto';
   if (!imagem && (modelo === 'foto' || modelo === 'faixa')) modelo = 'texto';
-  canvas.width = F.w; canvas.height = F.h;
+  // escala: 1 = 1080 px de largura (padrão do Instagram); 2 = 2160 px (alta / 4K no story). Tudo é desenhado em vetor, então fica nítido.
+  const esc = Math.max(1, Math.min(3, Number(opts.escala) || 1));
+  canvas.width = F.w * esc; canvas.height = F.h * esc;
   const ctx = canvas.getContext('2d');
+  if (esc !== 1) { ctx.setTransform(esc, 0, 0, esc, 0, 0); ctx.imageSmoothingQuality = 'high'; }
   // guarda onde o modelo desenhou o logo (para a prévia saber onde dá para "pegar" e arrastar)
   canvas._logoRectTodo = null;
   canvas._camadas = []; opts = { ...opts, _reg: canvas._camadas };
@@ -278,6 +281,30 @@ function desenhaMarca(ctx, o) {
     const gl = ctx.createLinearGradient(0, 0, 0, H); gl.addColorStop(0, ouroC); gl.addColorStop(1, ouroE);
     ctx.fillStyle = gl; ctx.fillRect(0, 0, 22, H); ctx.fillStyle = rgba(fundo, 0.45); ctx.fillRect(22, 0, 10, H);
     ctx.fillStyle = gl; ctx.fillRect(W - 140, H - 18 - seg.base, 140, 6);
+  } else if (variacao === 'cantos') {
+    // cantoneiras finas nos 4 cantos (sóbrio, bom para nota e institucional)
+    const m = 44, t = 150 * k, y0 = m + seg.topo * 0.6, y1 = H - m - seg.base * 0.6;
+    ctx.save(); ctx.strokeStyle = gOuro; ctx.lineWidth = 5; ctx.lineCap = 'square';
+    for (const [x, y, dx, dy] of [[m, y0, 1, 1], [W - m, y0, -1, 1], [m, y1, 1, -1], [W - m, y1, -1, -1]]) { ctx.beginPath(); ctx.moveTo(x, y + dy * t); ctx.lineTo(x, y); ctx.lineTo(x + dx * t, y); ctx.stroke(); }
+    ctx.restore();
+  } else if (variacao === 'circulos') {
+    // círculos concêntricos bem leves saindo do canto (moderno, imobiliária e serviços)
+    ctx.save(); ctx.strokeStyle = rgba('#ffffff', 0.07); ctx.lineWidth = 2;
+    const ox = W, oy = H - seg.base * 0.6;
+    for (let i = 1; i <= 5; i++) { ctx.beginPath(); ctx.arc(ox, oy, i * 95 * k, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(0, seg.topo * 0.5, 260 * k, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = gOuro; ctx.lineWidth = 5; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(ox, oy, 330 * k, Math.PI * 1.04, Math.PI * 1.46); ctx.stroke(); ctx.restore();
+  } else if (variacao === 'pontos') {
+    // malha de pontos discreta no topo e embaixo (tecnologia e plataformas)
+    ctx.save(); ctx.fillStyle = rgba('#ffffff', 0.09); const pass = 34;
+    for (let y = 30 + seg.topo * 0.5; y < 30 + seg.topo * 0.5 + 220 * k; y += pass) for (let x = W - 330; x < W - 20; x += pass) { ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill(); }
+    for (let y = H - seg.base * 0.6 - 200 * k; y < H - seg.base * 0.6 - 20; y += pass) for (let x = 30; x < 330; x += pass) { ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = gOuro; ctx.fillRect(70, H - 34 - seg.base * 0.6, 120, 5); ctx.restore();
+  } else if (variacao === 'holofote') {
+    // luz vinda de cima no centro (destaque de produto, conquista, convênio)
+    const gh = ctx.createRadialGradient(cx, -H * 0.1, 0, cx, -H * 0.1, H * 0.85); gh.addColorStop(0, rgba('#ffffff', 0.22)); gh.addColorStop(0.45, rgba(c1, 0.12)); gh.addColorStop(1, rgba(fundo, 0));
+    ctx.fillStyle = gh; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = gOuro; ctx.fillRect(cx - 80, H - 40 - seg.base * 0.6, 160, 5);
   }
 
   // blocos (medidos numa escala s e reduzidos até caber)

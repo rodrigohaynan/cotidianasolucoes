@@ -95,6 +95,8 @@ export async function render(el) {
   const escurece = h('input', { type: 'range', min: 0.35, max: 0.95, step: 0.01, value: 0.72, 'aria-label': 'Escurecer fundo', oninput: () => desenha() });
   // visual e lugar do logo
   const selVar = h('select', { 'aria-label': 'Visual da arte', onchange: () => desenha() }, h('option', { value: 'auto' }, 'Automático'), VARIACOES.map(v => h('option', { value: v.v }, v.r)));
+  // qualidade do arquivo baixado: Instagram (1080 px, leve) ou alta (2160 px; no story = 4K 2160×3840), em PNG sem perda
+  const selQual = h('select', { 'aria-label': 'Qualidade ao baixar' }, h('option', { value: '1' }, 'Instagram (1080 px)'), h('option', { value: '2' }, 'Alta / 4K (2160 px, PNG)'));
   const itens = h('input', { type: 'text', maxlength: 200, placeholder: 'Ex.: Convênios; Jurídico; Notícias (modelo Plataforma)', oninput: () => desenha() });
   const selPos = h('select', { 'aria-label': 'Lugar do logo', onchange: () => { st.logoLivre = null; pintaLivre(); desenha(); } }, h('option', { value: '' }, 'Padrão do cliente'), POSICOES_LOGO.map(v => h('option', { value: v.v }, v.r)));
   // roteiro do vídeo (reels)
@@ -192,6 +194,7 @@ export async function render(el) {
           moldura,
           h('p', { class: 'dica nt-arraste' }, 'Dica: arraste o logo ou a foto direto na arte para mudar de lugar.'),
           blocoLivre,
+          h('label', { class: 'nt-qual' }, 'Qualidade ao baixar', selQual),
           h('div', { class: 'linha-btns' },
             h('button', { class: 'btn pri', type: 'button', onclick: baixar }, 'Baixar imagem'),
             podeCompartilhar ? h('button', { class: 'btn wa', type: 'button', onclick: compartilhar }, 'Compartilhar') : null,
@@ -299,12 +302,12 @@ export async function render(el) {
     if (st.telaDe !== src) { st.telaDe = src; st.tela = src ? await carregaImg(src).catch(() => null) : null; }
     return st.tela;
   }
-  async function desenhaEm(cv, formato = st.formato) {
+  async function desenhaEm(cv, formato = st.formato, escala = 1) {
     await carregaFontes();
     const logo = await logoDaMarca(), tela = await telaDaMarca();
     return desenhaNoticia({ canvas: cv, formato, modelo: st.modelo, titulo: tituloArte.value.trim() || titulo.value.trim(), chapeu: chapeu.value, subtitulo: ['marca', 'editorial'].includes(st.modelo) && st.modeloPost ? '' : primeiraFrase(texto.value),
       marca: marcaAtual(), logo, imagem: st.img, ajuste: st.ajuste, destaque: destaque.value, botao: botao.value, parceiro: st.parceiro, moldura: selMoldura.value,
-      fundo: st.fundo, ajusteFundo: st.ajusteFundo, escurece: +escurece.value, variacao: selVar.value, logoPos: selPos.value || '', logoLivre: st.logoLivre, tela, itens: itens.value,
+      fundo: st.fundo, ajusteFundo: st.ajusteFundo, escurece: +escurece.value, variacao: selVar.value, logoPos: selPos.value || '', logoLivre: st.logoLivre, tela, itens: itens.value, escala,
       corpo: texto.value, assinatura: assinatura.value.trim() || assinaturaPadrao(), local_data: localData.value.trim() || localPadrao() });
   }
   function assinaturaPadrao() { const m = marcaAtual(); return 'Diretoria da ' + (m.sigla || m.nome || 'entidade'); }
@@ -317,8 +320,9 @@ export async function render(el) {
   const nomeArq = () => `noticia-${slug(titulo.value)}-${st.formato}.jpg`;
   async function baixar() {
     if (!titulo.value.trim()) return toast('Escreva o título primeiro.', 'erro');
-    const url = URL.createObjectURL(await paraBlob(await desenhaEm(document.createElement('canvas'))));
-    baixa(url, nomeArq()); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    const esc = +selQual.value || 1;
+    const url = URL.createObjectURL(await paraBlob(await desenhaEm(document.createElement('canvas'), st.formato, esc), esc > 1 ? 'image/png' : 'image/jpeg'));
+    baixa(url, esc > 1 ? nomeArq().replace(/\.jpg$/, `-${esc > 1 ? (st.formato === 'story' ? '4k' : 'alta') : ''}.png`) : nomeArq()); setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
   async function compartilhar() {
     if (!titulo.value.trim()) return toast('Escreva o título primeiro.', 'erro');

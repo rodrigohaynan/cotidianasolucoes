@@ -10,6 +10,8 @@ export const ESTILOS = [
   { v: 'marca', r: 'Cor da marca' },
   { v: 'claro', r: 'Claro' },
   { v: 'classico', r: 'Preto e branco' },
+  { v: 'noite', r: 'Azul-noite (sereno)' },
+  { v: 'perola', r: 'Pérola (claro e dourado)' },
 ];
 export const SIMBOLOS = [{ v: 'ramo', r: 'Ramo de oliveira' }, { v: 'cruz', r: 'Cruz' }, { v: 'pomba', r: 'Pomba' }, { v: 'nenhum', r: 'Nenhum' }];
 export const FONTES = { titulo: 'Montserrat', texto: 'DM Sans', nome: 'Cormorant Garamond', condensada: 'Oswald' }; // Oswald: títulos editoriais (licença livre OFL)
@@ -32,6 +34,8 @@ function paleta(estilo, marca) {
     case 'claro': return { fundo1: '#f7f4ee', fundo2: '#ece6db', tinta: '#1b2230', suave: '#4d5666', destaque: luz(c1) > 0.4 ? mistura(c1, '#000', 0.45) : c1, linha: luz(c2) > 0.6 ? mistura(c2, '#000', 0.25) : c2, claro: true };
     case 'marca': return { fundo1: mistura(c1, '#fff', 0.06), fundo2: mistura(c1, '#000', 0.35), tinta: '#ffffff', suave: 'rgba(255,255,255,.82)', destaque: luz(c2) < 0.08 ? '#e9e2cf' : c2, linha: luz(c2) < 0.08 ? '#e9e2cf' : c2 };
     case 'grafite': { const d = luz(c2) < 0.08 ? '#d8cfb8' : c2; return { fundo1: '#3a3d42', fundo2: '#15171a', tinta: '#ffffff', suave: 'rgba(255,255,255,.8)', destaque: d, linha: d }; }
+    case 'noite': return { fundo1: '#1d2b44', fundo2: '#0a1120', tinta: '#ffffff', suave: 'rgba(255,255,255,.82)', destaque: '#d8c08a', linha: '#b89a5c' };
+    case 'perola': return { fundo1: '#fbf8f2', fundo2: '#efe7d8', tinta: '#2a2620', suave: '#5e5648', destaque: '#a7843f', linha: '#c4a364', claro: true };
     case 'classico': return { fundo1: '#1a1a1a', fundo2: '#050505', tinta: '#ffffff', suave: 'rgba(255,255,255,.78)', destaque: '#d9d9d9', linha: '#9a9a9a', pb: true };
     default: return { fundo1: mistura(c1, '#000', 0.55), fundo2: mistura(c1, '#000', 0.86), tinta: '#ffffff', suave: 'rgba(255,255,255,.8)', destaque: luz(c2) < 0.08 ? '#d8cfb8' : c2, linha: luz(c2) < 0.08 ? '#d8cfb8' : c2 };
   }
