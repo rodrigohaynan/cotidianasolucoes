@@ -3,6 +3,8 @@
 // story/reels 9:16 (1080×1920, com margem segura: o Instagram cobre ~250 px em cima e ~340 px embaixo).
 // Modelos: padrão da marca, foto inteira com título embaixo, foto com faixa, só texto e nota oficial (texto completo na arte).
 import { mistura, luz, FONTES } from '../pesar/arte.js';
+import { cobre } from './encaixe.js';
+export { cobre };
 import { MODELOS_AGENCIA, desenhaAgencia } from './agencia.js';
 export { MODELOS_AGENCIA, conferePadrao, palavras, LIMITE_PALAVRAS, LIMITE_TITULO } from './agencia.js';
 
@@ -79,15 +81,6 @@ function ajusta(ctx, texto, larg, { peso, fam, max, min, maxL }) {
   for (; t >= min; t -= 2) { ctx.font = fonte(peso, t, fam); l = quebra(ctx, texto, larg); if (l.length <= maxL && l.every(x => ctx.measureText(x).width <= larg)) break; }
   if (l.length > maxL) { l = l.slice(0, maxL); l[maxL - 1] = l[maxL - 1].replace(/\s*\S*$/, '') + '…'; }
   return { t: Math.max(t, min), l };
-}
-// Foto cobrindo a área, com zoom e posição
-function cobre(ctx, img, x, y, w, hh, aj = {}) {
-  const iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
-  const e = Math.max(w / iw, hh / ih) * Math.max(1, Number(aj.zoom) || 1);
-  const dw = iw * e, dh = ih * e;
-  const dx = (Number(aj.x) || 0) / 100 * (dw - w) / 2, dy = (Number(aj.y) || 0) / 100 * (dh - hh) / 2;
-  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, hh); ctx.clip();
-  ctx.drawImage(img, x + (w - dw) / 2 - dx, y + (hh - dh) / 2 - dy, dw, dh); ctx.restore();
 }
 function pilula(ctx, texto, x, y, cor, tam) {
   ctx.font = fonte(800, tam, FONTES.titulo);

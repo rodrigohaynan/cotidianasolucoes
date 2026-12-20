@@ -51,7 +51,7 @@ const slug = s => String(s || 'noticia').normalize('NFD').replace(/[̀-ͯ]/g, ''
 export async function render(el) {
   carregaFontes();
   let marcas = [], lista = [];
-  const st = { marcaId: '', tags: [], img: null, imgSrc: '', ajuste: { zoom: 1, x: 0, y: 0 }, ajusteFundo: { zoom: 1, x: 0, y: 0 }, logoLivre: null, tela: null, telaDe: '', formato: 'story', modelo: 'tipografico', img2: null, img2Src: '', id: null, logo: null, logoDe: '', legEditada: false };
+  const st = { marcaId: '', tags: [], img: null, imgSrc: '', ajuste: { modo: 'preencher', zoom: 1, px: 0, py: 0 }, ajuste2: { modo: 'preencher', zoom: 1, px: 0, py: 0 }, ajusteFundo: { zoom: 1, x: 0, y: 0 }, logoLivre: null, tela: null, telaDe: '', formato: 'story', modelo: 'tipografico', img2: null, img2Src: '', id: null, logo: null, logoDe: '', legEditada: false };
 
   // ---------- 1. título ----------
   const titulo = h('textarea', { rows: 2, maxlength: 160, placeholder: 'Ex.: Associação inaugura novo espaço de atendimento', oninput: () => { contTit.textContent = `${conta(titulo.value)}/160`; mudou(); } });
@@ -69,10 +69,22 @@ export async function render(el) {
   // ---------- 4. imagem ----------
   const imgArq = h('input', { type: 'file', accept: 'image/*', style: { display: 'none' }, onchange: e => { if (e.target.files[0]) poeImg(e.target.files[0]); e.target.value = ''; } });
   const imgInfo = h('span', { class: 'dica' }, 'Sem imagem: a arte sai no modelo "só texto". Dá para colar com Ctrl+V.');
-  const zoom = h('input', { type: 'range', min: 1, max: 3, step: 0.05, value: 1, 'aria-label': 'Zoom da imagem', oninput: () => { st.ajuste.zoom = +zoom.value; desenha(); } });
-  const fx = h('input', { type: 'range', min: -100, max: 100, step: 1, value: 0, 'aria-label': 'Imagem para os lados', oninput: () => { st.ajuste.x = +fx.value; desenha(); } });
-  const fy = h('input', { type: 'range', min: -100, max: 100, step: 1, value: 0, 'aria-label': 'Imagem para cima ou para baixo', oninput: () => { st.ajuste.y = +fy.value; desenha(); } });
-  const ajustes = h('div', { class: 'ps-ajustes', hidden: true }, h('label', {}, 'Zoom', zoom), h('label', {}, 'Para os lados', fx), h('label', {}, 'Para cima / baixo', fy));
+  // enquadramento da foto: preencher (corta) ou inteira (cabe tudo, fundo desfocado), zoom e arrastar na própria arte
+  const zoom = h('input', { type: 'range', min: 0.3, max: 4, step: 0.01, value: 1, 'aria-label': 'Zoom da foto', oninput: () => { alvoAj().zoom = +zoom.value; desenha(); } });
+  const btModo = {};
+  const modoBtn = (v, r) => (btModo[v] = h('button', { type: 'button', class: 'btn mini sec', onclick: () => { const a = alvoAj(); a.modo = v; a.zoom = 1; a.px = 0; a.py = 0; delete a.x; delete a.y; pintaAj(); desenha(); } }, r));
+  const qualFoto = h('select', { 'aria-label': 'Qual foto ajustar', hidden: true, onchange: () => pintaAj() }, h('option', { value: '1' }, '1ª foto'), h('option', { value: '2' }, '2ª foto'));
+  const ajustes = h('div', { class: 'nt-enquadra', hidden: true },
+    h('div', { class: 'nt-enq-linha' }, h('strong', {}, 'Foto'), qualFoto, modoBtn('preencher', 'Preencher'), modoBtn('inteira', 'Mostrar inteira'),
+      h('button', { type: 'button', class: 'btn mini sec', onclick: () => { const a = alvoAj(); a.px = 0; a.py = 0; delete a.x; delete a.y; desenha(); } }, 'Centralizar')),
+    h('div', { class: 'nt-enq-linha' },
+      h('button', { type: 'button', class: 'btn mini sec nt-zbt', 'aria-label': 'Diminuir', onclick: () => passoZoom(1 / 1.1) }, '−'), zoom,
+      h('button', { type: 'button', class: 'btn mini sec nt-zbt', 'aria-label': 'Aumentar', onclick: () => passoZoom(1.1) }, '+')),
+    h('small', { class: 'dica' }, 'Arraste a foto na arte para enquadrar. Zoom: roda do mouse, dois dedos no celular ou a barra.'));
+  const alvoAj = () => (qualFoto.value === '2' && st.img2 ? st.ajuste2 : st.ajuste);
+  function pintaAj() { const a = alvoAj(); zoom.value = a.zoom || 1; Object.entries(btModo).forEach(([v, b]) => b.classList.toggle('on', (a.modo || 'preencher') === v));
+    qualFoto.hidden = !st.img2 || st.modelo !== 'colagem'; if (qualFoto.hidden) qualFoto.value = '1'; ajustes.hidden = !st.img; }
+  function passoZoom(f) { const a = alvoAj(); a.zoom = Math.max(0.3, Math.min(4, (Number(a.zoom) || 1) * f)); zoom.value = a.zoom; desenha(); }
 
   // cliente e extras
   const selMarca = h('select', { 'aria-label': 'Cliente', onchange: () => { st.marcaId = selMarca.value; sessionStorage.setItem('midia-marca', st.marcaId); st.logoLivre = null; pintaLivre(); aplicaMarca(); mudou(); } });
@@ -91,7 +103,7 @@ export async function render(el) {
   // imagem de fundo (atrás de tudo, coberta pela cor da marca) — padrão da marca e nota oficial
   const fundoArq = h('input', { type: 'file', accept: 'image/*', style: { display: 'none' }, onchange: async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try { st.fundoSrc = await reduz(f, 1400); st.fundo = await carregaImg(st.fundoSrc); fundoInfo.textContent = 'Imagem de fundo colocada. Use "Escurecer fundo" se o texto ficar difícil de ler.'; escurece.parentElement.hidden = false;
-      if (!['marca', 'nota'].includes(st.modelo)) { st.modelo = 'marca'; selModelo.value = 'marca'; } desenha(); } catch { toast('Imagem inválida.', 'erro'); } } });
+      desenha(); } catch { toast('Imagem inválida.', 'erro'); } } });
   const fundoInfo = h('span', { class: 'dica' }, 'Foto do local, do produto ou do evento atrás da arte (no padrão da marca e na nota oficial).');
   const escurece = h('input', { type: 'range', min: 0.35, max: 0.95, step: 0.01, value: 0.72, 'aria-label': 'Escurecer fundo', oninput: () => desenha() });
   // visual e lugar do logo
@@ -117,33 +129,51 @@ export async function render(el) {
   canvas.style.touchAction = 'none';
   let arrasto = null;
   const ponto = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height }; };
+  const dedos = new Map();
+  const naArea = (p, r) => r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+  const areaFoto = () => (canvas._camadas || []).find(c => c.k === 'imagem');
+  // qual foto foi pega: na colagem, fora da 1ª área é a 2ª foto
+  function pegaFoto(p) {
+    const r = areaFoto();
+    if (st.img2 && st.modelo === 'colagem' && r && !naArea(p, r)) { qualFoto.value = '2'; return { aj: st.ajuste2, w: canvas.width - r.w } ; }
+    qualFoto.value = '1'; return { aj: st.ajuste, w: r ? r.w : canvas.width };
+  }
   canvas.addEventListener('pointerdown', e => {
+    dedos.set(e.pointerId, ponto(e));
     const p = ponto(e), lr = canvas._logoRectTodo || canvas._logoRect;
-    if (lr && p.x >= lr.x - 20 && p.x <= lr.x + lr.w + 20 && p.y >= lr.y - 20 && p.y <= lr.y + lr.h + 20) {
+    if (dedos.size === 2 && arrasto && arrasto.tipo === 'foto') { const [a, b] = [...dedos.values()]; arrasto.pinca = { d: Math.hypot(a.x - b.x, a.y - b.y), z: Number(arrasto.alvo.zoom) || 1 }; canvas.setPointerCapture(e.pointerId); return; }
+    if (naArea(p, lr && { x: lr.x - 20, y: lr.y - 20, w: lr.w + 40, h: lr.h + 40 })) {
       if (!st.logoLivre) st.logoLivre = { x: (lr.x + lr.w / 2) / canvas.width, y: (lr.y + lr.h / 2) / canvas.height, esc: +(lr.w / canvas.width).toFixed(3) };
       arrasto = { tipo: 'logo', p, ini: { ...st.logoLivre } }; pintaLivre();
-    } else if (st.img || st.fundo || st.tela) {
-      const alvo = st.img ? st.ajuste : st.ajusteFundo;
-      arrasto = { tipo: 'foto', p, alvo, ini: { ...alvo } };
+    } else if (st.img) {
+      const f = pegaFoto(p), alvo = f.aj;
+      if (alvo.px == null) { alvo.px = 0; alvo.py = 0; delete alvo.x; delete alvo.y; }
+      arrasto = { tipo: 'foto', p, alvo, w: f.w, ini: { ...alvo } }; pintaAj();
+    } else if (st.fundo || st.tela) {
+      arrasto = { tipo: 'fundo', p, alvo: st.ajusteFundo, ini: { ...st.ajusteFundo } };
     } else return;
     canvas.setPointerCapture(e.pointerId); canvas.classList.add('arrastando');
   });
   canvas.addEventListener('pointermove', e => {
     const lr = canvas._logoRectTodo || canvas._logoRect;
-    if (!arrasto) { if (lr) { const p = ponto(e); canvas.style.cursor = p.x >= lr.x && p.x <= lr.x + lr.w && p.y >= lr.y && p.y <= lr.y + lr.h ? 'move' : (st.img || st.fundo ? 'grab' : ''); } return; }
+    if (!arrasto) { const p = ponto(e); canvas.style.cursor = naArea(p, lr) ? 'move' : (st.img || st.fundo ? 'grab' : ''); return; }
+    if (dedos.has(e.pointerId)) dedos.set(e.pointerId, ponto(e));
+    if (arrasto.pinca && dedos.size >= 2) { const [a, b] = [...dedos.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
+      arrasto.alvo.zoom = Math.max(0.3, Math.min(4, arrasto.pinca.z * d / Math.max(1, arrasto.pinca.d))); zoom.value = arrasto.alvo.zoom; desenha(); return; }
     const p = ponto(e), dx = p.x - arrasto.p.x, dy = p.y - arrasto.p.y;
     if (arrasto.tipo === 'logo') { st.logoLivre = { ...arrasto.ini, x: Math.min(1, Math.max(0, arrasto.ini.x + dx / canvas.width)), y: Math.min(1, Math.max(0, arrasto.ini.y + dy / canvas.height)) }; }
-    else { const lim = v => Math.max(-100, Math.min(100, Math.round(v))); arrasto.alvo.x = lim(arrasto.ini.x - dx / canvas.width * 250); arrasto.alvo.y = lim(arrasto.ini.y - dy / canvas.height * 250);
-      if (arrasto.alvo === st.ajuste) { fx.value = st.ajuste.x; fy.value = st.ajuste.y; } }
+    else if (arrasto.tipo === 'foto') { arrasto.alvo.px = arrasto.ini.px + dx / arrasto.w; arrasto.alvo.py = arrasto.ini.py + dy / arrasto.w; }
+    else { const lim = v => Math.max(-100, Math.min(100, Math.round(v))); arrasto.alvo.x = lim(arrasto.ini.x - dx / canvas.width * 250); arrasto.alvo.y = lim(arrasto.ini.y - dy / canvas.height * 250); }
     desenha();
   });
-  const solta = () => { if (arrasto) { arrasto = null; canvas.classList.remove('arrastando'); } };
+  const solta = e => { dedos.delete(e.pointerId); if (arrasto && dedos.size === 0) { arrasto = null; canvas.classList.remove('arrastando'); } else if (arrasto) arrasto.pinca = null; };
+  canvas.addEventListener('wheel', e => { if (!st.img) return; e.preventDefault(); const p = ponto(e); pegaFoto(p); pintaAj(); passoZoom(e.deltaY < 0 ? 1.06 : 1 / 1.06); }, { passive: false });
   canvas.addEventListener('pointerup', solta); canvas.addEventListener('pointercancel', solta);
   const abas = h('div', { class: 'msg-abas ps-abas' }, Object.entries(FORMATOS_N).map(([k, f]) => h('button', { type: 'button', class: 'msg-aba' + (k === 'feed' ? ' on' : ''), 'data-f': k,
     onclick: () => poeFormato(k) }, f.r)));
   function poeFormato(k) { st.formato = FORMATOS_N[k] ? k : 'feed'; blocoRoteiro.hidden = !roteiro.value; guia.hidden = st.formato !== 'story' || !verGuia.checked;
     abas.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.f === st.formato)); moldura.classList.toggle('quad', st.formato === 'quadrado'); moldura.classList.toggle('story', st.formato === 'story'); desenha(); }
-  const selModelo = h('select', { 'aria-label': 'Modelo da arte', onchange: () => { st.modelo = selModelo.value; desenha(); } },
+  const selModelo = h('select', { 'aria-label': 'Modelo da arte', onchange: () => { st.modelo = selModelo.value; pintaClassico(); pintaAj(); desenha(); } },
     h('optgroup', { label: 'Padrão de agência' }, MODELOS.filter(m => !m.classico).map(m => h('option', { value: m.v }, m.r))),
     h('optgroup', { label: 'Clássicos (antigos)' }, MODELOS.filter(m => m.classico).map(m => h('option', { value: m.v }, m.r))));
   // linha de apoio da arte (caixa normal) e conferência do padrão: até 25 palavras, título até 6, sem botão
@@ -155,7 +185,7 @@ export async function render(el) {
   const verGuia = h('input', { type: 'checkbox', checked: true, onchange: () => { guia.hidden = st.formato !== 'story' || !verGuia.checked; } });
   // 2ª foto (modelo colagem)
   const img2Arq = h('input', { type: 'file', accept: 'image/*', style: { display: 'none' }, onchange: async e => { const f = e.target.files[0]; e.target.value = ''; if (f) poeImg2(f); } });
-  async function poeImg2(arq) { try { st.img2Src = await reduz(arq, 1400); st.img2 = await carregaImg(st.img2Src); if (st.modelo !== 'colagem') { st.modelo = 'colagem'; selModelo.value = 'colagem'; } desenha(); } catch { toast('Não consegui abrir essa imagem.', 'erro'); } }
+  async function poeImg2(arq) { try { st.img2Src = await reduz(arq, 1400); st.img2 = await carregaImg(st.img2Src); st.ajuste2 = { modo: 'preencher', zoom: 1, px: 0, py: 0 }; if (st.modelo !== 'colagem') { st.modelo = 'colagem'; selModelo.value = 'colagem'; } pintaAj(); desenha(); } catch { toast('Não consegui abrir essa imagem.', 'erro'); } }
   const leg = h('textarea', { rows: 12, class: 'ps-legenda', 'aria-label': 'Legenda do post', oninput: () => { st.legEditada = true; conferir(); } });
   const contLeg = h('div', { class: 'nt-contador' });
   const avisosLeg = h('ul', { class: 'nt-avisos' });
@@ -183,11 +213,11 @@ export async function render(el) {
             h('button', { class: 'btn mini sec', type: 'button', onclick: tiraImg }, 'Tirar imagem'), imgArq),
           h('div', { class: 'linha-btns' }, h('button', { class: 'btn mini sec', type: 'button', onclick: () => img2Arq.click() }, '2ª foto (colagem)'),
             h('button', { class: 'btn mini sec', type: 'button', onclick: async () => { const src = await escolheDoBanco(marcaAtual(), modal); if (src) poeImg2(src); } }, '2ª foto do banco'), img2Arq),
-          imgInfo, ajustes,
+          imgInfo,
           h('div', { class: 'linha-btns nt-parc' }, h('button', { class: 'btn sec', type: 'button', onclick: () => parcArq.click() }, 'Logo do parceiro'),
             h('button', { class: 'btn mini sec', type: 'button', onclick: tiraParceiro }, 'Tirar logo'), parcArq),
           parcInfo,
-          h('div', { class: 'linha-btns nt-parc' }, h('button', { class: 'btn sec', type: 'button', onclick: () => fundoArq.click() }, 'Imagem de fundo'),
+          h('div', { class: 'linha-btns nt-parc so-classico' }, h('button', { class: 'btn sec', type: 'button', onclick: () => fundoArq.click() }, 'Imagem de fundo'),
             h('button', { class: 'btn mini sec', type: 'button', onclick: tiraFundo }, 'Tirar fundo'), fundoArq),
           fundoInfo, h('label', { hidden: true }, 'Escurecer fundo', escurece)),
         h('details', { class: 'ps-grupo nt-mais' }, h('summary', {}, 'Mais opções da arte'),
@@ -195,7 +225,7 @@ export async function render(el) {
             h('label', {}, 'Etiqueta na arte', chapeu),
             h('label', {}, 'Título na arte', tituloArte),
             h('label', {}, 'Destaque grande', destaque),
-            h('label', {}, 'Foto no padrão da marca', selMoldura),
+            h('label', { class: 'so-classico' }, 'Foto no padrão da marca', selMoldura),
             h('label', {}, 'Assinatura da nota', assinatura),
             h('label', {}, 'Local e data da nota', localData),
             h('label', { class: 'cheio' }, 'Itens da plataforma (separe por ;)', itens),
@@ -209,9 +239,10 @@ export async function render(el) {
           h('label', {}, 'Linha de apoio na arte', apoio),
           avisoPadrao,
           h('label', { class: 'nt-guia-op' }, verGuia, ' Mostrar zona segura do story'),
-          h('div', { class: 'grade-form' }, h('label', {}, 'Visual', selVar), h('label', {}, 'Lugar do logo', selPos)),
+          h('div', { class: 'grade-form' }, h('label', { class: 'so-classico' }, 'Visual', selVar), h('label', {}, 'Lugar do logo', selPos)),
           moldura,
-          h('p', { class: 'dica nt-arraste' }, 'Dica: arraste o logo ou a foto direto na arte para mudar de lugar.'),
+          ajustes,
+          h('p', { class: 'dica nt-arraste' }, 'Dica: arraste o logo para mudar de lugar.'),
           blocoLivre,
           h('label', { class: 'nt-qual' }, 'Qualidade ao baixar', selQual),
           h('div', { class: 'linha-btns' },
@@ -271,15 +302,15 @@ export async function render(el) {
     try {
       st.imgSrc = await reduz(arq, 1400);
       st.img = await carregaImg(st.imgSrc);
-      st.ajuste = { zoom: 1, x: 0, y: 0 }; zoom.value = 1; fx.value = 0; fy.value = 0;
-      ajustes.hidden = false; imgInfo.textContent = 'Imagem colocada. Ajuste o enquadramento se precisar.';
+      st.ajuste = { modo: 'preencher', zoom: 1, px: 0, py: 0 }; qualFoto.value = '1'; pintaAj();
+      imgInfo.textContent = 'Foto colocada. Arraste na arte para enquadrar ou use "Mostrar inteira".';
       if (['texto', 'tipografico'].includes(st.modelo)) { st.modelo = 'tela-cheia'; selModelo.value = 'tela-cheia'; }
       desenha();
     } catch { toast('Não consegui abrir essa imagem.', 'erro'); }
   }
   function tiraFundo() { st.fundo = null; st.fundoSrc = ''; escurece.parentElement.hidden = true; fundoInfo.textContent = 'Sem imagem de fundo.'; desenha(); }
   function tiraParceiro() { st.parceiro = null; st.parceiroSrc = ''; parcInfo.textContent = 'Sem logo de parceiro.'; desenha(); }
-  function tiraImg() { st.img = null; st.imgSrc = ''; st.img2 = null; st.img2Src = ''; ajustes.hidden = true; imgInfo.textContent = 'Sem foto: a arte sai no modelo tipográfico (cor sólida da marca).'; desenha(); }
+  function tiraImg() { st.img = null; st.imgSrc = ''; st.img2 = null; st.img2Src = ''; pintaAj(); imgInfo.textContent = 'Sem foto: a arte sai no modelo tipográfico (cor sólida da marca).'; desenha(); }
   function outroModelo() {
     // no padrão da marca, "Outra sugestão" troca o visual (ondas, diagonal, moldura...)
     if (st.modelo === 'marca') { const l = visuaisDa(marcaAtual()); const i = l.indexOf(selVar.value); selVar.value = l[(i + 1) % l.length]; desenha(); return; }
@@ -325,7 +356,7 @@ export async function render(el) {
     await carregaFontes();
     const logo = await logoDaMarca(), tela = await telaDaMarca();
     return desenhaNoticia({ canvas: cv, formato, modelo: st.modelo, titulo: tituloArte.value.trim() || titulo.value.trim(), chapeu: chapeu.value, subtitulo: apoio.value.trim() || (['marca', 'editorial'].includes(st.modelo) && st.modeloPost ? '' : primeiraFrase(texto.value)), imagem2: st.img2,
-      marca: marcaAtual(), logo, imagem: st.img, ajuste: st.ajuste, destaque: destaque.value, botao: botao.value, parceiro: st.parceiro, moldura: selMoldura.value,
+      marca: marcaAtual(), logo, imagem: st.img, ajuste: st.ajuste, ajuste2: st.ajuste2, destaque: destaque.value, botao: botao.value, parceiro: st.parceiro, moldura: selMoldura.value,
       fundo: st.fundo, ajusteFundo: st.ajusteFundo, escurece: +escurece.value, variacao: selVar.value, logoPos: selPos.value || '', logoLivre: st.logoLivre, tela, itens: itens.value, escala,
       corpo: texto.value, assinatura: assinatura.value.trim() || assinaturaPadrao(), local_data: localData.value.trim() || localPadrao() });
   }
@@ -333,7 +364,8 @@ export async function render(el) {
   function localPadrao() { const m = marcaAtual(); const d = new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }); return (m.cidade ? m.cidade + ', ' : '') + d;
   }
   let pedido = 0;
-  function desenha() { const n = ++pedido; requestAnimationFrame(async () => { if (n === pedido) { await desenhaEm(canvas); pintaPadrao(); } }); }
+  function desenha() { const n = ++pedido; requestAnimationFrame(async () => { if (n === pedido) { await desenhaEm(canvas); pintaPadrao(); pintaClassico(); } }); }
+  function pintaClassico() { const c = !!MODELOS.find(m => m.v === st.modelo)?.classico; el.querySelectorAll('.so-classico').forEach(x => { x.hidden = !c; }); fundoInfo.hidden = !c; }
   function pintaPadrao() {
     const classico = MODELOS.find(m => m.v === st.modelo)?.classico;
     const av = conferePadrao({ titulo: tituloArte.value.trim() || titulo.value.trim(), apoio: apoio.value.trim() || (st.modeloPost ? '' : primeiraFrase(texto.value)), modelo: st.modelo, imagem: !!st.img });
@@ -413,7 +445,7 @@ export async function render(el) {
     if (n.parceiro) { st.parceiroSrc = n.parceiro; st.parceiro = await carregaImg(n.parceiro).catch(() => null); }
     poeFormato(n.formato || 'feed');
     st.modelo = n.modelo || 'tipografico'; selModelo.value = st.modelo;
-    if (n.imagem) { st.imgSrc = n.imagem; st.img = await carregaImg(n.imagem).catch(() => null); st.ajuste = n.ajuste || { zoom: 1, x: 0, y: 0 }; zoom.value = st.ajuste.zoom; fx.value = st.ajuste.x; fy.value = st.ajuste.y; ajustes.hidden = !st.img; }
+    if (n.imagem) { st.imgSrc = n.imagem; st.img = await carregaImg(n.imagem).catch(() => null); st.ajuste = n.ajuste || { modo: 'preencher', zoom: 1, px: 0, py: 0 }; pintaAj(); }
     pintaTags();
     contTit.textContent = `${conta(titulo.value)}/160`; contTxt.textContent = `${conta(texto.value).toLocaleString('pt-BR')} caracteres`;
     leg.value = n.legenda || ''; st.legEditada = !!n.legenda;

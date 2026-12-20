@@ -6,6 +6,7 @@
 //  - letra mínima de 42 px (na largura de 1080); no máximo 2 fontes (título condensado + texto)
 //  - logo pequeno no canto; nada importante fora da zona segura do story (250 px em cima, 340 px embaixo)
 import { mistura, luz, FONTES } from '../pesar/arte.js';
+import { cobre } from './encaixe.js';
 
 export const MODELOS_AGENCIA = [
   { v: 'tela-cheia', r: 'Foto em tela cheia + faixa de texto', foto: true },
@@ -37,12 +38,6 @@ function quebra(ctx, texto, larg) {
     if (atual) linhas.push(atual);
   }
   return linhas;
-}
-function cobre(ctx, img, x, y, w, hh, aj = {}) {
-  const iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
-  const e = Math.max(w / iw, hh / ih) * Math.max(1, Number(aj.zoom) || 1), dw = iw * e, dh = ih * e;
-  const dx = (Number(aj.x) || 0) / 100 * (dw - w) / 2, dy = (Number(aj.y) || 0) / 100 * (dh - hh) / 2;
-  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, hh); ctx.clip(); ctx.drawImage(img, x + (w - dw) / 2 - dx, y + (hh - dh) / 2 - dy, dw, dh); ctx.restore();
 }
 // maior título que cabe (em maiúsculas, condensado)
 function tituloCabe(ctx, texto, larg, max, min, maxL) {
