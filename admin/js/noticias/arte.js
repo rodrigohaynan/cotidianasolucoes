@@ -616,21 +616,22 @@ function desenhaEditorial(ctx, o) {
 function desenhaPlataforma(ctx, o) {
   const { W, H, c1, c2, marca = {}, logo, seg = { topo: 0, base: 0 } } = o;
   const story = !!seg.topo, ouro = luz(c2) < 0.06 ? '#d9c690' : c2, fundo = mistura(c1, '#000000', 0.7);
-  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, mistura(c1, '#000', 0.2)); g.addColorStop(1, fundo); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const rg = ctx.createRadialGradient(W * 0.75, H * 0.45, 20, W * 0.75, H * 0.45, W * 0.7); rg.addColorStop(0, rgba(ouro, 0.22)); rg.addColorStop(1, rgba(ouro, 0)); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
-  const M = 70, topo = seg.topo + 60, base = H - seg.base - 60;
-  // logo
+  // padrão de agência: fundo sólido, sem degradê nem brilho
+  ctx.fillStyle = mistura(c1, '#000000', 0.45); ctx.fillRect(0, 0, W, H);
+  const M = 80, topo = seg.topo + 40, base = H - seg.base - 60;
+  // logo pequeno no canto (story: canto direito, alinhado ao início do texto)
   let y = topo;
-  if (logo) { const lw = logo.width || logo.naturalWidth, lh = logo.height || logo.naturalHeight, e = Math.min(90 / lh, 300 / lw), w = lw * e, hh = lh * e;
-    if (precisaCaixa(marca, logo)) { ctx.fillStyle = '#fff'; arred(ctx, M - 12, y - 12, w + 24, hh + 24, 14); ctx.fill(); }
-    ctx.drawImage(logo, M, y, w, hh); y += hh + 46; }
+  if (logo) { const lw = logo.width || logo.naturalWidth, lh = logo.height || logo.naturalHeight, e = Math.min(120 / lh, 260 / lw), w = lw * e, hh = lh * e;
+    const lx = story ? W - M - w : M;
+    if (precisaCaixa(marca, logo)) { ctx.fillStyle = '#fff'; arred(ctx, lx - 12, y - 12, w + 24, hh + 24, 14); ctx.fill(); }
+    ctx.drawImage(logo, lx, y, w, hh); y += story ? hh + 40 : hh + 46; }
   else if (!o._logo && (marca.sigla || marca.nome)) { ctx.fillStyle = '#fff'; ctx.font = fonte(800, 36, FONTES.titulo); ctx.textAlign = 'left'; ctx.fillText(String(marca.sigla || marca.nome).toUpperCase(), M, y + 32); y += 80; }
   // celular
   const tela = o.imagem || o.tela || null;
   let fw = story ? 470 : 380, fh = fw * 2.05;
   let fx = story ? (W - fw) / 2 : W - M - fw + 20; const fy = story ? null : Math.max(y - 10, (H - fh) / 2 + 30);
   const celular = yy => {
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 24; ctx.fillStyle = '#0b0d10'; arred(ctx, fx, yy, fw, fh, 56); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12; ctx.fillStyle = '#0b0d10'; arred(ctx, fx, yy, fw, fh, 56); ctx.fill(); ctx.restore();
     ctx.strokeStyle = rgba('#ffffff', 0.18); ctx.lineWidth = 2; arred(ctx, fx + 1, yy + 1, fw - 2, fh - 2, 55); ctx.stroke();
     const p = 16; ctx.save(); arred(ctx, fx + p, yy + p, fw - 2 * p, fh - 2 * p, 42); ctx.clip();
     // a tela preenche o celular (topo alinhado); uma foto enviada pode ser arrastada
@@ -648,22 +649,27 @@ function desenhaPlataforma(ctx, o) {
   const largT = story ? W - 2 * M : W - 2 * M - fw + 10;
   ctx.textAlign = 'left';
   const bloco = yy => {
-    ctx.fillStyle = ouro; ctx.font = fonte(700, 24, FONTES.texto); let x = M; for (const c of chapeu) { ctx.fillText(c, x, yy + 22); x += ctx.measureText(c).width + 3; } yy += 50;
-    const fc = FONTES.condensada || FONTES.titulo; let t = story ? 96 : 84, L;
-    for (; t > 44; t -= 3) { ctx.font = fonte(700, t, fc); L = quebra(ctx, tit.toUpperCase(), largT); if (L.length <= 4) break; }
+    ctx.fillStyle = ouro; ctx.font = fonte(600, 42, FONTES.texto); ctx.fillText(chapeu.charAt(0) + chapeu.slice(1).toLowerCase(), M, yy + 38); yy += 64;
+    ctx.fillRect(M, yy, 64, 6); yy += 30;
+    const fc = FONTES.condensada || FONTES.titulo; let t = story ? 124 : 84, L;
+    for (; t > 56; t -= 3) { ctx.font = fonte(700, t, fc); L = quebra(ctx, tit.toUpperCase(), largT); if (L.length <= 3) break; }
     ctx.fillStyle = '#fff'; ctx.font = fonte(700, t, fc); L.forEach((l, i) => ctx.fillText(l, M, yy + (i + 0.88) * t * 1.02)); yy += L.length * t * 1.02 + 34;
-    ctx.font = fonte(500, 30, FONTES.texto);
-    for (const it of itens) {
+    ctx.font = fonte(500, 42, FONTES.texto);
+    for (const it of (story ? itens.slice(0, 2) : itens)) {
       const ls = quebra(ctx, it, largT - 60).slice(0, 2);
       ctx.fillStyle = ouro; ctx.beginPath(); ctx.arc(M + 18, yy + 20, 18, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = fundo; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(M + 10, yy + 20); ctx.lineTo(M + 16, yy + 27); ctx.lineTo(M + 27, yy + 13); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.font = fonte(500, 30, FONTES.texto); ls.forEach((l, i) => ctx.fillText(l, M + 52, yy + 30 + i * 38)); yy += ls.length * 38 + 26;
+      ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.font = fonte(500, 42, FONTES.texto); ls.forEach((l, i) => ctx.fillText(l, M + 56, yy + 34 + i * 50)); yy += ls.length * 50 + 22;
     }
     return yy;
   };
-  if (story) { const yFim = bloco(y) + 10; fh = Math.max(300, Math.min(fh, base - 72 - 40 - yFim)); fw = fh / 2.05; fx = (W - fw) / 2; celular(yFim); }
-  else { celular(fy); bloco(y); }
-  // endereço
+  if (story) {
+    // story: texto em cima com o endereço logo abaixo; o celular grande sai pela borda de baixo (área coberta fica só com a parte de baixo do aparelho)
+    let yFim = bloco(y);
+    if (url) { ctx.fillStyle = '#ffffff'; ctx.font = fonte(600, 46, FONTES.texto); ctx.fillText(url, M, yFim + 30); yFim += 80; }
+    fw = 600; fh = fw * 2.05; fx = (W - fw) / 2; celular(Math.max(yFim + 30, H - fh * 0.78)); return;
+  }
+  celular(fy); bloco(y);
   // endereço como texto (sem botão falso): filete + endereço
   if (url) {
     ctx.fillStyle = ouro; ctx.fillRect(M, base - 64, 64, 5);
