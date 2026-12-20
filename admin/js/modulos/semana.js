@@ -395,11 +395,14 @@ export async function render(el) {
     const temFoto = () => !!img;
     const rect = kk => (cv._camadas || []).find(c => c.k === kk);
     const faixa = (rot, attrs, fmt) => { const v = h('b', {}); const inp = h('input', { type: 'range', onpointerdown: guarda, onfocus: guarda, ...attrs }); const pinta = () => { v.textContent = fmt ? fmt(+inp.value) : ''; }; inp.addEventListener('input', pinta); return { inp, pinta, el: h('label', {}, h('span', {}, rot + ' ', v), inp) }; };
-    const zoom = faixa('Zoom', { min: 1, max: 3, step: 0.01, 'aria-label': 'Zoom da foto', oninput: () => { o.ajusteFoto.zoom = +zoom.inp.value; pintaJa(); } }, v => Math.round(v * 100) + '%');
+    const zoom = faixa('Zoom', { min: 0.3, max: 4, step: 0.01, 'aria-label': 'Zoom da foto', oninput: () => { o.ajusteFoto.zoom = +zoom.inp.value; pintaJa(); } }, v => Math.round(v * 100) + '%');
     const veu = faixa('Escurecer', { min: 0, max: 0.95, step: 0.01, 'aria-label': 'Escurecer a foto', oninput: () => { o.escurece = +veu.inp.value; pintaJa(); } }, v => Math.round(v * 100) + '%');
     const desf = faixa('Desfoque', { min: 0, max: 24, step: 1, 'aria-label': 'Desfoque do fundo', oninput: () => { o.filtro.desfoque = +desf.inp.value; pintaJa(); } }, v => v ? v + ' px' : 'nenhum');
     const brilho = faixa('Brilho', { min: 0.6, max: 1.4, step: 0.02, 'aria-label': 'Brilho da foto', oninput: () => { o.filtro.brilho = +brilho.inp.value; pintaJa(); } }, v => Math.round(v * 100) + '%');
     const pb = h('input', { type: 'checkbox', onchange: () => { guarda(); o.filtro.pb = pb.checked; pintaJa(); } });
+    const inteira = h('input', { type: 'checkbox', onchange: () => { guarda(); o.ajusteFoto.modo = inteira.checked ? 'inteira' : 'preencher'; pintaJa(); } });
+    // posição antiga (x/y em % da sobra) vira px/py na primeira mexida
+    function paraPx() { const a = o.ajusteFoto; if (a.px == null || a.py == null) { a.px = 0; a.py = 0; delete a.x; delete a.y; } }
     const tam = faixa('Tamanho', { min: 0.3, max: 3, step: 0.01, 'aria-label': 'Tamanho do item escolhido', oninput: () => { if (sel && sel !== 'foto') { cam(sel).esc = +tam.inp.value; pintaJa(); } } }, v => Math.round(v * 100) + '%');
     const giro = faixa('Girar', { min: -45, max: 45, step: 1, 'aria-label': 'Girar enfeite', oninput: () => { const e = enf(sel); if (e) { e.rot = +giro.inp.value; pintaJa(); } } }, v => v + '°');
     const txtEnf = h('textarea', { rows: 2, 'aria-label': 'Texto do enfeite', onfocus: guarda, oninput: () => { const e = enf(sel); if (e) { e.texto = txtEnf.value; pintaJa(); } } });
@@ -419,7 +422,7 @@ export async function render(el) {
       h('button', { class: 'btn mini sec', type: 'button', onclick: () => arquivo.click() }, 'Trocar foto'),
       h('button', { class: 'btn mini sec', type: 'button', onclick: doBanco }, 'Banco de imagens'),
       h('button', { class: 'btn mini sec', type: 'button', onclick: () => { guarda(); fotoNova = null; o.foto = false; o.pronta = false; o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; pronta.checked = false; redesenha(); } }, 'Sem foto'));
-    const ctlFoto = h('div', { class: 'sm-aj-linha' }, zoom.el, veu.el, desf.el, brilho.el, h('label', { class: 'sm-check' }, pb, 'Preto e branco'),
+    const ctlFoto = h('div', { class: 'sm-aj-linha' }, zoom.el, veu.el, desf.el, brilho.el, h('label', { class: 'sm-check' }, pb, 'Preto e branco'), h('label', { class: 'sm-check' }, inteira, 'Mostrar a foto inteira'),
       h('button', { class: 'btn mini sec', type: 'button', onclick: () => { guarda(); o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; o.filtro = { desfoque: 0, brilho: 1, pb: false }; delete o.escurece; sincroniza(); pintaJa(); } }, 'Foto no padrão'));
     const blocoSel = h('div', { class: 'sm-aj-sel' },
       h('div', { class: 'sm-aj-topo' }, h('span', { class: 'sm-rot' }, 'Selecionado'), nomeSel),
@@ -441,7 +444,7 @@ export async function render(el) {
       secao('Borda', false, bordas),
       secao('Enfeites', false, enfeites));
     function sincroniza() {
-      zoom.inp.value = o.ajusteFoto.zoom || 1; veu.inp.value = o.escurece ?? 0.7; desf.inp.value = o.filtro.desfoque || 0; brilho.inp.value = o.filtro.brilho || 1; pb.checked = !!o.filtro.pb;
+      zoom.inp.value = o.ajusteFoto.zoom || 1; veu.inp.value = o.escurece ?? 0.7; desf.inp.value = o.filtro.desfoque || 0; brilho.inp.value = o.filtro.brilho || 1; pb.checked = !!o.filtro.pb; inteira.checked = o.ajusteFoto.modo === 'inteira';
       [zoom, veu, desf, brilho].forEach(f => f.pinta());
       ctlFoto.hidden = !temFoto(); veu.el.hidden = !!o.pronta;
       bordas.querySelectorAll('.sm-chip').forEach(b => b.classList.toggle('on', b.dataset.v === (o.borda || '')));
@@ -475,7 +478,7 @@ export async function render(el) {
       const p = ponto(e), c = acha(p); cv.focus();
       if (c && ehEnf(c.k)) { guarda(); sel = c.k; const n = enf(c.k); arr = { tipo: 'e', p, ini: { x: n.x, y: n.y } }; }
       else if (c) { guarda(); sel = c.k; const a = cam(c.k); arr = { tipo: 'c', p, ini: { ...a }, base: c.x + c.w / 2 - (a.dx || 0) }; }
-      else if (temFoto()) { guarda(); sel = 'foto'; arr = { tipo: 'f', p, ini: { ...o.ajusteFoto } }; }
+      else if (temFoto()) { guarda(); sel = 'foto'; paraPx(); arr = { tipo: 'f', p, ini: { ...o.ajusteFoto } }; }
       else { sel = null; pintaJa(); return; }
       cv.setPointerCapture(e.pointerId); cv.classList.add('arrastando'); pintaJa();
     });
@@ -490,8 +493,8 @@ export async function render(el) {
         const n = enf(sel); let nx = arr.ini.x + dx; const ima = Math.abs(nx - 540) < 14 && !e.altKey; if (ima) nx = 540; guia.hidden = !ima;
         n.x = Math.round(Math.max(0, Math.min(1080, nx))); n.y = Math.round(Math.max(0, Math.min(1920, arr.ini.y + dy)));
       } else {
-        const lim = v => Math.max(-100, Math.min(100, Math.round(v))), z = o.ajusteFoto.zoom || 1;
-        o.ajusteFoto.x = lim(arr.ini.x - dx / cv.width * 250 / Math.max(0.4, z - 0.6)); o.ajusteFoto.y = lim(arr.ini.y - dy / cv.height * 250 / Math.max(0.4, z - 0.6));
+        // arrastar livre (px/py em fração da largura da arte, encaixe.js)
+        o.ajusteFoto.px = +(arr.ini.px + dx / cv.width).toFixed(4); o.ajusteFoto.py = +(arr.ini.py + dy / cv.width).toFixed(4);
       }
       pintaJa();
     });
@@ -500,7 +503,7 @@ export async function render(el) {
     cv.addEventListener('wheel', e => {
       if (!sel) return; e.preventDefault(); guardaRoda();
       const f = e.deltaY < 0 ? 1.04 : 1 / 1.04;
-      if (sel === 'foto') o.ajusteFoto.zoom = Math.max(1, Math.min(3, (o.ajusteFoto.zoom || 1) * f));
+      if (sel === 'foto') o.ajusteFoto.zoom = Math.max(0.3, Math.min(4, (o.ajusteFoto.zoom || 1) * f));
       else { const a = cam(sel); a.esc = Math.max(0.2, Math.min(4, (a.esc || 1) * f)); }
       pintaJa();
     }, { passive: false });
@@ -511,7 +514,7 @@ export async function render(el) {
       const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if (!m || !sel) return; e.preventDefault(); guardaRoda();
       const n = e.shiftKey ? 20 : 2;
-      if (sel === 'foto') { o.ajusteFoto.x = Math.max(-100, Math.min(100, (o.ajusteFoto.x || 0) - m[0] * n)); o.ajusteFoto.y = Math.max(-100, Math.min(100, (o.ajusteFoto.y || 0) - m[1] * n)); }
+      if (sel === 'foto') { paraPx(); o.ajusteFoto.px += m[0] * n / 1080; o.ajusteFoto.py += m[1] * n / 1080; }
       else if (ehEnf(sel)) { const a = enf(sel); a.x += m[0] * n; a.y += m[1] * n; }
       else { const a = cam(sel); a.dx += m[0] * n; a.dy += m[1] * n; }
       pintaJa();

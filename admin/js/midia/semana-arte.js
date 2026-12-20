@@ -2,6 +2,7 @@
 // formato story de noticias/arte.js (respeita a área que o Instagram cobre em cima e embaixo).
 // Foto arrastada para a opção vira fundo (editorial/marca) ou a arte inteira ("arte pronta").
 import { desenhaNoticia, VARIACOES, variacaoPara, modeloSemFoto } from '../noticias/arte.js';
+import { cobre } from '../noticias/encaixe.js';
 import { fotoFiltrada, desenhaBorda, desenhaEnfeites } from './enfeites.js';
 
 export const W = 1080, H = 1920;
@@ -24,10 +25,9 @@ export function desenhaOpcao(canvas, { opcao: o, tipo, marca = {}, logo = null, 
   foto = fotoFiltrada(foto, o.filtro); pronta = fotoFiltrada(pronta, o.filtro);
   if (pronta) {
     canvas.width = W; canvas.height = H; canvas._camadas = [];
-    const ctx = canvas.getContext('2d'), e = Math.max(W / pronta.width, H / pronta.height) * Math.max(1, Number(aj.zoom) || 1);
-    const dw = pronta.width * e, dh = pronta.height * e, dx = (Number(aj.x) || 0) / 100 * (dw - W) / 2, dy = (Number(aj.y) || 0) / 100 * (dh - H) / 2;
+    const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-    ctx.drawImage(pronta, (W - dw) / 2 - dx, (H - dh) / 2 - dy, dw, dh);
+    cobre(ctx, pronta, 0, 0, W, H, aj);
     return extras(canvas, o, marca);
   }
   const est = o.estilo || 'tipografico', antigo = !!ANTIGOS[est];
