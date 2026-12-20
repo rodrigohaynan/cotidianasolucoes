@@ -41,6 +41,8 @@ export async function imagem(src) {
   if (!src) return null;
   try {
     if (Buffer.isBuffer(src)) return await loadImage(src);
+    // logo fixo do repositório (admin/img/marcas/...): lê o arquivo que vai junto com a função
+    if (/^\/?admin\/img\//.test(String(src))) { const arq = acha(String(src).replace(/^\//, '')); return arq ? await loadImage(readFileSync(arq)) : null; }
     const m = String(src).match(/^data:[^;]+;base64,(.+)$/);
     return await loadImage(m ? Buffer.from(m[1], 'base64') : src);
   } catch { return null; }

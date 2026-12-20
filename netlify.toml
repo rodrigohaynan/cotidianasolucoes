@@ -5,7 +5,7 @@
 [functions]
   node_bundler = "esbuild"
   external_node_modules = ["@napi-rs/canvas"]
-  included_files = ["admin/fontes/*.ttf", "netlify/robo/marcas.json"]
+  included_files = ["admin/fontes/*.ttf", "admin/img/marcas/*.png", "netlify/robo/marcas.json"]
 
 # Arquivos internos do repositório não são publicados no site
 [[redirects]]

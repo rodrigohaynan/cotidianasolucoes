@@ -25,9 +25,9 @@ O velório será na Capela Pax Primavera, sala 2, a partir das 14h.
 Sepultamento amanhã às 9h no Cemitério Santo Antônio. Campo Grande-MS`;
 
 export const MARCAS_INICIAIS = [
-  { nome: 'ASPRA-MS', sigla: 'ASPRA-MS', segmento: 'associacao', visuais: 'ondas, diagonal, moldura', cor1: '#0b5a2f', cor2: '#f5cf5c', slogan: 'ASPRA somos todos nós.', hashtags_noticias: '#asprams #somostodosnos', cidade: 'Campo Grande-MS', estilo: 'grafite', simbolo: 'ramo', palavras: 'aspra', titulo: 'Nota de pesar',
+  { nome: 'ASPRA-MS', sigla: 'ASPRA-MS', segmento: 'associacao', logo_src: '/admin/img/marcas/aspra.png', visuais: 'ondas, diagonal, moldura', cor1: '#0b5a2f', cor2: '#f5cf5c', slogan: 'ASPRA somos todos nós.', hashtags_noticias: '#asprams #somostodosnos', cidade: 'Campo Grande-MS', estilo: 'grafite', simbolo: 'ramo', palavras: 'aspra', titulo: 'Nota de pesar',
     abertura: 'A diretoria da {marca} comunica, com profundo pesar, o falecimento', final: 'Nossos sentimentos aos familiares e amigos. Que Deus conforte o coração de todos.',
-    rodape: 'ASPRA-MS', hashtags: '#notadepesar #luto', logo_fundo: 'branco' },
+    rodape: 'ASPRA-MS', hashtags: '#notadepesar #luto', logo_fundo: 'nenhum' },
   // Marcas dos clientes da Cotidiana (dez/2026). Cores e logos PROVISÓRIOS, tirados das telas dos sites; trocar pelos arquivos oficiais em Marcas.
   { nome: 'Cotidiana Soluções', sigla: 'Cotidiana', cor1: '#03233f', cor2: '#0fc0ac', segmento: 'tecnologia', visuais: 'moldura, limpo, lateral', logo_src: '/admin/img/marcas/cotidiana.png', logo_fundo: 'nenhum',
     slogan: 'Tecnologia que resolve.', hashtags_noticias: '#cotidianasolucoes', cidade: 'Campo Grande-MS', estilo: 'marca', simbolo: 'ramo', palavras: 'cotidiana', titulo: 'Nota de pesar',

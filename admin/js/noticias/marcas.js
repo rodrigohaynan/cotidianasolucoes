@@ -26,7 +26,15 @@ export async function carregaMarcas() {
     marcas = await q(sb.from(T).select('*').order('nome'));
   }
   // completa o segmento de marcas antigas (decide quais modelos aparecem)
-  for (const m of marcas) { const i = MARCAS_INICIAIS.find(x => x.nome.toLowerCase() === (m.nome || '').toLowerCase()); if (!i) continue; if (!m.segmento && i.segmento) m.segmento = i.segmento; if (!m.visuais && i.visuais) m.visuais = i.visuais; }
+  // logos fixos (arquivos em admin/img/marcas/): marca sem logo recebe o do arquivo e fica salva assim
+  for (const m of marcas) {
+    const i = MARCAS_INICIAIS.find(x => x.nome.toLowerCase() === (m.nome || '').toLowerCase()); if (!i) continue;
+    if (!m.segmento && i.segmento) m.segmento = i.segmento; if (!m.visuais && i.visuais) m.visuais = i.visuais;
+    if (!m.logo && i.logo_src) {
+      const logo = await logoEmbutido(i.logo_src);
+      if (logo) { const novo = { logo, logo_fundo: i.logo_fundo || m.logo_fundo || '' }; Object.assign(m, novo); try { await q(sb.from(T).update(novo).eq('id', m.id)); } catch { } }
+    }
+  }
   // marca da ASPRA criada antes com as cores provisórias (azul): passa para o verde e dourado oficiais
   for (const m of marcas) {
     if (eAspra(m) && (m.cor1 || '').toLowerCase() === '#0f2d52') {
