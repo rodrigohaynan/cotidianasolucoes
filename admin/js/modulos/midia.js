@@ -11,6 +11,7 @@ export const ABAS = [
   { id: 'noticias', r: 'Notícias e posts', arq: 'noticias' },
   { id: 'pesar', r: 'Artes de pesar', arq: 'pesar' },
   { id: 'robo', r: 'Robô do WhatsApp', arq: 'robo' },
+  { id: 'analise', r: 'Análise da semana', arq: 'analise' },
 ];
 const STATUS = { rascunho: ['Rascunho', '#6f879b'], aguardando: ['Aguardando aprovação', '#e0a43a'], aprovada: ['Aprovado', '#0fc0ac'], postada: ['Postado', '#2f7fd0'], recusada: ['Recusado', '#e2654f'] };
 

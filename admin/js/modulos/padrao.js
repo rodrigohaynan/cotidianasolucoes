@@ -1,14 +1,15 @@
 // Posts padrão: modelos prontos com a marca do cliente. "Usar" leva o modelo preenchido para o editor de Notícias e posts.
 import { h, limpa, modal, carregando, erroEm } from '../ui.js';
 import { carregaFontes } from '../fontes-arte.js';
-import { desenhaNoticia } from '../noticias/arte.js';
-import { MODELOS_POST, CATEGORIAS, proximaData, diasAte, preenche, EXEMPLOS } from '../noticias/modelos.js';
+import { desenhaNoticia, variacaoPara } from '../noticias/arte.js';
+import { MODELOS_POST, CATEGORIAS, proximaData, diasAte, preenche, EXEMPLOS, roteiroDe } from '../noticias/modelos.js';
 import { carregaMarcas, eAspra } from '../noticias/marcas.js';
 
 // Exemplos nos campos que o modelo pede
 const DICAS = { data: 'Ex.: sexta, 20/12', hora: 'Ex.: 19h', 'contra o quê': 'Ex.: às declarações do secretário sobre a categoria', 'o que aconteceu': 'Ex.: Na última sexta (19/12), ...',
   'a quem': 'Ex.: aos familiares do soldado Fulano', motivo: 'Ex.: pelo apoio na campanha do agasalho', 'quem foi': 'Ex.: ex-presidente da associação',
-  'tema do vídeo': 'Ex.: Seus direitos na reserva', dias: 'Ex.: 5', pergunta: 'Ex.: Qual convênio você quer ver aqui?' };
+  'tema do vídeo': 'Ex.: Seus direitos na reserva', 'tipo de imóvel': 'Ex.: Casa 3 quartos com piscina', 'bairro e cidade': 'Ex.: Centro, Itapoá-SC', preço: 'Ex.: R$ 650 mil', destaques: 'Ex.: 200 m da praia, 2 vagas, churrasqueira',
+  diária: 'Ex.: R$ 390', produto: 'Ex.: Desinfetante 5 L', 'para que serve': 'Ex.: limpa e perfuma pisos e banheiros', frase: 'Ex.: Atendimento rápido e produto excelente', cliente: 'Ex.: Maria, de Campo Grande', dias: 'Ex.: 5', pergunta: 'Ex.: Qual convênio você quer ver aqui?' };
 const fmtData = d => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 const faltam = n => n === 0 ? 'é hoje' : n === 1 ? 'amanhã' : `faltam ${n} dias`;
 
@@ -42,11 +43,12 @@ export async function render(el) {
     const mc = marcaAtual(), chave = mc.id + '|' + m.id;
     if (minis.has(chave)) return minis.get(chave);
     await carregaFontes();
-    if (logoDe !== mc.id) { logoDe = mc.id; logo = mc.logo ? await carregaImg(mc.logo).catch(() => null) : null; }
+    if (logoDe !== mc.id) { logoDe = mc.id; logo = mc.logo ? carregaImg(mc.logo).catch(() => null) : Promise.resolve(null); }
+    const logoImg = await logo;
     const a = m.arte || {}, ex = v => preenche(v, mc, EXEMPLOS).replace(/\[[^\]]*\]/g, '').trim();
     const story = m.formato === 'story';
-    const cv = desenhaNoticia({ canvas: document.createElement('canvas'), formato: story ? 'story' : 'feed', modelo: a.modelo || 'marca', titulo: ex(a.titulo || m.titulo), chapeu: ex(m.chapeu), destaque: ex(a.destaque || ''), botao: ex(a.botao || ''), subtitulo: '',
-      corpo: ex(m.texto).replace(/\n\nASPRA somos todos nós\.$/, ''), assinatura: 'Diretoria da ' + (mc.sigla || mc.nome || 'entidade'), local_data: new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }), marca: mc, logo });
+    const cv = desenhaNoticia({ canvas: document.createElement('canvas'), formato: story ? 'story' : 'feed', modelo: a.modelo || 'marca', variacao: variacaoPara(m.id, mc), titulo: ex(a.titulo || m.titulo), chapeu: ex(m.chapeu), destaque: ex(a.destaque || ''), botao: ex(a.botao || ''), subtitulo: '',
+      corpo: ex(m.texto).replace(/\n\nASPRA somos todos nós\.$/, ''), assinatura: 'Diretoria da ' + (mc.sigla || mc.nome || 'entidade'), local_data: new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }), marca: mc, logo: logoImg });
     const c = document.createElement('canvas'); c.width = 270; c.height = story ? 480 : 338; c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
     const url = c.toDataURL('image/jpeg', 0.75); minis.set(chave, url); return url;
   }
@@ -55,12 +57,14 @@ export async function render(el) {
     mini(m).then(u => { img.src = u; });
     const cat = CATEGORIAS.find(c => c.v === m.cat);
     return h('article', { class: 'cartao pp-item' + (m.marcas ? ' exclusivo' : '') }, img,
-      m.marcas ? h('span', { class: 'pp-selo' }, 'Padrão ' + (marcaAtual().sigla || marcaAtual().nome)) : null,
+      m.marcas || m.seg ? h('span', { class: 'pp-selo' }, m.marcas ? 'Padrão ' + (marcaAtual().sigla || marcaAtual().nome) : 'Para ' + (marcaAtual().sigla || marcaAtual().nome)) : null,
       h('header', {}, h('h3', {}, m.nome), h('small', {}, extra || (m.formato === 'story' ? 'Story / Reels 9:16' : cat?.r) || '')),
       h('button', { class: 'btn mini pri', type: 'button', onclick: () => usar(m) }, 'Usar modelo'));
   }
-  const doCliente = () => MODELOS_POST.filter(m => !m.marcas || (m.marcas === 'aspra' && eAspra(marcaAtual())))
-    .sort((a, b) => (b.marcas ? 1 : 0) - (a.marcas ? 1 : 0));
+  // modelos gerais + os do tipo de cliente (imobiliária, limpeza...) + os exclusivos da marca; os do cliente aparecem primeiro
+  const segmento = () => marcaAtual().segmento || (eAspra(marcaAtual()) ? 'associacao' : '');
+  const doCliente = () => MODELOS_POST.filter(m => (!m.marcas || (m.marcas === 'aspra' && eAspra(marcaAtual()))) && (!m.seg || m.seg === segmento()))
+    .sort((a, b) => ((b.marcas || b.seg) ? 1 : 0) - ((a.marcas || a.seg) ? 1 : 0));
   function pintaChips() {
     const tem = new Set(doCliente().map(m => m.cat));
     chips.querySelectorAll('button').forEach(b => { b.hidden = !!b.dataset.c && !tem.has(b.dataset.c); });
@@ -83,7 +87,7 @@ export async function render(el) {
     const vai = (valores = {}) => {
       sessionStorage.setItem('midia-marca', mc.id || '');
       const a = m.arte || {}, p = v => v ? preenche(v, mc, valores) : '';
-      sessionStorage.setItem('midia-preenche', JSON.stringify({ titulo: p(m.titulo), texto: p(m.texto), tags: m.tags, chapeu: p(m.chapeu), modelo_post: m.id, modelo: a.modelo || 'marca', formato: m.formato || 'feed',
+      sessionStorage.setItem('midia-preenche', JSON.stringify({ titulo: p(m.titulo), texto: p(m.texto), tags: m.tags, chapeu: p(m.chapeu), modelo_post: m.id, modelo: a.modelo || 'marca', formato: m.formato || 'feed', roteiro: roteiroDe(m, mc, valores), variacao: variacaoPara(m.id + Date.now(), mc),
         titulo_arte: p(a.titulo), destaque: p(a.destaque), botao: p(a.botao), moldura: a.moldura || 'larga', pedeParceiro: !!a.parceiro, pedeFoto: !!a.moldura }));
       location.hash = '#/midia/noticias';
     };

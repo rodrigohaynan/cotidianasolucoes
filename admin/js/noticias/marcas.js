@@ -7,9 +7,26 @@ const T = 'crm_artes_marcas';
 export const PADRAO_ASPRA = { cor1: '#0b5a2f', cor2: '#f5cf5c', slogan: 'ASPRA somos todos nós.', hashtags_noticias: '#asprams #somostodosnos' };
 export const eAspra = m => /aspra/i.test(`${m?.nome || ''} ${m?.sigla || ''} ${m?.palavras || ''}`);
 
+// Logo de exemplo (arquivo do site) vira imagem embutida, para valer também no robô do servidor
+async function logoEmbutido(src) {
+  try {
+    const r = await fetch(src); if (!r.ok) return '';
+    const b = await r.blob();
+    return await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ok(''); f.readAsDataURL(b); });
+  } catch { return ''; }
+}
 export async function carregaMarcas() {
   let marcas = await q(sb.from(T).select('*').order('nome'));
-  if (!marcas.length) { await q(sb.from(T).insert(MARCAS_INICIAIS)); marcas = await q(sb.from(T).select('*').order('nome')); }
+  // marcas dos clientes que ainda não existem neste painel entram sozinhas (uma vez; as que foram apagadas ficam marcadas)
+  const apagadas = JSON.parse(localStorage.getItem('marcas-apagadas') || '[]');
+  const faltam = MARCAS_INICIAIS.filter(i => !marcas.some(m => (m.nome || '').toLowerCase() === i.nome.toLowerCase()) && !apagadas.includes(i.nome));
+  if (faltam.length) {
+    const novas = await Promise.all(faltam.map(async ({ logo_src, ...m }) => ({ ...m, logo: logo_src ? await logoEmbutido(logo_src) : (m.logo || '') })));
+    try { await q(sb.from(T).insert(novas)); } catch { for (const n of novas) { const { segmento, cidade, ...base } = n; try { await q(sb.from(T).insert(base)); } catch { } } }
+    marcas = await q(sb.from(T).select('*').order('nome'));
+  }
+  // completa o segmento de marcas antigas (decide quais modelos aparecem)
+  for (const m of marcas) { const i = MARCAS_INICIAIS.find(x => x.nome.toLowerCase() === (m.nome || '').toLowerCase()); if (!i) continue; if (!m.segmento && i.segmento) m.segmento = i.segmento; if (!m.visuais && i.visuais) m.visuais = i.visuais; }
   // marca da ASPRA criada antes com as cores provisórias (azul): passa para o verde e dourado oficiais
   for (const m of marcas) {
     if (eAspra(m) && (m.cor1 || '').toLowerCase() === '#0f2d52') {

@@ -3,7 +3,7 @@
 // "faleceu o associado Fulano...") e monta o post modelo (título, texto, tags) com a marca do cliente.
 // Só regras de texto, sem custo. Roda no painel e no servidor (robô do WhatsApp).
 import { pareceNotaDePesar, achaData, achaHora, achaLocal, dataExtenso, titulo as tituloCaso } from '../pesar/extrai.js';
-import { MODELOS_POST, preenche } from '../noticias/modelos.js';
+import { MODELOS_POST, preenche, roteiroDe } from '../noticias/modelos.js';
 
 const tira = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const limpa = s => String(s || '').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
@@ -171,7 +171,7 @@ export function entendePedido(texto, marca = {}, { hoje = new Date() } = {}) {
     const m = modelo(id); if (!m) return false;
     r.modelo_post = id; r.chapeu = preenche(m.chapeu, marca, valores); r.tags = [...(m.tags || [])];
     r.titulo = preenche(m.titulo, marca, valores); r.texto = preenche(m.texto, marca, valores);
-    faltando.length = 0; r.campos = {};
+    faltando.length = 0; r.campos = {}; r.roteiro = roteiroDe(m, marca, valores);
     for (const c of m.campos || []) { r.campos[c] = valores[c] || ''; if (!valores[c]) faltando.push(c); }
     if (m.arte) {
       r.modelo = 'marca';

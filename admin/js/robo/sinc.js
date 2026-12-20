@@ -61,10 +61,10 @@ export async function artesDoRegistro(rec, tabela) {
     const foto = rec.foto ? await carregaImg(rec.foto).catch(() => null) : null;
     return ['feed', 'story'].map(f => desenhaArte({ canvas: novoCanvas(10, 10), formato: f, dados: rec.dados || {}, marca, logo, foto, ajuste: rec.ajuste || {}, estilo: rec.estilo, simbolo: rec.simbolo, faixa: rec.faixa, novoCanvas }).toDataURL('image/png'));
   }
-  const [imagem, parceiro] = await Promise.all([carregaImg(rec.imagem).catch(() => null), carregaImg(rec.parceiro).catch(() => null)]);
+  const [imagem, parceiro, fundo] = await Promise.all([carregaImg(rec.imagem).catch(() => null), carregaImg(rec.parceiro).catch(() => null), carregaImg(rec.fundo).catch(() => null)]);
   const cv = desenhaNoticia({ canvas: novoCanvas(10, 10), formato: rec.formato || 'feed', modelo: rec.modelo || 'texto', titulo: rec.titulo_arte || rec.titulo, chapeu: rec.chapeu,
     subtitulo: rec.modelo === 'marca' && rec.modelo_post ? '' : primeiraFrase(rec.texto || ''), marca, logo, imagem, ajuste: rec.ajuste || {}, destaque: rec.destaque, botao: rec.botao, parceiro, moldura: rec.moldura,
-    corpo: rec.texto || '', assinatura: rec.assinatura || ('Diretoria da ' + (marca.sigla || marca.nome || '')), local_data: rec.local_data || '' });
+    fundo, escurece: rec.escurece, variacao: rec.variacao || 'ondas', logoPos: rec.logo_pos || '', corpo: rec.texto || '', assinatura: rec.assinatura || ('Diretoria da ' + (marca.sigla || marca.nome || '')), local_data: rec.local_data || '' });
   return [cv.toDataURL('image/png')];
 }
 

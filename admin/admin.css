@@ -651,3 +651,16 @@ input[type=color]{padding:4px;height:42px;cursor:pointer}
 .sm-vazio{display:flex;flex-direction:column;gap:10px;align-items:flex-start;grid-column:1/-1}
 .sm-com{color:#ffd28a;font-size:14px}
 @media(max-width:600px){.sm-grade{grid-template-columns:minmax(0,1fr)}.sm-acoes .esp{display:none}.sm-acoes .btn{flex:1 1 auto}}
+/* Mídia > Análise da semana */
+.an-topo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.an-topo .cartao{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.an-topo b{font:800 34px var(--fh)}
+.an-nota b{color:var(--c)}
+.an-topo small{color:var(--soft);font-size:13px}
+.an-lista{display:flex;flex-direction:column;gap:8px}
+.an-item{display:flex;flex-direction:column;gap:4px;border-left:4px solid var(--line)}
+.an-item.erro{border-left-color:#e2654f}.an-item.aviso{border-left-color:#e0a43a}.an-item.info{border-left-color:#2f7fd0}.an-item.ok{border-left-color:#0fc0ac}
+.an-item small{color:var(--soft);font-size:13px}
+.an-regras{margin:0;padding:14px 14px 14px 34px;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--soft)}
+.nt-roteiro{display:flex;flex-direction:column;gap:6px}
+@media(max-width:600px){.an-topo b{font-size:26px}}

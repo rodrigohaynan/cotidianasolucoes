@@ -3,7 +3,7 @@
 import { sb, q } from '../supa.js';
 import { h, limpa, toast, confirma, copia, waLink, dataHoraBR, carregando, erroEm } from '../ui.js';
 import { carregaFontes } from '../fontes-arte.js';
-import { desenhaNoticia, FORMATOS_N, MODELOS } from '../noticias/arte.js';
+import { desenhaNoticia, FORMATOS_N, MODELOS, VARIACOES, POSICOES_LOGO, visuaisDa } from '../noticias/arte.js';
 import { geraLegenda, confere, separaTags, hashtag, montaHashtags, primeiraFrase, conta, LIMITE_LEGENDA, LIMITE_HASHTAGS, ANTES_DO_MAIS } from '../noticias/legenda.js';
 import { carregaMarcas as buscaMarcas } from '../noticias/marcas.js';
 
@@ -50,7 +50,7 @@ const slug = s => String(s || 'noticia').normalize('NFD').replace(/[̀-ͯ]/g, ''
 export async function render(el) {
   carregaFontes();
   let marcas = [], lista = [];
-  const st = { marcaId: '', tags: [], img: null, imgSrc: '', ajuste: { zoom: 1, x: 0, y: 0 }, formato: 'feed', modelo: 'foto', id: null, logo: null, logoDe: '', legEditada: false };
+  const st = { marcaId: '', tags: [], img: null, imgSrc: '', ajuste: { zoom: 1, x: 0, y: 0 }, formato: 'feed', modelo: 'editorial', id: null, logo: null, logoDe: '', legEditada: false };
 
   // ---------- 1. título ----------
   const titulo = h('textarea', { rows: 2, maxlength: 160, placeholder: 'Ex.: Associação inaugura novo espaço de atendimento', oninput: () => { contTit.textContent = `${conta(titulo.value)}/160`; mudou(); } });
@@ -87,13 +87,27 @@ export async function render(el) {
   const parcArq = h('input', { type: 'file', accept: 'image/*', style: { display: 'none' }, onchange: async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try { st.parceiroSrc = await reduz(f, 600, 'image/png'); st.parceiro = await carregaImg(st.parceiroSrc); parcInfo.textContent = 'Logo do parceiro colocado (aparece no padrão da marca).'; desenha(); } catch { toast('Imagem inválida.', 'erro'); } } });
   const parcInfo = h('span', { class: 'dica' }, 'Convênios e parceiros: o logo vai num selo branco na arte.');
+  // imagem de fundo (atrás de tudo, coberta pela cor da marca) — padrão da marca e nota oficial
+  const fundoArq = h('input', { type: 'file', accept: 'image/*', style: { display: 'none' }, onchange: async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { st.fundoSrc = await reduz(f, 1400); st.fundo = await carregaImg(st.fundoSrc); fundoInfo.textContent = 'Imagem de fundo colocada. Use "Escurecer fundo" se o texto ficar difícil de ler.'; escurece.parentElement.hidden = false;
+      if (!['marca', 'nota'].includes(st.modelo)) { st.modelo = 'marca'; selModelo.value = 'marca'; } desenha(); } catch { toast('Imagem inválida.', 'erro'); } } });
+  const fundoInfo = h('span', { class: 'dica' }, 'Foto do local, do produto ou do evento atrás da arte (no padrão da marca e na nota oficial).');
+  const escurece = h('input', { type: 'range', min: 0.35, max: 0.95, step: 0.01, value: 0.72, 'aria-label': 'Escurecer fundo', oninput: () => desenha() });
+  // visual e lugar do logo
+  const selVar = h('select', { 'aria-label': 'Visual da arte', onchange: () => desenha() }, h('option', { value: 'auto' }, 'Automático (muda a cada post)'), VARIACOES.map(v => h('option', { value: v.v }, v.r)));
+  const selPos = h('select', { 'aria-label': 'Lugar do logo', onchange: () => desenha() }, h('option', { value: '' }, 'Padrão do cliente'), POSICOES_LOGO.map(v => h('option', { value: v.v }, v.r)));
+  // roteiro do vídeo (reels)
+  const roteiro = h('textarea', { rows: 7, class: 'ps-legenda', 'aria-label': 'Roteiro do vídeo', placeholder: 'Roteiro do vídeo: gancho, meio e fim.' });
+  const blocoRoteiro = h('div', { class: 'nt-roteiro', hidden: true }, h('label', {}, h('span', { class: 'nt-rot' }, 'Roteiro do vídeo (reels)'), roteiro),
+    h('div', { class: 'linha-btns' }, h('button', { class: 'btn mini sec', type: 'button', onclick: () => copia(roteiro.value, 'Roteiro copiado.') }, 'Copiar roteiro')));
 
   // ---------- prévia ----------
   const canvas = h('canvas', { class: 'ps-canvas nt-canvas', width: 1080, height: 1350, role: 'img', 'aria-label': 'Sugestão de imagem do post' });
   const moldura = h('div', { class: 'ps-moldura' }, canvas);
   const abas = h('div', { class: 'msg-abas ps-abas' }, Object.entries(FORMATOS_N).map(([k, f]) => h('button', { type: 'button', class: 'msg-aba' + (k === 'feed' ? ' on' : ''), 'data-f': k,
     onclick: () => poeFormato(k) }, f.r)));
-  function poeFormato(k) { st.formato = FORMATOS_N[k] ? k : 'feed'; abas.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.f === st.formato)); moldura.classList.toggle('quad', st.formato === 'quadrado'); moldura.classList.toggle('story', st.formato === 'story'); desenha(); }
+  function poeFormato(k) { st.formato = FORMATOS_N[k] ? k : 'feed'; blocoRoteiro.hidden = st.formato !== 'story' && !roteiro.value;
+    if (st.formato === 'story' && !roteiro.value) roteiro.value = 'GANCHO (0–3 s): a frase mais forte do post na tela.\nMEIO: 3 cortes curtos mostrando o assunto.\nFIM: logo e chamada para seguir ou chamar no WhatsApp.\n\nDICAS: vertical 9:16, 15 a 30 s, legenda na tela.'; abas.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.f === st.formato)); moldura.classList.toggle('quad', st.formato === 'quadrado'); moldura.classList.toggle('story', st.formato === 'story'); desenha(); }
   const selModelo = h('select', { 'aria-label': 'Modelo da arte', onchange: () => { st.modelo = selModelo.value; desenha(); } }, MODELOS.map(m => h('option', { value: m.v }, m.r)));
   const leg = h('textarea', { rows: 12, class: 'ps-legenda', 'aria-label': 'Legenda do post', oninput: () => { st.legEditada = true; conferir(); } });
   const contLeg = h('div', { class: 'nt-contador' });
@@ -122,7 +136,10 @@ export async function render(el) {
           imgInfo, ajustes,
           h('div', { class: 'linha-btns nt-parc' }, h('button', { class: 'btn sec', type: 'button', onclick: () => parcArq.click() }, 'Logo do parceiro'),
             h('button', { class: 'btn mini sec', type: 'button', onclick: tiraParceiro }, 'Tirar logo'), parcArq),
-          parcInfo),
+          parcInfo,
+          h('div', { class: 'linha-btns nt-parc' }, h('button', { class: 'btn sec', type: 'button', onclick: () => fundoArq.click() }, 'Imagem de fundo'),
+            h('button', { class: 'btn mini sec', type: 'button', onclick: tiraFundo }, 'Tirar fundo'), fundoArq),
+          fundoInfo, h('label', { hidden: true }, 'Escurecer fundo', escurece)),
         h('details', { class: 'ps-grupo nt-mais' }, h('summary', {}, 'Mais opções da arte'),
           h('div', { class: 'grade-form' },
             h('label', {}, 'Etiqueta na arte', chapeu),
@@ -139,11 +156,13 @@ export async function render(el) {
           h('h3', {}, 'Sugestão de post'),
           abas,
           h('label', {}, 'Modelo', selModelo),
+          h('div', { class: 'grade-form' }, h('label', {}, 'Visual', selVar), h('label', {}, 'Lugar do logo', selPos)),
           moldura,
           h('div', { class: 'linha-btns' },
             h('button', { class: 'btn pri', type: 'button', onclick: baixar }, 'Baixar imagem'),
             podeCompartilhar ? h('button', { class: 'btn wa', type: 'button', onclick: compartilhar }, 'Compartilhar') : null,
             h('button', { class: 'btn mini sec', type: 'button', onclick: outroModelo }, 'Outra sugestão')),
+          blocoRoteiro,
           h('label', {}, h('span', { class: 'nt-rot' }, 'Legenda sugerida', contLeg), leg),
           avisosLeg,
           h('div', { class: 'linha-btns' },
@@ -198,13 +217,16 @@ export async function render(el) {
       st.img = await carregaImg(st.imgSrc);
       st.ajuste = { zoom: 1, x: 0, y: 0 }; zoom.value = 1; fx.value = 0; fy.value = 0;
       ajustes.hidden = false; imgInfo.textContent = 'Imagem colocada. Ajuste o enquadramento se precisar.';
-      if (st.modelo === 'texto') { st.modelo = 'foto'; selModelo.value = 'foto'; }
+      if (st.modelo === 'texto') { st.modelo = 'editorial'; selModelo.value = 'editorial'; }
       desenha();
     } catch { toast('Não consegui abrir essa imagem.', 'erro'); }
   }
+  function tiraFundo() { st.fundo = null; st.fundoSrc = ''; escurece.parentElement.hidden = true; fundoInfo.textContent = 'Sem imagem de fundo.'; desenha(); }
   function tiraParceiro() { st.parceiro = null; st.parceiroSrc = ''; parcInfo.textContent = 'Sem logo de parceiro.'; desenha(); }
   function tiraImg() { st.img = null; st.imgSrc = ''; ajustes.hidden = true; imgInfo.textContent = 'Sem imagem: a arte sai no modelo "só texto".'; desenha(); }
   function outroModelo() {
+    // no padrão da marca, "Outra sugestão" troca o visual (ondas, diagonal, moldura...)
+    if (st.modelo === 'marca') { const l = visuaisDa(marcaAtual()); const i = l.indexOf(selVar.value); selVar.value = l[(i + 1) % l.length]; desenha(); return; }
     const ops = MODELOS.filter(m => st.img || !m.foto || m.v === 'marca');
     const i = ops.findIndex(m => m.v === st.modelo);
     st.modelo = ops[(i + 1) % ops.length].v; selModelo.value = st.modelo; desenha();
@@ -240,8 +262,9 @@ export async function render(el) {
   async function desenhaEm(cv, formato = st.formato) {
     await carregaFontes();
     const logo = await logoDaMarca();
-    return desenhaNoticia({ canvas: cv, formato, modelo: st.modelo, titulo: tituloArte.value.trim() || titulo.value.trim(), chapeu: chapeu.value, subtitulo: st.modelo === 'marca' && st.modeloPost ? '' : primeiraFrase(texto.value),
+    return desenhaNoticia({ canvas: cv, formato, modelo: st.modelo, titulo: tituloArte.value.trim() || titulo.value.trim(), chapeu: chapeu.value, subtitulo: ['marca', 'editorial'].includes(st.modelo) && st.modeloPost ? '' : primeiraFrase(texto.value),
       marca: marcaAtual(), logo, imagem: st.img, ajuste: st.ajuste, destaque: destaque.value, botao: botao.value, parceiro: st.parceiro, moldura: selMoldura.value,
+      fundo: st.fundo, escurece: +escurece.value, variacao: selVar.value, logoPos: selPos.value || '',
       corpo: texto.value, assinatura: assinatura.value.trim() || assinaturaPadrao(), local_data: localData.value.trim() || localPadrao() });
   }
   function assinaturaPadrao() { const m = marcaAtual(); return 'Diretoria da ' + (m.sigla || m.nome || 'entidade'); }
@@ -280,7 +303,8 @@ export async function render(el) {
     const m = marcaAtual();
     const reg = { marca_id: m.id || null, marca_nome: m.nome || '', titulo: titulo.value.trim(), texto: texto.value, tags: st.tags, imagem: st.imgSrc ? await reduz(st.imgSrc, 1080, 'image/jpeg', 0.8) : null,
       ajuste: st.ajuste, modelo: st.modelo, formato: st.formato, modelo_post: st.modeloPost || null, chapeu: chapeu.value.trim(), cta: cta.value.trim(), legenda: leg.value,
-      titulo_arte: tituloArte.value.trim(), destaque: destaque.value.trim(), botao: botao.value.trim(), moldura: selMoldura.value, assinatura: assinatura.value.trim(), local_data: localData.value.trim(), parceiro: st.parceiroSrc || null, status, miniatura: await miniatura() };
+      titulo_arte: tituloArte.value.trim(), destaque: destaque.value.trim(), botao: botao.value.trim(), moldura: selMoldura.value, assinatura: assinatura.value.trim(), local_data: localData.value.trim(),
+      fundo: st.fundoSrc ? await reduz(st.fundoSrc, 1080, 'image/jpeg', 0.75) : null, escurece: +escurece.value, variacao: selVar.value, logo_pos: selPos.value, roteiro: roteiro.value, parceiro: st.parceiroSrc || null, status, miniatura: await miniatura() };
     try {
       const salvo = st.id ? await q(sb.from(T_NOT).update(reg).eq('id', st.id).select().single()) : await q(sb.from(T_NOT).insert(reg).select().single());
       st.id = salvo.id;
@@ -296,7 +320,7 @@ export async function render(el) {
   }
   function limparTudo() {
     titulo.value = ''; texto.value = ''; cta.value = ''; chapeu.value = ''; delete chapeu.dataset.editado;
-    tituloArte.value = ''; destaque.value = ''; botao.value = ''; selMoldura.value = 'larga'; assinatura.value = ''; localData.value = ''; st.parceiro = null; st.parceiroSrc = ''; parcInfo.textContent = 'Convênios e parceiros: o logo vai num selo branco na arte.';
+    tituloArte.value = ''; destaque.value = ''; botao.value = ''; selMoldura.value = 'larga'; assinatura.value = ''; localData.value = ''; roteiro.value = ''; selVar.value = 'auto'; selPos.value = ''; tiraFundo(); st.parceiro = null; st.parceiroSrc = ''; parcInfo.textContent = 'Convênios e parceiros: o logo vai num selo branco na arte.';
     st.tags = []; st.id = null; st.modeloPost = null; st.legEditada = false; tiraImg(); pintaTags();
     titulo.dispatchEvent(new Event('input')); texto.dispatchEvent(new Event('input')); titulo.focus();
   }
@@ -312,7 +336,9 @@ export async function render(el) {
     titulo.value = n.titulo || ''; texto.value = n.texto || ''; cta.value = n.cta || ''; st.tags = [...(n.tags || [])];
     chapeu.value = n.chapeu || ''; if (n.chapeu) chapeu.dataset.editado = '1';
     tituloArte.value = n.titulo_arte || ''; destaque.value = n.destaque || ''; botao.value = n.botao || ''; selMoldura.value = n.moldura || 'larga';
-    assinatura.value = n.assinatura || ''; localData.value = n.local_data || '';
+    assinatura.value = n.assinatura || ''; localData.value = n.local_data || ''; roteiro.value = n.roteiro || ''; selVar.value = n.variacao || 'auto'; selPos.value = n.logo_pos || '';
+    if (n.escurece) escurece.value = n.escurece;
+    if (n.fundo) { st.fundoSrc = n.fundo; st.fundo = await carregaImg(n.fundo).catch(() => null); escurece.parentElement.hidden = !st.fundo; } else tiraFundo();
     if (n.parceiro) { st.parceiroSrc = n.parceiro; st.parceiro = await carregaImg(n.parceiro).catch(() => null); }
     poeFormato(n.formato || 'feed');
     st.modelo = n.modelo || 'foto'; selModelo.value = st.modelo;
@@ -369,6 +395,7 @@ export async function render(el) {
       if (p.chapeu) { chapeu.value = p.chapeu; chapeu.dataset.editado = '1'; }
       st.modeloPost = p.modelo_post || null; if (p.modelo) { st.modelo = p.modelo; selModelo.value = p.modelo; }
       tituloArte.value = p.titulo_arte || ''; destaque.value = p.destaque || ''; botao.value = p.botao || ''; selMoldura.value = p.moldura || 'larga';
+      if (p.roteiro) roteiro.value = p.roteiro; if (p.variacao) selVar.value = p.variacao;
       if (p.formato) poeFormato(p.formato);
       if (p.pedeParceiro || p.pedeFoto || p.destaque || p.botao) el.querySelector('.nt-mais').open = true;
       if (p.pedeParceiro) parcInfo.textContent = 'Este modelo pede o logo do parceiro: clique em "Logo do parceiro".';

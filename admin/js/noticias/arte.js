@@ -5,9 +5,17 @@
 import { mistura, luz, FONTES } from '../pesar/arte.js';
 
 export const FORMATOS_N = { feed: { w: 1080, h: 1350, r: 'Feed 4:5' }, quadrado: { w: 1080, h: 1080, r: 'Quadrado 1:1' }, story: { w: 1080, h: 1920, r: 'Story / Reels 9:16' } };
+// Lugar do logo e variações de visual do padrão da marca (para os posts não ficarem todos iguais)
+export const POSICOES_LOGO = [{ v: 'topo', r: 'No topo, centralizado' }, { v: 'esquerda', r: 'Canto de cima, à esquerda' }, { v: 'direita', r: 'Canto de cima, à direita' }, { v: 'rodape', r: 'Embaixo, centralizado' }];
+export const VARIACOES = [{ v: 'ondas', r: 'Ondas' }, { v: 'diagonal', r: 'Faixa diagonal' }, { v: 'moldura', r: 'Moldura fina' }, { v: 'arco', r: 'Arco de luz' }, { v: 'lateral', r: 'Barra lateral' }, { v: 'limpo', r: 'Limpo' }];
+// Variação "automática": muda conforme o texto, para cada post sair diferente do anterior
+// Cada cliente tem sua personalidade: marca.visuais (ex.: "arco, ondas, limpo") limita a troca automática aos visuais dele.
+export function visuaisDa(marca = {}) { const l = String(marca.visuais || '').split(/[,;\s]+/).filter(v => VARIACOES.some(x => x.v === v)); return l.length ? l : VARIACOES.map(v => v.v); }
+export function variacaoPara(chave, marca) { let n = 0; for (const c of String(chave || '')) n = (n * 31 + c.charCodeAt(0)) >>> 0; const l = visuaisDa(marca); return l[n % l.length]; }
 // Área que o Instagram cobre no story/reels (nome do perfil em cima; legenda, curtir e responder embaixo)
 const SEGURO = { story: { topo: 250, base: 340 } };
 export const MODELOS = [
+  { v: 'editorial', r: 'Editorial (foto + título forte, profissional)', foto: false },
   { v: 'marca', r: 'Padrão da marca (institucional)', foto: false },
   { v: 'foto', r: 'Foto inteira + título', foto: true },
   { v: 'faixa', r: 'Foto + faixa da marca', foto: true },
@@ -96,6 +104,8 @@ export function desenhaNoticia(opts) {
 
   if (modelo === 'marca') {
     desenhaMarca(ctx, { ...opts, W, H: HT, c1, c2, titulo, chapeu, rod, seg });
+  } else if (modelo === 'editorial') {
+    desenhaEditorial(ctx, { ...opts, W, H: HT, c1, c2, titulo, chapeu, rod, seg });
   } else if (modelo === 'nota') {
     desenhaNota(ctx, { ...opts, W, H: HT, c1, c2, titulo, chapeu, rod, seg });
   } else if (modelo === 'foto') {
@@ -178,7 +188,15 @@ function desenhaMarca(ctx, o) {
   const brilho = ctx.createRadialGradient(cx, H * 0.42, 10, cx, H * 0.42, W * 0.45);
   brilho.addColorStop(0, rgba(ouroC, 0.16)); brilho.addColorStop(1, rgba(ouroC, 0));
   ctx.fillStyle = brilho; ctx.fillRect(0, 0, W, H);
-  // ondas
+  // imagem de fundo (foto do local, produto, evento...) coberta pela cor da marca para o texto continuar legível
+  if (o.fundo) {
+    cobre(ctx, o.fundo, 0, 0, W, H, o.ajusteFundo || {});
+    const gf = ctx.createLinearGradient(0, 0, 0, H);
+    const forca = Math.min(0.95, Math.max(0.35, Number(o.escurece ?? 0.72)));
+    gf.addColorStop(0, rgba(fundo, forca)); gf.addColorStop(0.5, rgba(c1, forca * 0.82)); gf.addColorStop(1, rgba(fundo, Math.min(0.97, forca + 0.15)));
+    ctx.fillStyle = gf; ctx.fillRect(0, 0, W, H);
+  }
+  const variacao = o.variacao && o.variacao !== 'auto' ? o.variacao : (o.variacao === 'auto' ? variacaoPara(o.titulo, marca) : visuaisDa(marca)[0]);
   const gOuro = ctx.createLinearGradient(0, 0, W, 0); gOuro.addColorStop(0, ouroE); gOuro.addColorStop(0.5, ouroC); gOuro.addColorStop(1, ouro);
   const onda = (y0, y1, a, b, topo) => {
     ctx.beginPath();
@@ -190,8 +208,27 @@ function desenhaMarca(ctx, o) {
     else { ctx.moveTo(0, y0); ctx.bezierCurveTo(W * 0.33, y0 + b, W * 0.65, y1 - a, W, y1); }
     ctx.strokeStyle = gOuro; ctx.lineWidth = 7; ctx.stroke();
   };
-  onda(250 * k + seg.topo * 0.5, 40 * k + seg.topo * 0.5, 110 * k, 70 * k, true);
-  onda(H - 80 * k - seg.base * 0.6, H - 50 * k - seg.base * 0.6, 60 * k, 70 * k, false);
+  if (variacao === 'ondas') {
+    onda(250 * k + seg.topo * 0.5, 40 * k + seg.topo * 0.5, 110 * k, 70 * k, true);
+    onda(H - 80 * k - seg.base * 0.6, H - 50 * k - seg.base * 0.6, 60 * k, 70 * k, false);
+  } else if (variacao === 'diagonal') {
+    ctx.save(); ctx.beginPath(); ctx.moveTo(W * 0.55, 0); ctx.lineTo(W, 0); ctx.lineTo(W, H * 0.42); ctx.closePath(); ctx.fillStyle = rgba(fundo, 0.5); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, H * 0.7); ctx.lineTo(0, H); ctx.lineTo(W * 0.5, H); ctx.closePath(); ctx.fillStyle = rgba(fundo, 0.6); ctx.fill();
+    ctx.strokeStyle = gOuro; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(W * 0.55, 0); ctx.lineTo(W, H * 0.42); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, H * 0.7); ctx.lineTo(W * 0.5, H); ctx.stroke(); ctx.restore();
+  } else if (variacao === 'moldura') {
+    ctx.strokeStyle = gOuro; ctx.lineWidth = 5; ctx.strokeRect(34, 34 + seg.topo * 0.6, W - 68, H - 68 - (seg.topo + seg.base) * 0.6);
+    ctx.lineWidth = 1.5; ctx.strokeRect(50, 50 + seg.topo * 0.6, W - 100, H - 100 - (seg.topo + seg.base) * 0.6);
+  } else if (variacao === 'arco') {
+    ctx.save(); ctx.strokeStyle = gOuro; ctx.lineWidth = 6; ctx.globalAlpha = 0.9;
+    ctx.beginPath(); ctx.arc(cx, H * 0.5, W * 0.62, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+    ctx.globalAlpha = 0.35; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, H * 0.5, W * 0.68, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    ctx.globalAlpha = 0.9; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, H * 0.5, W * 0.62, Math.PI * 0.08, Math.PI * 0.92); ctx.stroke(); ctx.restore();
+  } else if (variacao === 'lateral') {
+    const gl = ctx.createLinearGradient(0, 0, 0, H); gl.addColorStop(0, ouroC); gl.addColorStop(1, ouroE);
+    ctx.fillStyle = gl; ctx.fillRect(0, 0, 22, H); ctx.fillStyle = rgba(fundo, 0.45); ctx.fillRect(22, 0, 10, H);
+    ctx.fillStyle = gl; ctx.fillRect(W - 140, H - 18 - seg.base, 140, 6);
+  }
 
   // blocos (medidos numa escala s e reduzidos até caber)
   const larg = W - 2 * 70;
@@ -200,13 +237,29 @@ function desenhaMarca(ctx, o) {
   const destaque = String(o.destaque || '').trim();
   const botao = String(o.botao || '').trim();
   const titulo = o.titulo.length <= 70 ? o.titulo.toUpperCase() : o.titulo;
+  const posLogo = o.logoPos || marca.logo_pos || 'topo';
+  const logoTopo = logo && posLogo === 'topo';
+  // logo com caixa branca quando a marca pede (logos com fundo branco ou escuros)
+  const pintaLogo = (x, y, w, hh) => {
+    if (marca.logo_fundo === 'branco') { const p = Math.max(10, hh * 0.14); ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6; ctx.fillStyle = '#fff'; arred(ctx, x - p, y - p, w + 2 * p, hh + 2 * p, 16); ctx.fill(); ctx.restore(); ctx.drawImage(logo, x, y, w, hh); return; }
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8; ctx.drawImage(logo, x, y, w, hh); ctx.restore();
+  };
+  let reservaTopo = 0, reservaBase = 0;
+  if (logo && !logoTopo) {
+    const lw = logo.width || logo.naturalWidth, lh = logo.height || logo.naturalHeight;
+    const e = Math.min(110 / lh, 300 / lw), w = lw * e, hh = lh * e;
+    const yT = 64 + seg.topo * 0.6, xM = variacao === 'lateral' ? 80 : 70;
+    if (posLogo === 'rodape') { pintaLogo(cx - w / 2, H - 70 * k - seg.base - hh - 10, w, hh); reservaBase = hh + 40; }
+    else { pintaLogo(posLogo === 'direita' ? W - xM - w : xM, yT, w, hh); reservaTopo = hh + 40; }
+  }
   function blocos(s) {
     const B = [];
-    if (logo) {
+    if (logoTopo) {
       const lw = logo.width || logo.naturalWidth, lh = logo.height || logo.naturalHeight;
-      const e = Math.min((quad ? 150 : 210) * s / lh, 360 * s / lw), w = lw * e, hh = lh * e;
-      B.push({ h: hh, d: y => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8; ctx.drawImage(logo, cx - w / 2, y, w, hh); ctx.restore(); } });
-    } else if (marca.sigla || marca.nome) {
+      const e = Math.min((quad ? 150 : 210) * s / lh, 360 * s / lw) * (marca.logo_fundo === 'branco' ? 0.8 : 1), w = lw * e, hh = lh * e;
+      const pad = marca.logo_fundo === 'branco' ? Math.max(10, hh * 0.14) : 0;
+      B.push({ h: hh + 2 * pad, d: y => pintaLogo(cx - w / 2, y + pad, w, hh) });
+    } else if (!logo && (marca.sigla || marca.nome)) {
       B.push({ h: 60 * s, d: y => { ctx.fillStyle = '#fff'; ctx.font = fonte(800, 52 * s, FONTES.titulo); ctx.textAlign = 'center'; ctx.fillText(String(marca.sigla || marca.nome).toUpperCase(), cx, y + 50 * s); } });
     }
     if (o.chapeu) B.push({ h: 40 * s, d: y => linhaEspacada(o.chapeu.toUpperCase(), y + 31 * s, 30 * s, 8 * s, 90 * s, '#ffffff', ouro, 700, false) });
@@ -271,15 +324,15 @@ function desenhaMarca(ctx, o) {
       ctx.fillStyle = g2; ctx.fillRect(cx + w / 2 + 18, y - tam * 0.36, lw, 3);
     }
   }
-  const ini = 46 * k + seg.topo, fim = H - 100 * k - seg.base;
+  const ini = 46 * k + seg.topo + reservaTopo, fim = H - 100 * k - seg.base - reservaBase;
   let s = seg.topo ? 1.25 : 1, B = blocos(s), gap = 30;
   const total = (B, g) => B.reduce((a, b) => a + b.h, 0) + g * (B.length - 1);
   while (total(B, gap * s) > fim - ini && s > 0.5) { s -= 0.04; B = blocos(s); }
   const sobra = fim - ini - total(B, gap * s);
   const g = gap * s + Math.min(sobra / Math.max(1, B.length - 1), 46 * k);
   let y = ini + Math.max(0, (fim - ini - (total(B, 0) + g * (B.length - 1))) / 2);
-  if (logo) y = ini; // brasão sempre no topo, como no feed da marca
-  if (logo && B.length > 1) {
+  if (logoTopo) y = ini; // brasão sempre no topo, como no feed da marca
+  if (logoTopo && B.length > 1) {
     const resto = fim - ini - total(B, 0);
     const gg = Math.min(resto / (B.length - 1), 60 * k);
     const sobraFinal = resto - gg * (B.length - 1);
@@ -306,6 +359,7 @@ function desenhaNota(ctx, o) {
   const fundo1 = mistura(c1, '#000000', 0.62), fundo2 = mistura(c1, '#000000', 0.86);
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, fundo1); g.addColorStop(1, fundo2);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (o.fundo) { cobre(ctx, o.fundo, 0, 0, W, H, o.ajusteFundo || {}); ctx.fillStyle = rgba(fundo2, 0.86); ctx.fillRect(0, 0, W, H); }
   const rg = ctx.createRadialGradient(cx, H * 0.2, 20, cx, H * 0.3, W);
   rg.addColorStop(0, 'rgba(255,255,255,.07)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
@@ -328,15 +382,21 @@ function desenhaNota(ctx, o) {
     const B = [];
     if (logo) {
       const lw = logo.width || logo.naturalWidth, lh = logo.height || logo.naturalHeight;
-      const e = Math.min(150 * s / lh, 320 * s / lw), w = lw * e, hh = lh * e;
-      B.push({ h: hh, d: y => ctx.drawImage(logo, cx - w / 2, y, w, hh) });
+      const br = marca.logo_fundo === 'branco', e = Math.min(150 * s / lh, 320 * s / lw) * (br ? 0.75 : 1), w = lw * e, hh = lh * e, p = br ? 14 : 0;
+      B.push({ h: hh + 2 * p, d: y => { if (br) { ctx.fillStyle = '#fff'; arred(ctx, cx - w / 2 - p, y, w + 2 * p, hh + 2 * p, 14); ctx.fill(); } ctx.drawImage(logo, cx - w / 2, y + p, w, hh); } });
     } else if (marca.sigla || marca.nome) {
       B.push({ h: 50 * s, d: y => { ctx.fillStyle = '#fff'; ctx.font = fonte(800, 44 * s, FONTES.titulo); ctx.textAlign = 'center'; ctx.fillText(String(marca.sigla || marca.nome).toUpperCase(), cx, y + 42 * s); } });
     }
     if (chapeu && chapeu.toUpperCase() !== tituloTxt) B.push({ h: 30 * s, d: y => { ctx.fillStyle = ouro; ctx.font = fonte(700, 24 * s, FONTES.titulo); ctx.textAlign = 'center'; espacoC(chapeu.toUpperCase(), cx, y + 24 * s, 6 * s); } });
-    const T = ajustaC(ctx, tituloTxt, larg, { peso: 800, fam: FONTES.titulo, max: 86 * s, min: 40 * s, maxL: 2 });
-    const lhT = T.t * 1.06;
-    B.push({ h: T.l.length * lhT, d: y => { ctx.fillStyle = '#fff'; ctx.font = fonte(800, T.t, FONTES.titulo); ctx.textAlign = 'center'; T.l.forEach((l, i) => ctx.fillText(l, cx, y + (i + 0.82) * lhT)); } });
+    // título em duas cores e letra condensada, como nas notas da ASPRA-MS: "NOTA" branco, o resto na cor de destaque
+    const [p1, ...pr] = tituloTxt.split(' '), p2 = pr.join(' ');
+    const fc = FONTES.condensada || FONTES.titulo;
+    let t1 = 150 * s; ctx.font = fonte(700, t1, fc); while (ctx.measureText(p1).width > larg && t1 > 50) { t1 -= 4; ctx.font = fonte(700, t1, fc); }
+    let t2 = p2 ? 110 * s : 0; if (p2) { ctx.font = fonte(700, t2, fc); while (ctx.measureText(p2).width > larg && t2 > 40) { t2 -= 4; ctx.font = fonte(700, t2, fc); } }
+    B.push({ h: t1 * 0.95 + (p2 ? t2 * 1.0 : 0), d: y => {
+      ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = fonte(700, t1, fc); ctx.fillText(p1, cx, y + t1 * 0.86);
+      if (p2) { const gg = ctx.createLinearGradient(0, y + t1, 0, y + t1 + t2); gg.addColorStop(0, mistura(ouro, '#ffffff', 0.35)); gg.addColorStop(1, mistura(ouro, '#000000', 0.15)); ctx.fillStyle = gg; ctx.font = fonte(700, t2, fc); ctx.fillText(p2, cx, y + t1 * 0.95 + t2 * 0.86); }
+    } });
     B.push({ h: 8 * s, d: y => { const gg = ctx.createLinearGradient(cx - 200 * s, 0, cx + 200 * s, 0); gg.addColorStop(0, rgba(ouro, 0)); gg.addColorStop(0.5, ouro); gg.addColorStop(1, rgba(ouro, 0)); ctx.fillStyle = gg; ctx.fillRect(cx - 200 * s, y + 2, 400 * s, 4 * s); } });
     return B;
   }
@@ -382,5 +442,78 @@ function desenhaNota(ctx, o) {
   function espacoC(t, x, yy, esp) {
     const c = [...t], w = c.reduce((a, q) => a + ctx.measureText(q).width, 0) + esp * (c.length - 1);
     let xx = x - w / 2; ctx.textAlign = 'left'; for (const q of c) { ctx.fillText(q, xx, yy); xx += ctx.measureText(q).width + esp; } ctx.textAlign = 'center';
+  }
+}
+
+// ---------- editorial (inspirado no feed profissional da ASPRA-MS, dez/2026) ----------
+// Foto ocupando a arte, degradê na cor da marca embaixo, etiqueta pequena no canto, título condensado forte
+// alinhado à esquerda (palavras entre *asteriscos* saem na cor de destaque), linha de apoio e rodapé com logo | assinatura.
+// Pouca coisa na tela: o que é amador costuma ter excesso de elementos; aqui é foto + título + assinatura.
+function desenhaEditorial(ctx, o) {
+  const { W, H, c1, c2, marca = {}, logo, imagem, ajuste = {}, seg = { topo: 0, base: 0 } } = o;
+  const ouro = luz(c2) < 0.06 ? '#d9c690' : c2, escuro = mistura(c1, '#000000', 0.55), fundo = mistura(c1, '#000000', 0.78);
+  const M = 64, larg = W - 2 * M, topo = seg.topo, base = H - seg.base;
+  const foto = imagem || o.fundo;
+  if (foto) cobre(ctx, foto, 0, 0, W, H, imagem ? ajuste : (o.ajusteFundo || {}));
+  else { const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, mistura(c1, '#000', 0.25)); g.addColorStop(1, fundo); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  // degradê: leve em cima (etiqueta/logo legíveis) e forte embaixo (título)
+  const gt = ctx.createLinearGradient(0, 0, 0, topo + 260); gt.addColorStop(0, rgba(fundo, 0.55)); gt.addColorStop(1, rgba(fundo, 0)); ctx.fillStyle = gt; ctx.fillRect(0, 0, W, topo + 260);
+  const gb = ctx.createLinearGradient(0, H * (foto ? 0.38 : 0.2), 0, H); gb.addColorStop(0, rgba(fundo, 0)); gb.addColorStop(0.45, rgba(escuro, 0.82)); gb.addColorStop(1, rgba(fundo, 0.97));
+  ctx.fillStyle = gb; ctx.fillRect(0, 0, W, H);
+  // filetes finos nos cantos
+  const gl = ctx.createLinearGradient(W * 0.6, 0, W, 0); gl.addColorStop(0, rgba(ouro, 0)); gl.addColorStop(1, ouro);
+  ctx.strokeStyle = gl; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(W * 0.62, topo); ctx.lineTo(W, topo + W * 0.2); ctx.stroke();
+  ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(W * 0.7, topo); ctx.lineTo(W, topo + W * 0.13); ctx.stroke();
+  // etiqueta
+  let yTopo = topo + 56;
+  const chapeu = String(o.chapeu || '').trim();
+  if (chapeu) {
+    ctx.font = fonte(700, 22, FONTES.texto); const t = chapeu.toUpperCase(), esp = 2.5;
+    const tw = [...t].reduce((a, c) => a + ctx.measureText(c).width + esp, 0), hh = 46, w = tw + 92;
+    ctx.fillStyle = rgba(fundo, 0.78); arred(ctx, M, yTopo, w, hh, hh / 2); ctx.fill(); ctx.strokeStyle = rgba(ouro, 0.9); ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = ouro; ctx.font = fonte(700, 22, FONTES.texto); ctx.textAlign = 'left'; ctx.fillText('★', M + 18, yTopo + 31);
+    ctx.fillStyle = rgba('#ffffff', 0.5); ctx.fillRect(M + 48, yTopo + 12, 2, hh - 24);
+    ctx.fillStyle = '#fff'; let x = M + 64; for (const c of t) { ctx.fillText(c, x, yTopo + 31); x += ctx.measureText(c).width + esp; }
+  }
+  const pos = o.logoPos || marca.logo_pos || 'direita';
+  if (logo && pos !== 'rodape') {
+    const lw = logo.width || logo.naturalWidth, lh = logo.height || logo.naturalHeight, e = Math.min(120 / lh, 260 / lw), w = lw * e, hh = lh * e;
+    const x = pos === 'esquerda' && !chapeu ? M : pos === 'topo' ? (W - w) / 2 : W - M - w;
+    if (marca.logo_fundo === 'branco') { ctx.fillStyle = '#fff'; arred(ctx, x - 12, yTopo - 12, w + 24, hh + 24, 14); ctx.fill(); }
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 14; ctx.drawImage(logo, x, yTopo, w, hh); ctx.restore();
+  }
+  // rodapé: filete, logo pequeno, SIGLA | assinatura
+  const yRod = base - 60;
+  const gr = ctx.createLinearGradient(M, 0, W - M, 0); gr.addColorStop(0, rgba(ouro, 0)); gr.addColorStop(0.2, ouro); gr.addColorStop(0.8, ouro); gr.addColorStop(1, rgba(ouro, 0));
+  ctx.fillStyle = gr; ctx.fillRect(M, yRod - 34, larg, 2);
+  let xr = M;
+  if (logo && pos === 'rodape') { const lw = logo.width || logo.naturalWidth, lh = logo.height || logo.naturalHeight, e = Math.min(56 / lh, 160 / lw); if (marca.logo_fundo === 'branco') { ctx.fillStyle = '#fff'; arred(ctx, xr - 6, yRod - 22, lw * e + 12, lh * e + 12, 8); ctx.fill(); } ctx.drawImage(logo, xr, yRod - 16, lw * e, lh * e); xr += lw * e + 24; }
+  const sig = String(marca.sigla || marca.nome || '').toUpperCase(), slog = String(marca.slogan || o.rod || '').trim();
+  ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = fonte(800, 28, FONTES.titulo); ctx.fillText(sig, xr, yRod + 20);
+  if (slog) { const sw = ctx.measureText(sig).width; ctx.fillStyle = rgba(ouro, 0.85); ctx.fillRect(xr + sw + 22, yRod - 4, 2, 32); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = fonte(500, 22, FONTES.texto);
+    const tx = slog.toUpperCase(); let x = xr + sw + 44; const lim = W - M; for (const c of tx) { if (x > lim - 14) break; ctx.fillText(c, x, yRod + 18); x += ctx.measureText(c).width + 3; } }
+  // título (Oswald condensada) com *destaques*
+  const bruto = String(o.titulo || '').trim(), fc = FONTES.condensada || FONTES.titulo;
+  const pal = bruto.split(/\s+/).filter(Boolean).map(p => ({ t: p.replace(/\*/g, '').toUpperCase(), d: /\*/.test(p) }));
+  // marca o destaque: entre asteriscos (pode abranger várias palavras)
+  { let abre = false; const ps = bruto.split(/\s+/).filter(Boolean); ps.forEach((p, i) => { const ini = p.startsWith('*'), fim = p.endsWith('*') && (p.length > 1 || !ini); if (ini) abre = true; pal[i].d = abre; if (fim) abre = false; }); }
+  const sub = String(o.subtitulo || '').trim();
+  const destaque = String(o.destaque || '').trim();
+  const dispTit = (yRod - 70) - (topo + 200) - (sub ? 130 : 0) - (destaque ? 120 : 0);
+  let t = 132, L;
+  const monta = tam => { ctx.font = fonte(700, tam, fc); const ls = []; let at = []; let w = 0; const sp = ctx.measureText(' ').width;
+    for (const p of pal) { const pw = ctx.measureText(p.t).width; if (at.length && w + sp + pw > larg) { ls.push(at); at = []; w = 0; } at.push(p); w += (at.length > 1 ? sp : 0) + pw; } if (at.length) ls.push(at); return ls; };
+  for (; t >= 54; t -= 3) { L = monta(t); if (L.length * t * 1.0 <= dispTit && L.length <= 5) break; }
+  const lh = t * 1.0;
+  let y = yRod - 70 - (sub ? 120 : 0) - L.length * lh;
+  if (destaque) { ctx.font = fonte(700, 96, fc); ctx.fillStyle = ouro; ctx.textAlign = 'left'; ctx.fillText(destaque.toUpperCase(), M, y - 24); }
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 4;
+  L.forEach((linha, i) => { let x = M; ctx.font = fonte(700, t, fc); const sp = ctx.measureText(' ').width;
+    for (const p of linha) { ctx.fillStyle = p.d ? ouro : '#ffffff'; ctx.fillText(p.t, x, y + (i + 0.88) * lh); x += ctx.measureText(p.t).width + sp; } });
+  ctx.restore();
+  if (sub) {
+    const ys = y + L.length * lh + 26; ctx.fillStyle = ouro; ctx.fillRect(M, ys, 4, 84);
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = fonte(500, 30, FONTES.texto); ctx.textAlign = 'left';
+    quebra(ctx, sub, larg - 30).slice(0, 2).forEach((l, i) => ctx.fillText(l, M + 24, ys + 32 + i * 40));
   }
 }

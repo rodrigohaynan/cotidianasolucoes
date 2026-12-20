@@ -24,10 +24,10 @@ export function gerarPost({ texto, marca = {}, logo = null, imagem = null, novoC
       registro: { marca_id: marca.id || null, marca_nome: marca.nome || '', nome: dados.nome || 'Sem nome', dados, mensagem: texto, legenda: leg,
         estilo: marca.estilo || 'sobrio', simbolo: marca.simbolo || 'ramo', faixa: !!marca.faixa, ajuste: { zoom: 1, x: 0, y: 0, pb: false } } };
   }
-  const modelo = imagem && pedido.modelo !== 'marca' ? 'foto' : pedido.modelo;
+  const modelo = imagem && !['marca', 'nota'].includes(pedido.modelo) ? 'editorial' : pedido.modelo;
   const formato = pedido.formato === 'story' ? 'story' : 'feed';
   const local_data = (marca.cidade ? marca.cidade + ', ' : '') + hoje.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
-  const op = { formato, modelo, corpo: pedido.texto, assinatura: pedido.assinatura || '', local_data: modelo === 'nota' ? local_data : '', titulo: pedido.titulo_arte || pedido.titulo, chapeu: pedido.chapeu, subtitulo: modelo === 'marca' && pedido.modelo_post ? '' : primeiraFrase(pedido.texto),
+  const op = { formato, modelo, variacao: 'auto', corpo: pedido.texto, assinatura: pedido.assinatura || '', local_data: modelo === 'nota' ? local_data : '', titulo: pedido.titulo_arte || pedido.titulo, chapeu: pedido.chapeu, subtitulo: modelo === 'marca' && pedido.modelo_post ? '' : primeiraFrase(pedido.texto),
     marca, logo, imagem, ajuste: { zoom: 1, x: 0, y: 0 }, destaque: pedido.destaque || '', botao: pedido.botao || '', parceiro: null, moldura: pedido.moldura || 'larga' };
   // feed sempre (é a miniatura da fila); story/reels também quando o pedido for vertical
   artes.feed = desenhaNoticia({ canvas: novoCanvas(10, 10), ...op, formato: 'feed' });
@@ -36,7 +36,7 @@ export function gerarPost({ texto, marca = {}, logo = null, imagem = null, novoC
   return { pedido, tabela: 'crm_noticias', legenda, artes,
     registro: { marca_id: marca.id || null, marca_nome: marca.nome || '', titulo: pedido.titulo, texto: pedido.texto, tags: pedido.tags, ajuste: op.ajuste,
       modelo, formato, modelo_post: pedido.modelo_post || null, chapeu: pedido.chapeu || '', cta: pedido.cta || '', legenda,
-      titulo_arte: pedido.titulo_arte || '', destaque: pedido.destaque || '', botao: pedido.botao || '', moldura: pedido.moldura || 'larga', parceiro: null, mensagem: texto, assinatura: pedido.assinatura || '', local_data: op.local_data } };
+      titulo_arte: pedido.titulo_arte || '', destaque: pedido.destaque || '', botao: pedido.botao || '', moldura: pedido.moldura || 'larga', parceiro: null, mensagem: texto, assinatura: pedido.assinatura || '', local_data: op.local_data, variacao: 'auto', roteiro: pedido.roteiro || '' } };
 }
 
 // Resposta curta para o cliente no WhatsApp

@@ -4,6 +4,9 @@
 import { sb, q } from '../supa.js';
 import { h, limpa, modal, toast, confirma, copia, waLink, dataHoraBR, carregando, erroEm } from '../ui.js';
 import { extrai, legenda, achaMarca, ABERTURA_PADRAO } from '../pesar/extrai.js';
+import { carregaMarcas as carregaTodas } from '../noticias/marcas.js';
+import { SEGMENTOS } from '../noticias/modelos.js';
+import { POSICOES_LOGO } from '../noticias/arte.js';
 import { desenhaArte, FORMATOS, ESTILOS, SIMBOLOS } from '../pesar/arte.js';
 import { carregaFontes } from '../fontes-arte.js';
 
@@ -22,9 +25,25 @@ O velório será na Capela Pax Primavera, sala 2, a partir das 14h.
 Sepultamento amanhã às 9h no Cemitério Santo Antônio. Campo Grande-MS`;
 
 export const MARCAS_INICIAIS = [
-  { nome: 'ASPRA-MS', sigla: 'ASPRA-MS', cor1: '#0b5a2f', cor2: '#f5cf5c', slogan: 'ASPRA somos todos nós.', hashtags_noticias: '#asprams #somostodosnos', cidade: 'Campo Grande-MS', estilo: 'grafite', simbolo: 'ramo', palavras: 'aspra', titulo: 'Nota de pesar',
+  { nome: 'ASPRA-MS', sigla: 'ASPRA-MS', segmento: 'associacao', visuais: 'ondas, diagonal, moldura', cor1: '#0b5a2f', cor2: '#f5cf5c', slogan: 'ASPRA somos todos nós.', hashtags_noticias: '#asprams #somostodosnos', cidade: 'Campo Grande-MS', estilo: 'grafite', simbolo: 'ramo', palavras: 'aspra', titulo: 'Nota de pesar',
     abertura: 'A diretoria da {marca} comunica, com profundo pesar, o falecimento', final: 'Nossos sentimentos aos familiares e amigos. Que Deus conforte o coração de todos.',
     rodape: 'ASPRA-MS', hashtags: '#notadepesar #luto', logo_fundo: 'branco' },
+  // Marcas dos clientes da Cotidiana (dez/2026). Cores e logos PROVISÓRIOS, tirados das telas dos sites; trocar pelos arquivos oficiais em Marcas.
+  { nome: 'Cotidiana Soluções', sigla: 'Cotidiana', cor1: '#03233f', cor2: '#0fc0ac', segmento: 'tecnologia', visuais: 'moldura, limpo, lateral', logo_src: '/admin/img/marcas/cotidiana.png', logo_fundo: 'nenhum',
+    slogan: 'Tecnologia que resolve.', hashtags_noticias: '#cotidianasolucoes', cidade: 'Campo Grande-MS', estilo: 'marca', simbolo: 'ramo', palavras: 'cotidiana', titulo: 'Nota de pesar',
+    abertura: 'Com profundo pesar, a {marca} comunica o falecimento', final: 'Nossos sentimentos aos familiares e amigos.', rodape: 'Cotidiana Soluções', hashtags: '#notadepesar' },
+  { nome: 'Newhous', sigla: 'Newhous', cor1: '#0b4a4f', cor2: '#e2a64b', segmento: 'imobiliaria', visuais: 'arco, ondas, limpo', logo_src: '/admin/img/marcas/newhous.png', logo_fundo: 'branco',
+    slogan: 'Imóveis • Temporada • Serviços', hashtags_noticias: '#newhous #itapoa', cidade: 'Itapoá-SC', estilo: 'grafite', simbolo: 'ramo', palavras: 'newhous', titulo: 'Nota de pesar',
+    abertura: 'Com profundo pesar, a {marca} comunica o falecimento', final: 'Nossos sentimentos aos familiares e amigos.', rodape: 'Newhous', hashtags: '#notadepesar' },
+  { nome: 'IMOVON', sigla: 'IMOVON', cor1: '#1b3354', cor2: '#22a99b', segmento: 'imobiliaria', visuais: 'limpo, moldura, lateral', logo_src: '/admin/img/marcas/imovon.png', logo_fundo: 'branco',
+    slogan: 'Seu próximo endereço começa aqui.', hashtags_noticias: '#imovon #imoveis', cidade: '', estilo: 'grafite', simbolo: 'ramo', palavras: 'imovon', titulo: 'Nota de pesar',
+    abertura: 'Com profundo pesar, a {marca} comunica o falecimento', final: 'Nossos sentimentos aos familiares e amigos.', rodape: 'imovon.com.br', hashtags: '#notadepesar' },
+  { nome: 'Ever Clean', sigla: 'Ever Clean', cor1: '#0b2a3a', cor2: '#3aa655', segmento: 'limpeza', visuais: 'diagonal, limpo, lateral', logo_src: '/admin/img/marcas/everclean.png', logo_fundo: 'branco',
+    slogan: 'Higiene profissional.', hashtags_noticias: '#everclean #higieneprofissional', cidade: '', estilo: 'grafite', simbolo: 'ramo', palavras: 'ever clean, everclean', titulo: 'Nota de pesar',
+    abertura: 'Com profundo pesar, a {marca} comunica o falecimento', final: 'Nossos sentimentos aos familiares e amigos.', rodape: 'everclean.com.br', hashtags: '#notadepesar' },
+  { nome: 'Parceria Rural', sigla: 'Parceria Rural', cor1: '#0f4f26', cor2: '#f08a1c', segmento: 'agro', visuais: 'lateral, arco, diagonal', logo_src: '/admin/img/marcas/parceria-rural.png', logo_fundo: 'branco',
+    slogan: 'O futuro do agro começa aqui.', hashtags_noticias: '#parceriarural #agro', cidade: 'Campo Grande-MS', estilo: 'grafite', simbolo: 'ramo', palavras: 'parceria rural', titulo: 'Nota de pesar',
+    abertura: 'Com profundo pesar, a {marca} comunica o falecimento', final: 'Nossos sentimentos aos familiares e amigos.', rodape: 'Parceria Rural', hashtags: '#notadepesar' },
   { nome: 'Modelo genérico', sigla: '', cor1: '#1f2a37', cor2: '#c8b38a', estilo: 'classico', simbolo: 'ramo', palavras: '', titulo: 'Nota de pesar',
     abertura: 'Com profundo pesar, comunicamos o falecimento', final: 'Nossos sentimentos aos familiares e amigos.', rodape: '', hashtags: '#notadepesar' },
 ];
@@ -326,8 +345,7 @@ export async function render(el, ctx) {
 
   // ---------- marcas ----------
   async function carregaMarcas() {
-    marcas = await q(sb.from(T_MARCAS).select('*').order('nome'));
-    if (!marcas.length) { await q(sb.from(T_MARCAS).insert(MARCAS_INICIAIS)); marcas = await q(sb.from(T_MARCAS).select('*').order('nome')); }
+    marcas = await carregaTodas();
     const atual = st.marcaId;
     limpa(selMarca).append(...marcas.map(m => h('option', { value: m.id }, m.nome)));
     st.marcaId = marcas.some(m => m.id === atual) ? atual : (marcas[0]?.id || '');
@@ -377,11 +395,13 @@ export async function render(el, ctx) {
       const selS = h('select', { name: 'simbolo' }, SIMBOLOS.map(e => h('option', { value: e.v }, e.r))); selS.value = v.simbolo;
       const selF = h('select', { name: 'logo_fundo' }, h('option', { value: '' }, 'Automático'), h('option', { value: 'branco' }, 'Com fundo branco'), h('option', { value: 'nenhum' }, 'Sem fundo')); selF.value = v.logo_fundo || '';
       const fx = h('input', { type: 'checkbox', name: 'faixa' }); fx.checked = !!v.faixa;
+      const selSeg = h('select', { name: 'segmento' }, SEGMENTOS.map(o => h('option', { value: o.v }, o.r))); selSeg.value = v.segmento || '';
+      const selPos = h('select', { name: 'logo_pos' }, POSICOES_LOGO.map(o => h('option', { value: o.v }, o.r))); selPos.value = v.logo_pos || 'topo';
       const msg = h('p', { class: 'msg', role: 'alert' });
       const form = h('form', { class: 'form', onsubmit: async e => {
         e.preventDefault();
         const fd = new FormData(form); const reg = {};
-        for (const k of ['nome', 'sigla', 'cor1', 'cor2', 'estilo', 'simbolo', 'logo_fundo', 'titulo', 'abertura', 'final', 'rodape', 'slogan', 'cidade', 'hashtags', 'palavras', 'aprovador']) reg[k] = (fd.get(k) ?? '').toString().trim();
+        for (const k of ['nome', 'sigla', 'cor1', 'cor2', 'estilo', 'simbolo', 'logo_fundo', 'titulo', 'abertura', 'final', 'rodape', 'slogan', 'cidade', 'segmento', 'logo_pos', 'visuais', 'hashtags', 'palavras', 'aprovador']) reg[k] = (fd.get(k) ?? '').toString().trim();
         reg.numeros = String(fd.get('numeros') || '').split(/[,;\n]/).map(s => s.replace(/\D/g, '')).filter(Boolean);
         reg.faixa = fx.checked; reg.logo = logo || null;
         if (!reg.nome) { msg.textContent = 'Dê um nome para a marca.'; return; }
@@ -396,11 +416,13 @@ export async function render(el, ctx) {
             h('button', { class: 'btn mini sec', type: 'button', onclick: () => { logo = ''; prevLogo.hidden = true; } }, 'Tirar logo'),
             h('p', { class: 'dica' }, 'PNG com fundo transparente fica melhor.')), arq),
           ent('cor1', 'Cor principal', { type: 'color' }), ent('cor2', 'Cor de destaque', { type: 'color' }),
+          h('label', {}, 'Tipo de cliente (escolhe os modelos)', selSeg), h('label', {}, 'Lugar do logo nos posts', selPos),
           h('label', {}, 'Estilo padrão', selE), h('label', {}, 'Símbolo', selS), h('label', {}, 'Fundo do logo', selF), h('label', { class: 'check' }, fx, 'Faixa de luto no canto'),
           ent('titulo', 'Título da arte', { placeholder: 'Nota de pesar / Nota de falecimento' }),
           ent('rodape', 'Rodapé', { placeholder: 'Ex.: nome completo da instituição' }),
           ent('slogan', 'Assinatura dos posts', { placeholder: 'Ex.: ASPRA somos todos nós.' }),
           ent('cidade', 'Cidade (vai no fim das notas oficiais)', { placeholder: 'Ex.: Campo Grande-MS' }),
+          ent('visuais', 'Visuais deste cliente (personalidade)', { placeholder: 'ondas, diagonal, moldura, arco, lateral, limpo' }),
           ent('abertura', 'Frase de abertura ({marca} vira a sigla)', { tag: 'textarea', rows: 2 }, true),
           ent('final', 'Frase final', { tag: 'textarea', rows: 2 }, true),
           ent('hashtags', 'Hashtags da legenda', { placeholder: '#notadepesar' }, true),
@@ -412,7 +434,7 @@ export async function render(el, ctx) {
           h('button', { class: 'btn pri', type: 'submit' }, 'Salvar marca'),
           mc.id ? h('button', { class: 'btn perigo', type: 'button', onclick: async () => {
             if (marcas.length < 2) return toast('Precisa ter pelo menos uma marca.', 'erro');
-            if (await confirma(`Excluir a marca ${mc.nome}?`)) { await q(sb.from(T_MARCAS).delete().eq('id', mc.id)); m.fecha(); res({}); }
+            if (await confirma(`Excluir a marca ${mc.nome}?`)) { await q(sb.from(T_MARCAS).delete().eq('id', mc.id)); const ap = JSON.parse(localStorage.getItem('marcas-apagadas') || '[]'); localStorage.setItem('marcas-apagadas', JSON.stringify([...new Set([...ap, mc.nome])])); m.fecha(); res({}); }
           } }, 'Excluir') : null));
       form.elements.numeros.value = (v.numeros || []).join(', ');
       const m = modal(mc.id ? 'Editar marca' : 'Nova marca', form, { largo: true });

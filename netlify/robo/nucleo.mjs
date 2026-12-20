@@ -23,7 +23,7 @@ function preparaFontes() {
   if (fontes) return; fontes = true;
   const pasta = acha('admin/fontes');
   if (!pasta) return console.warn('robo: pasta de fontes não encontrada');
-  const fam = { Cormorant: FONTES.nome, DMSans: FONTES.texto, Montserrat: FONTES.titulo };
+  const fam = { Cormorant: FONTES.nome, DMSans: FONTES.texto, Montserrat: FONTES.titulo, Oswald: FONTES.condensada };
   for (const f of readdirSync(pasta)) if (f.endsWith('.ttf')) GlobalFonts.registerFromPath(join(pasta, f), fam[f.split('-')[0]]);
 }
 

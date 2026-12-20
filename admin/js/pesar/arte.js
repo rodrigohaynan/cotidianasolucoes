@@ -12,7 +12,7 @@ export const ESTILOS = [
   { v: 'classico', r: 'Preto e branco' },
 ];
 export const SIMBOLOS = [{ v: 'ramo', r: 'Ramo de oliveira' }, { v: 'cruz', r: 'Cruz' }, { v: 'pomba', r: 'Pomba' }, { v: 'nenhum', r: 'Nenhum' }];
-export const FONTES = { titulo: 'Montserrat', texto: 'DM Sans', nome: 'Cormorant Garamond' };
+export const FONTES = { titulo: 'Montserrat', texto: 'DM Sans', nome: 'Cormorant Garamond', condensada: 'Oswald' }; // Oswald: títulos editoriais (licença livre OFL)
 
 // ---------- cores ----------
 function rgb(hex) {

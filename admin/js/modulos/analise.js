@@ -1,0 +1,97 @@
+// Análise da semana: o robô confere os posts dos últimos 7 dias de cada cliente e aponta o que deixa o perfil
+// com cara de amador (visual repetido, texto demais na arte, sem foto real, poucos vídeos...) e o que fazer na
+// próxima semana. Só regras, sem custo. Referência de visual profissional: feed da ASPRA-MS (dez/2026).
+import { sb, q } from '../supa.js';
+import { h, limpa, carregando, erroEm } from '../ui.js';
+import { carregaMarcas } from '../noticias/marcas.js';
+import { confere } from '../noticias/legenda.js';
+import { MODELOS_POST, proximaData, diasAte } from '../noticias/modelos.js';
+import { eAspra } from '../noticias/marcas.js';
+
+const DIA = 864e5;
+const nomeVisual = { editorial: 'Editorial com foto', marca: 'Padrão da marca', foto: 'Foto + título', faixa: 'Foto + faixa', texto: 'Só texto', nota: 'Nota oficial' };
+
+// Regras do visual profissional (o que separa o amador do profissional, de forma suave)
+export const REGRAS = [
+  'Uma ideia por post: título de até 8 palavras na arte; o resto vai na legenda.',
+  'Foto real (equipe, sede, evento, produto) sempre que existir; ilustração gerada só em último caso.',
+  'No máximo 2 fontes e 2 cores da marca + 1 cor de destaque por arte.',
+  'Logo pequeno e sempre no mesmo lugar; assinatura discreta no rodapé.',
+  'Espaço livre: se tudo está grande, nada se destaca. Tire ícones, selos e enfeites que não dizem nada.',
+  'Alternar formatos na semana: feed, carrossel e pelo menos 2 reels.',
+  'Vídeo: gancho nos 3 primeiros segundos e legenda na tela.',
+];
+
+export function analisa(posts, artes, marca, hoje = new Date()) {
+  const ini = new Date(hoje.getTime() - 7 * DIA);
+  const sem = posts.filter(p => new Date(p.criado_em || p.atualizado_em || 0) >= ini);
+  const pes = artes.filter(a => new Date(a.criado_em || 0) >= ini);
+  const total = sem.length + pes.length;
+  const achados = []; let nota = 100;
+  const add = (tipo, txt, dica, peso) => { achados.push({ tipo, txt, dica }); nota -= peso; };
+
+  if (!total) { add('erro', 'Nenhum post nos últimos 7 dias.', 'Monte a semana em "Semana de mídias": 6 dias com story e reels, as datas entram sozinhas.', 45); }
+  else if (total < 4) add('aviso', `Só ${total} post${total > 1 ? 's' : ''} na semana.`, 'O ideal é de 4 a 6 por semana, com regularidade (mesmo horário).', 15);
+
+  const vis = {}; for (const p of sem) { const v = p.modelo === 'marca' ? 'marca:' + (p.variacao || 'ondas') : p.modelo || 'texto'; vis[v] = (vis[v] || 0) + 1; }
+  const [maisV, qtV] = Object.entries(vis).sort((a, b) => b[1] - a[1])[0] || [];
+  if (sem.length >= 3 && qtV / sem.length >= 0.6) add('aviso', `Visual repetido: ${Math.round(qtV / sem.length * 100)}% dos posts no mesmo layout (${nomeVisual[maisV.split(':')[0]] || maisV}).`, 'Use "Visual: automático" ou alterne Editorial com foto, Padrão da marca e Nota.', 12);
+
+  const semFoto = sem.filter(p => !p.imagem && !p.fundo && p.modelo !== 'nota');
+  if (sem.length >= 2 && semFoto.length / sem.length > 0.5) add('aviso', `${semFoto.length} de ${sem.length} posts sem foto real.`, 'Peça ao cliente fotos da equipe, sede, eventos ou produtos. Foto real passa mais confiança que arte só com texto.', 12);
+
+  const longos = sem.filter(p => String(p.titulo_arte || p.titulo || '').split(/\s+/).length > 10 && p.modelo !== 'nota');
+  if (longos.length) add('aviso', `${longos.length} arte${longos.length > 1 ? 's' : ''} com título longo demais.`, 'Na arte, até 8 palavras. O texto completo fica na legenda.', 6 * Math.min(3, longos.length));
+
+  const legRuim = sem.filter(p => p.legenda && !confere(p.legenda).ok);
+  if (legRuim.length) add('aviso', `${legRuim.length} legenda${legRuim.length > 1 ? 's' : ''} fora do limite do Instagram (tamanho ou mais de 5 hashtags).`, 'Abra o post e clique em "Refazer legenda".', 8);
+
+  const videos = sem.filter(p => p.formato === 'story' || /^reels|^story/.test(p.modelo_post || ''));
+  if (total >= 3 && videos.length < 2) add('aviso', `Só ${videos.length} reels/story na semana.`, 'Reels é o que mais alcança gente nova. Use os modelos de "Reels e stories": eles já vêm com roteiro.', 10);
+
+  const pend = [...sem, ...pes].filter(p => p.status === 'aguardando');
+  const velhos = pend.filter(p => hoje - new Date(p.atualizado_em || p.criado_em || 0) > 2 * DIA);
+  if (velhos.length) add('aviso', `${velhos.length} post${velhos.length > 1 ? 's' : ''} parado${velhos.length > 1 ? 's' : ''} há mais de 2 dias esperando aprovação.`, 'Cobre quem aprova pelo WhatsApp (botão na Semana de mídias).', 8);
+
+  const doCliente = MODELOS_POST.filter(m => m.quando && (!m.marcas || (m.marcas === 'aspra' && eAspra(marca))) && (!m.seg || m.seg === (marca.segmento || '')));
+  const prox = doCliente.map(m => ({ m, d: proximaData(m, hoje) })).map(x => ({ ...x, n: diasAte(x.d, hoje) })).filter(x => x.n >= 0 && x.n <= 10)
+    .filter(x => !posts.some(p => p.modelo_post === x.m.id && hoje - new Date(p.criado_em || 0) < 30 * DIA));
+  for (const x of prox.slice(0, 4)) add('info', `${x.m.nome} em ${x.n === 0 ? 'hoje' : x.n + ' dia' + (x.n > 1 ? 's' : '')} e ainda sem post.`, 'Em Posts padrão o modelo já está pronto com a marca do cliente.', 2);
+
+  if (achados.every(a => a.tipo === 'info') && total) achados.unshift({ tipo: 'ok', txt: 'Semana bem equilibrada: frequência, formatos e visual variados.', dica: 'Mantenha e teste um horário novo para comparar o alcance.' });
+  return { nota: Math.max(0, Math.round(nota)), total, sem, videos: videos.length, achados };
+}
+
+export async function render(el) {
+  const sel = h('select', { 'aria-label': 'Cliente', onchange: () => pinta() });
+  const corpo = h('div', { class: 'an-corpo' });
+  el.append(
+    h('p', { class: 'dica ps-intro' }, 'Toda semana o robô confere os posts de cada cliente e aponta o que deixa o perfil com cara de amador e o que fazer na próxima semana. Usa os posts feitos aqui no painel; os números do Instagram (alcance, curtidas) entram quando a conta do cliente for conectada.'),
+    h('div', { class: 'cartao' }, h('div', { class: 'ps-linha' }, h('label', { class: 'ps-marca' }, 'Cliente', sel))),
+    corpo);
+  let marcas = [], posts = [], artes = [];
+  function pinta() {
+    const mc = marcas.find(m => m.id === sel.value) || marcas[0] || {};
+    sessionStorage.setItem('midia-marca', mc.id || '');
+    const r = analisa(posts.filter(p => p.marca_id === mc.id || p.marca_nome === mc.nome), artes.filter(a => a.marca_id === mc.id || a.marca_nome === mc.nome), mc);
+    const cor = r.nota >= 80 ? '#0fc0ac' : r.nota >= 55 ? '#e0a43a' : '#e2654f';
+    limpa(corpo).append(
+      h('div', { class: 'an-topo' },
+        h('div', { class: 'cartao an-nota', style: { '--c': cor } }, h('b', {}, String(r.nota)), h('small', {}, 'nota da semana')),
+        h('div', { class: 'cartao an-num' }, h('b', {}, String(r.total)), h('small', {}, 'posts em 7 dias')),
+        h('div', { class: 'cartao an-num' }, h('b', {}, String(r.videos)), h('small', {}, 'reels e stories'))),
+      h('div', { class: 'ps-hist-topo' }, h('h2', {}, 'O que melhorar')),
+      h('div', { class: 'an-lista' }, r.achados.map(a => h('div', { class: 'cartao an-item ' + a.tipo }, h('strong', {}, a.txt), h('small', {}, a.dica)))),
+      h('div', { class: 'ps-hist-topo' }, h('h2', {}, 'Regras do visual profissional')),
+      h('ol', { class: 'cartao an-regras' }, REGRAS.map(t => h('li', {}, t))),
+      h('div', { class: 'linha-btns' }, h('a', { class: 'btn pri', href: '#/midia/semana' }, 'Montar a próxima semana'), h('a', { class: 'btn sec', href: '#/midia/padrao' }, 'Ver modelos')));
+  }
+  carregando(corpo);
+  try {
+    [marcas, posts, artes] = await Promise.all([carregaMarcas(), q(sb.from('crm_noticias').select('*').order('criado_em', { ascending: false }).limit(300)).catch(() => []),
+      q(sb.from('crm_artes').select('id,marca_id,marca_nome,status,criado_em,atualizado_em').order('criado_em', { ascending: false }).limit(200)).catch(() => [])]);
+    sel.append(...marcas.map(m => h('option', { value: m.id }, m.nome)));
+    const salva = sessionStorage.getItem('midia-marca'); if (marcas.some(m => m.id === salva)) sel.value = salva;
+    pinta();
+  } catch (e) { erroEm(el, e); }
+}

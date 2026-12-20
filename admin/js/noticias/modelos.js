@@ -11,7 +11,13 @@ function pascoa(ano) { // algoritmo de Meeus
 }
 const domingo = (ano, mes, n) => { const d = new Date(ano, mes - 1, 1); d.setDate(1 + ((7 - d.getDay()) % 7) + 7 * (n - 1)); return d; };
 
+// Tipo de cliente: decide quais modelos de nicho aparecem (seg no modelo). Sem seg = serve para todos.
+export const SEGMENTOS = [
+  { v: '', r: 'Geral' }, { v: 'associacao', r: 'Associação / entidade de classe' }, { v: 'imobiliaria', r: 'Imobiliária / imóveis' },
+  { v: 'limpeza', r: 'Produtos de limpeza / higiene' }, { v: 'tecnologia', r: 'Tecnologia / agência' }, { v: 'agro', r: 'Agronegócio' }, { v: 'comercio', r: 'Comércio / serviços' },
+];
 export const CATEGORIAS = [
+  { v: 'vendas', r: 'Vendas e ofertas' },
   { v: 'notas', r: 'Notas oficiais' },
   { v: 'reels', r: 'Reels e stories' },
   { v: 'convenios', r: 'Convênios' },
@@ -40,12 +46,75 @@ export const MODELOS_POST = [
     titulo: 'Nota de pesar', texto: 'A {marca} lamenta profundamente o falecimento de [nome], [quem foi].\n\nNeste momento de dor, nos solidarizamos com familiares, amigos e colegas, e rogamos a Deus que conforte o coração de todos.' },
   { id: 'nota-agradecimento', cat: 'notas', nome: 'Nota de agradecimento', chapeu: 'Agradecimento', tags: ['Gratidão'], campos: ['a quem', 'motivo'], arte: NOTA,
     titulo: 'Nota de agradecimento', texto: 'A {marca} agradece publicamente [a quem] [motivo].\n\nAtitudes assim fortalecem a nossa causa e fazem a diferença na vida de quem representamos.' },
+
+  // ---------- vídeos e reels para qualquer cliente (com roteiro) ----------
+  { id: 'reels-depoimento', cat: 'reels', nome: 'Reels: depoimento de cliente', formato: 'story', chapeu: 'Quem usa, recomenda', tags: ['Depoimento', 'Clientes'], campos: ['cliente', 'frase'],
+    arte: { botao: 'Veja o depoimento' }, titulo: '"[frase]"', texto: '"[frase]" — [cliente]\n\nObrigado pela confiança! Quer ter a mesma experiência? Chame a {marca}.',
+    roteiro: ['ABERTURA (0–3 s): o cliente fala a frase mais forte primeiro: "[frase]".', 'HISTÓRIA (3–25 s): como era antes, o que mudou com a {marca}, resultado.', 'FIM: logo da {marca} + "Fale com a gente pelo WhatsApp".'] },
+  { id: 'reels-faq', cat: 'reels', nome: 'Reels: pergunta frequente', formato: 'story', chapeu: 'Você perguntou', tags: ['Dúvidas'], campos: ['pergunta'],
+    arte: { botao: 'Resposta no vídeo' }, titulo: '[pergunta]', texto: 'Você perguntou e a {marca} responde: [pergunta]\n\nDeixe a sua dúvida nos comentários!',
+    roteiro: ['GANCHO (0–3 s): leia a pergunta em voz alta, olhando para a câmera.', 'RESPOSTA (3–25 s): direta, em até 3 frases, com exemplo.', 'FIM: "Tem outra dúvida? Comenta aqui que a gente responde no próximo vídeo."'] },
+  { id: 'reels-institucional', cat: 'reels', nome: 'Reels: quem somos', formato: 'story', chapeu: 'Conheça a {marca}', tags: ['Institucional'], campos: ['o que faz'],
+    arte: { botao: 'Conheça' }, titulo: 'Prazer, {marca}', texto: 'Prazer, somos a {marca}! [o que faz]\n\nSiga para acompanhar.',
+    roteiro: ['ABERTURA (0–3 s): imagem mais bonita do lugar/produto + "Prazer, {marca}!"', 'MEIO (3–20 s): 3 cenas rápidas do dia a dia mostrando [o que faz].', 'FIM: equipe acenando + "Siga e fale com a gente".'] },
+  { id: 'reels-bastidores', cat: 'reels', nome: 'Reels: bastidores', formato: 'story', chapeu: 'Bastidores', tags: ['Bastidores'], campos: ['o que está acontecendo'],
+    arte: { botao: 'Vem ver' }, titulo: 'Bastidores: [o que está acontecendo]', texto: 'Um pouco dos bastidores da {marca}: [o que está acontecendo]. 🎬',
+    roteiro: ['GANCHO: "Vem ver como a gente faz…"', 'MEIO: sequência de cortes de 1–2 s com música animada, sem fala.', 'FIM: resultado pronto + logo da {marca}.'] },
+  // ---------- imobiliária (Newhous, IMOVON...) ----------
+  { id: 'imovel-venda', seg: 'imobiliaria', cat: 'vendas', nome: 'Imóvel à venda', chapeu: 'À venda', tags: ['Imóveis', 'À venda'], campos: ['tipo de imóvel', 'bairro e cidade', 'preço', 'destaques'],
+    arte: { destaque: '[preço]', titulo: '[tipo de imóvel] em [bairro e cidade]', botao: 'Agende sua visita', moldura: 'larga' },
+    titulo: '[tipo de imóvel] à venda em [bairro e cidade]', texto: '🏡 [tipo de imóvel] à venda em [bairro e cidade]!\n\n[destaques]\n\n💰 [preço]\n\nAgende sua visita com a {marca} pelo WhatsApp.' },
+  { id: 'imovel-temporada', seg: 'imobiliaria', cat: 'vendas', nome: 'Imóvel para temporada', chapeu: 'Temporada', tags: ['Temporada', 'Férias'], campos: ['imóvel', 'cidade', 'diária', 'capacidade'],
+    arte: { destaque: '[diária]', titulo: '[imóvel] em [cidade]', botao: 'Reserve sua data', moldura: 'larga' },
+    titulo: 'Temporada em [cidade]: [imóvel]', texto: '☀️ Temporada em [cidade]!\n\n[imóvel] para até [capacidade] pessoas.\nDiárias a partir de [diária].\n\nDatas concorridas: reserve já com a {marca}.' },
+  { id: 'imovel-vendido', seg: 'imobiliaria', cat: 'vendas', nome: 'Vendido / alugado', chapeu: 'Mais um sonho realizado', tags: ['Vendido', 'Clientes'], campos: ['tipo de imóvel', 'bairro e cidade'],
+    arte: { destaque: 'Vendido', titulo: '[tipo de imóvel] em [bairro e cidade]', moldura: 'larga' },
+    titulo: 'Vendido: [tipo de imóvel] em [bairro e cidade]', texto: 'Mais um sonho realizado! 🔑 [tipo de imóvel] em [bairro e cidade] encontrou seus novos donos com a {marca}.\n\nQuer vender ou comprar? Fale com a gente.' },
+  { id: 'imovel-dica', seg: 'imobiliaria', cat: 'divulgacao', nome: 'Dica para quem vai comprar', chapeu: 'Dica do corretor', tags: ['Dicas', 'Imóveis'], campos: ['dica'],
+    titulo: '[dica]', texto: 'Dica da {marca} para quem vai comprar imóvel: [dica]\n\nSalve este post e mande para quem está procurando.' },
+  { id: 'reels-tour', seg: 'imobiliaria', cat: 'reels', nome: 'Reels: tour pelo imóvel', formato: 'story', chapeu: 'Tour pelo imóvel', tags: ['Tour', 'Imóveis'], campos: ['tipo de imóvel', 'bairro e cidade', 'preço'],
+    arte: { destaque: '[preço]', titulo: '[tipo de imóvel] em [bairro e cidade]', botao: 'Assista o tour' },
+    titulo: 'Tour: [tipo de imóvel] em [bairro e cidade]', texto: 'Vem fazer um tour por este [tipo de imóvel] em [bairro e cidade]! 🎥\n\n💰 [preço]\n\nGostou? Agende a visita com a {marca}.',
+    roteiro: ['GANCHO (0–2 s): a melhor vista ou o melhor cômodo primeiro + preço na tela.', 'TOUR (2–25 s): entrada > sala > cozinha > quartos > área externa, 2–3 s cada, câmera andando devagar.', 'FIM: fachada + "Agende sua visita com a {marca}".'] },
+  // ---------- limpeza e higiene (Ever Clean) ----------
+  { id: 'produto-destaque', seg: 'limpeza', cat: 'vendas', nome: 'Produto em destaque', chapeu: 'Produto em destaque', tags: ['Produtos', 'Higiene profissional'], campos: ['produto', 'para que serve', 'preço'],
+    arte: { destaque: '[preço]', titulo: '[produto]', botao: 'Peça pelo WhatsApp', moldura: 'larga' },
+    titulo: '[produto]', texto: '✨ [produto]\n\n[para que serve]\n\nPor [preço]. Peça com a {marca} e receba no seu endereço.' },
+  { id: 'promo-limpeza', seg: 'limpeza', cat: 'vendas', nome: 'Promoção da semana', chapeu: 'Promoção', tags: ['Promoção', 'Ofertas'], campos: ['desconto', 'produtos', 'validade'],
+    arte: { destaque: 'Até [desconto]', titulo: 'em [produtos]', botao: 'Válido até [validade]' },
+    titulo: 'Promoção: até [desconto] em [produtos]', texto: '🔥 Promoção da semana na {marca}: até [desconto] de desconto em [produtos].\n\nVálido até [validade] ou enquanto durar o estoque.' },
+  { id: 'dica-higiene', seg: 'limpeza', cat: 'divulgacao', nome: 'Dica de limpeza profissional', chapeu: 'Dica profissional', tags: ['Dicas', 'Limpeza'], campos: ['dica'],
+    titulo: '[dica]', texto: 'Dica profissional da {marca}: [dica]\n\nSalve para a sua equipe de limpeza.' },
+  { id: 'reels-antes-depois', seg: 'limpeza', cat: 'reels', nome: 'Reels: antes e depois', formato: 'story', chapeu: 'Antes e depois', tags: ['Antes e depois'], campos: ['o que foi limpo', 'produto usado'],
+    arte: { destaque: 'Antes × depois', titulo: '[o que foi limpo]', botao: 'Assista' },
+    titulo: 'Antes e depois: [o que foi limpo]', texto: 'Olha a diferença! [o que foi limpo] com [produto usado] da {marca}. 🧽✨\n\nQuer esse resultado? Peça o seu.',
+    roteiro: ['GANCHO (0–2 s): o "antes" mais sujo, com o texto "Será que sai?"', 'MEIO (2–15 s): aplicação do [produto usado] em câmera rápida.', 'FIM (15–20 s): o "depois" brilhando + logo da {marca} e "Peça pelo WhatsApp".'] },
+  // ---------- tecnologia / agência (Cotidiana) ----------
+  { id: 'projeto-entregue', seg: 'tecnologia', cat: 'divulgacao', nome: 'Projeto entregue', chapeu: 'Projeto entregue', tags: ['Projetos', 'Tecnologia'], campos: ['projeto', 'o que faz'],
+    arte: { titulo: '[projeto]', botao: 'Conheça o projeto', moldura: 'larga' },
+    titulo: 'No ar: [projeto]', texto: '🚀 Mais um projeto no ar: [projeto]!\n\n[o que faz]\n\nQuer um sistema assim para o seu negócio? Fale com a {marca}.' },
+  { id: 'servico-destaque', seg: 'tecnologia', cat: 'vendas', nome: 'Serviço em destaque', chapeu: 'Nossos serviços', tags: ['Serviços'], campos: ['serviço', 'benefício'],
+    arte: { titulo: '[serviço]', botao: 'Peça um orçamento' },
+    titulo: '[serviço]', texto: '[serviço]: [benefício]\n\nA {marca} cuida de tudo, do começo ao fim. Peça seu orçamento.' },
+  { id: 'reels-sistema', seg: 'tecnologia', cat: 'reels', nome: 'Reels: mostrando o sistema', formato: 'story', chapeu: 'Veja funcionando', tags: ['Tecnologia', 'Demonstração'], campos: ['projeto', 'problema que resolve'],
+    arte: { titulo: '[projeto]', botao: 'Assista' },
+    titulo: '[projeto] funcionando', texto: 'Veja o [projeto] funcionando: [problema que resolve]. 💻\n\nQuer um assim? Chame a {marca}.',
+    roteiro: ['GANCHO (0–3 s): o problema em uma frase: "Cansado de [problema que resolve]?"', 'TELA (3–20 s): gravação da tela do celular/computador mostrando 3 funções, com zoom nos cliques.', 'FIM: "Feito pela {marca}. Fale com a gente."'] },
+  // ---------- agro (Parceria Rural) ----------
+  { id: 'agro-cotacao', seg: 'agro', cat: 'divulgacao', nome: 'Cotação do dia', chapeu: 'Cotação do dia', tags: ['Cotação', 'Agro'], campos: ['produto', 'preço', 'variação'],
+    arte: { destaque: '[preço]', titulo: '[produto]', botao: '[variação] hoje' },
+    titulo: 'Cotação de hoje: [produto]', texto: '📈 Cotação de hoje — [produto]: [preço] ([variação]).\n\nAcompanhe todas as cotações na {marca}.' },
+  { id: 'agro-classificado', seg: 'agro', cat: 'vendas', nome: 'Anúncio em destaque', chapeu: 'Classificado', tags: ['Classificados', 'Agro'], campos: ['item', 'cidade', 'preço'],
+    arte: { destaque: '[preço]', titulo: '[item]', botao: 'Veja o anúncio', moldura: 'larga' },
+    titulo: '[item] em [cidade]', texto: '🚜 [item] em [cidade] por [preço].\n\nVeja este e outros anúncios na {marca}.' },
   // ---------- reels e stories (9:16) ----------
   { id: 'reels-capa', cat: 'reels', nome: 'Capa de reels', formato: 'story', chapeu: 'Assista', tags: ['Reels'], campos: ['tema do vídeo'],
     arte: { botao: 'Assista até o final' },
+    roteiro: ['GANCHO (0–3 s): pergunta direta na tela: "Você sabia disso sobre [tema do vídeo]?"', 'MEIO (3–20 s): explique em 3 pontos curtos, um por corte, com o texto na tela.', 'FIM (20–30 s): "Siga a {marca} e mande para quem precisa saber."'],
     titulo: '[tema do vídeo]', texto: '[tema do vídeo]\n\nAssista até o final e compartilhe com quem precisa ver. 🎬' },
   { id: 'reels-dica', cat: 'reels', nome: 'Reels: dica rápida', formato: 'story', chapeu: 'Dica rápida', tags: ['Dica', 'Reels'], campos: ['dica'],
     arte: { destaque: 'Dica', botao: 'Salve para ver depois' },
+    roteiro: ['GANCHO (0–3 s): "Pare de errar nisso!" ou "1 dica que pouca gente conhece".', 'DICA (3–15 s): [dica], mostrando na prática.', 'FIM: "Salve este vídeo e siga a {marca} para mais dicas."'],
     titulo: '[dica]', texto: 'Dica rápida da {marca}: [dica]\n\nSalve este vídeo e mande para quem precisa saber.' },
   { id: 'story-aviso', cat: 'reels', nome: 'Story: aviso rápido', formato: 'story', chapeu: 'Aviso', tags: ['Aviso'], campos: ['aviso'],
     titulo: '[aviso]', texto: '[aviso]' },
@@ -204,7 +273,16 @@ export const EXEMPLOS = { desconto: '50%', parceiro: 'Parceiro', 'o que oferece'
   'contra o quê': 'às declarações que desrespeitam a categoria', 'o que aconteceu': 'Resumo do fato que motivou a nota, com data e contexto, em linguagem firme e respeitosa.',
   posicionamento: 'Texto com o posicionamento da diretoria.', 'o que está circulando': 'o assunto', 'o que é verdade': 'Explicação clara do que de fato aconteceu.',
   'a quem': 'aos colegas', motivo: 'neste momento difícil', 'quem foi': 'grande parceiro da nossa entidade', 'tema do vídeo': 'Tema do vídeo', dica: 'Dica rápida',
-  aviso: 'Aviso rápido', dias: '5', pergunta: 'O que você quer ver aqui?' };
+  aviso: 'Aviso rápido', dias: '5', pergunta: 'O que você quer ver aqui?', cliente: 'Cliente', frase: 'Atendimento nota 10',
+  'tipo de imóvel': 'Casa 3 quartos', 'bairro e cidade': 'Itapoá', preço: 'R$ 650 mil', diária: 'R$ 390', imóvel: 'Casa pé na areia', cidade: 'Itapoá', capacidade: '8',
+  produto: 'Desinfetante profissional', 'para que serve': '', 'o que foi limpo': 'Piso da cozinha', 'produto usado': 'Desengordurante', desconto: '30%', produtos: 'linha cozinha', validade: 'sábado',
+  projeto: 'Novo sistema', 'o que faz': '', serviço: 'Sites e sistemas', 'problema que resolve': 'planilhas', item: 'Trator 4x4', variação: '+1,2%', 'o que está acontecendo': 'gravação' };
+// Roteiro do vídeo (reels): passos com {marca} e [campos] preenchidos. Modelos sem roteiro próprio usam um roteiro geral.
+export function roteiroDe(m, marca = {}, valores = {}) {
+  const passos = m?.roteiro || (m?.formato === 'story' ? ['GANCHO (0–3 s): a frase mais forte na tela.', 'MEIO: 3 cortes curtos com o texto do post.', 'FIM: logo da {marca} e chamada para seguir ou chamar no WhatsApp.'] : null);
+  if (!passos) return '';
+  return passos.map(p => preenche(p, marca, valores)).join('\n') + '\n\nDICAS: vídeo vertical 9:16, 15 a 30 s, legenda na tela (muita gente assiste sem som), primeiro segundo sem logo, áudio em alta do momento.';
+}
 
 // Troca {marca} e [campos]
 export function preenche(texto, marca = {}, valores = {}) {
