@@ -9,6 +9,7 @@ const raiz = document.getElementById('app');
 const MODULOS = [
   { id: 'painel', rot: 'Painel', ico: 'M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z', arq: 'painel' },
   { id: 'dia', rot: 'Organização do dia', ico: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9', arq: 'dia' },
+  { id: 'atendimento', rot: 'Atendimento', ico: 'M7 9h10M7 13h6M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z', arq: 'atendimento' },
   { id: 'agenda', rot: 'Agenda', ico: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', arq: 'agenda' },
   { id: 'clientes', rot: 'Clientes e leads', ico: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8', arq: 'cadastros' },
   { id: 'contratos', rot: 'Contratos fechados', ico: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4', arq: 'cadastros' },

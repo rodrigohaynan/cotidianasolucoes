@@ -7,3 +7,6 @@ alter table public.crm_noticias add column if not exists whatsapp_nome text;
 alter table public.crm_noticias add column if not exists mensagem text;
 alter table public.crm_artes add column if not exists whatsapp_de text;
 alter table public.crm_artes add column if not exists whatsapp_nome text;
+-- Número que recebeu o pedido (cada cliente pode ter o seu; "qr-<nome>" = ligado por QR)
+alter table public.crm_noticias add column if not exists whatsapp_conta text;
+alter table public.crm_artes add column if not exists whatsapp_conta text;
