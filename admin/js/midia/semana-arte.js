@@ -16,7 +16,7 @@ export const ESTILOS = [
   { v: 'sorteio', r: 'Sorteio', d: 'Prêmio + data, regras na legenda' },
 ];
 // layouts antigos (semanas montadas antes do padrão de agência) continuam abrindo
-const ANTIGOS = { marca: 'Institucional (antigo)', editorial: 'Editorial (antigo)', destaque: 'Destaque (antigo)', texto: 'Tipográfico (antigo)' };
+export const ANTIGOS = { marca: 'Institucional (antigo)', editorial: 'Editorial (antigo)', destaque: 'Destaque (antigo)', texto: 'Tipográfico (antigo)' };
 export const nomeEstilo = v => ESTILOS.find(e => e.v === v)?.r || ANTIGOS[v] || v;
 
 // Ajustes livres guardados na opção: ajusteFoto {zoom, x, y}, escurece (0 a 0.95) e camadas {logo|titulo|...: {dx, dy, esc}}.
@@ -40,7 +40,7 @@ export function desenhaOpcao(canvas, { opcao: o, tipo, marca = {}, logo = null, 
     destaque: est === 'destaque' ? (o.destaque || o.chapeu || '') : est === 'sorteio' ? (o.destaque || '') : '', botao: '', // sem botão falso na arte: a chamada vai na legenda
     subtitulo: tipo === 'story' ? o.texto : '', marca, logo,
     imagem: antigo && !fixo ? (modelo === 'editorial' || modelo === 'foto' ? foto : null) : foto, fundo: antigo && modelo === 'marca' ? foto : null,
-    ajuste: aj, ajusteFundo: aj, escurece: o.escurece ?? 0.7, fumaca: o.fumaca, logoLivre: fixo ? o.logoLivre : null, camadas: o.camadas || null });
+    ajuste: aj, ajusteFundo: aj, escurece: o.escurece ?? 0.7, fumaca: o.fumaca, transp_texto: o.transp_texto, transp_logo: o.transp_logo, logoLivre: fixo ? o.logoLivre : null, camadas: o.camadas || null });
   return extras(canvas, o, marca);
 }
 

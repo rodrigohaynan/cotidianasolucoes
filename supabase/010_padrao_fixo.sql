@@ -5,3 +5,6 @@ alter table if exists crm_artes_marcas add column if not exists fumaca numeric;
 alter table if exists crm_noticias add column if not exists fumaca numeric;
 -- Lugar do logo guardado no cliente, por formato: { feed: {x,y,esc,fx}, story: {...} }. Nulo = no rodapé.
 alter table if exists crm_artes_marcas add column if not exists logo_lugar jsonb;
+-- Transparência das faixas horizontais (0 = cor cheia, 1 = mais transparente): a do cliente e a de cada post.
+alter table if exists crm_artes_marcas add column if not exists transp_texto numeric, add column if not exists transp_logo numeric;
+alter table if exists crm_noticias add column if not exists transp_texto numeric, add column if not exists transp_logo numeric;

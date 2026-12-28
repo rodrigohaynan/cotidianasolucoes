@@ -12,11 +12,11 @@ import { VARIACOES, NOMES_CAMADA } from '../noticias/arte.js';
 import { carregaMarcas, eAspra } from '../noticias/marcas.js';
 import { escolheDoBanco } from './marcas-midia.js';
 import { listaImagens } from '../noticias/imagens.js';
-import { controleLogo, lugarParaSalvar } from '../midia/logo-ui.js';
-import { travado, pareceIA, AVISO_IA, grauFumaca, nomeFumaca, FUMACA } from '../noticias/padrao-fixo.js';
+import { painelAjustes, ajustesParaSalvar } from '../midia/ajustes-ui.js';
+import { travado, pareceIA, AVISO_IA, comFumaca, FUMACA } from '../noticias/padrao-fixo.js';
 import { BORDAS, ENFEITES, CORES_ENF, comTexto } from '../midia/enfeites.js';
 import { TIPOS, outraOpcao, montaSemana, lembretes, datasEntre, eSeguranca, novoUid } from '../midia/calendario.js';
-import { ESTILOS, nomeEstilo, desenhaOpcao, jpeg, miniatura, preparaImagem } from '../midia/semana-arte.js';
+import { ESTILOS, ANTIGOS, nomeEstilo, desenhaOpcao, jpeg, miniatura, preparaImagem } from '../midia/semana-arte.js';
 import { VERSAO, PADRAO_ASPRA, TESTE_ASPRA, origemDe, enviaPacote, pedeRetorno, baixaPacote } from '../midia/ponte.js';
 
 const T = 'crm_midia_semanas';
@@ -31,7 +31,7 @@ const espera = () => new Promise(ok => setTimeout(ok, 0));
 // conteúdo de uma opção que troca de lugar (o horário fica com a posição)
 // painel aberto numa prévia ou no computador: a ASPRA vai para a versão de teste dela (presidente simulado)
 const emTeste = /^deploy-preview-|^localhost$|^127\./.test(location.hostname);
-const CONTEUDO = ['uid', 'estilo', 'variacao', 'chapeu', 'titulo', 'destaque', 'botao', 'texto', 'legenda', 'foto', 'pronta', 'ajusteFoto', 'escurece', 'fumaca', 'logoLivre', 'camadas', 'enfeites', 'borda', 'filtro'];
+const CONTEUDO = ['uid', 'estilo', 'variacao', 'chapeu', 'titulo', 'destaque', 'botao', 'texto', 'legenda', 'foto', 'pronta', 'ajusteFoto', 'escurece', 'fumaca', 'transp_texto', 'transp_logo', 'logoLivre', 'camadas', 'enfeites', 'borda', 'filtro'];
 
 // ---------- fotos e artes arrastadas (ficam neste navegador, no IndexedDB) ----------
 const idb = (() => {
@@ -91,7 +91,7 @@ export async function render(el) {
   async function salva(campos = {}) {
     Object.assign(sem, campos);
     // revisada: guarda o grau do esfumaçado que foi visto (não muda se o do cliente mudar depois)
-    for (const { s } of sem.dias ? pecas() : []) if (s.ok) for (const o of s.opcoes) { o.fumaca ??= grauFumaca(null, marca()); if (travado(marca())) o.logoLivre ??= lugarParaSalvar(null, marca(), 'story'); }
+    for (const { s } of sem.dias ? pecas() : []) if (s.ok) for (const o of s.opcoes) if (travado(marca())) Object.assign(o, ajustesParaSalvar(o, marca(), 'story'));
     const { novo, id, criado_em, atualizado_em, criado_por, ...dados } = sem;
     try {
       if (novo || !id) { const [r] = await q(sb.from(T).insert(dados).select()); Object.assign(sem, r); delete sem.novo; }
@@ -104,7 +104,7 @@ export async function render(el) {
     const mc = marca();
     // padrão fixo: peça já revisada antes dele fica como foi aprovada; as outras entram no padrão
     // peça revisada antes de existir o grau do esfumaçado fica na medida em que foi vista
-    for (const { s } of sem.dias ? pecas() : []) for (const o of s.opcoes) { if (s.ok) { o.fumaca ??= FUMACA; o.logoLivre ??= { rodape: true }; } if (s.ok && !o.fx) o.antigo = true; else { o.fx = 1; delete o.antigo; } }
+    for (const { s } of sem.dias ? pecas() : []) for (const o of s.opcoes) { if (s.ok) { o.fumaca ??= FUMACA; o.transp_texto ??= 0; o.transp_logo ??= 0; o.logoLivre ??= { rodape: true }; } if (s.ok && !o.fx) o.antigo = true; else { o.fx = 1; delete o.antigo; } }
     pintaPainel(mc); pintaAvisos(mc);
     if (!sem.dias) {
       limpa(faixa);
@@ -385,7 +385,8 @@ export async function render(el) {
     let fotoNova; // undefined = sem mudança, null = remover, string = nova
     const prev = h('div', { class: 'ps-moldura story sm-drop sm-palco' }, cv, zona, caixa, guia, h('p', { class: 'sm-solte' }, 'Arraste uma foto para cá'));
     const campo = (rot, nome, tipo = 'text', extra = {}) => { const inp = tipo === 'area' ? h('textarea', { rows: extra.rows || 3, name: nome }, o[nome] || '') : h('input', { type: tipo, name: nome, value: o[nome] || '', ...extra }); inp.addEventListener('input', () => { o[nome] = inp.value; redesenha(); }); return h('label', {}, rot, inp); };
-    const estilos = h('div', { class: 'sm-estilos', role: 'radiogroup', 'aria-label': 'Estilo' }, ESTILOS.map(e => h('button', { type: 'button', role: 'radio', class: 'sm-est' + (e.v === o.estilo ? ' on' : ''), 'aria-checked': e.v === o.estilo ? 'true' : 'false', title: e.d,
+    const ehEst = v => v === (travado(marca()) && o.estilo === 'recorte' ? 'tela-cheia' : o.estilo);
+    const estilos = h('div', { class: 'sm-estilos', role: 'radiogroup', 'aria-label': 'Estilo' }, ESTILOS.filter(e => !(travado(marca()) && e.v === 'recorte')).map(e => h('button', { type: 'button', role: 'radio', class: 'sm-est' + (ehEst(e.v) ? ' on' : ''), 'aria-checked': ehEst(e.v) ? 'true' : 'false', title: e.d,
       onclick: ev => { o.estilo = e.v; estilos.querySelectorAll('.sm-est').forEach(b => { b.classList.toggle('on', b === ev.currentTarget); b.setAttribute('aria-checked', b === ev.currentTarget ? 'true' : 'false'); }); redesenha(); } }, e.r)));
     const selVar = h('select', { name: 'variacao', onchange: () => { o.variacao = selVar.value; redesenha(); } }, h('option', { value: '' }, 'Automático'), VARIACOES.map(v => h('option', { value: v.v, selected: v.v === o.variacao || null }, v.r)));
     const pronta = h('input', { type: 'checkbox', checked: o.pronta || null, onchange: () => { o.pronta = pronta.checked; sel = null; redesenha(); } });
@@ -398,9 +399,9 @@ export async function render(el) {
     o.enfeites = JSON.parse(JSON.stringify(o.enfeites || [])); o.filtro = { desfoque: 0, brilho: 1, pb: false, ...(o.filtro || {}) };
     let img = null, imgDe, sel = null, arr = null;
     const hist = [];
-    const estado = () => JSON.stringify({ c: o.camadas, f: o.ajusteFoto, e: o.escurece, m: o.fumaca, l: o.logoLivre, n: o.enfeites, b: o.borda || '', x: o.filtro });
+    const estado = () => JSON.stringify({ c: o.camadas, f: o.ajusteFoto, e: o.escurece, m: o.fumaca, t: o.transp_texto, g: o.transp_logo, l: o.logoLivre, n: o.enfeites, b: o.borda || '', x: o.filtro });
     function guarda() { const e = estado(); if (hist[hist.length - 1] !== e) { hist.push(e); if (hist.length > 80) hist.shift(); } btDesfaz.disabled = !hist.length; }
-    function desfaz() { const e = hist.pop(); if (!e) return; const v = JSON.parse(e); o.camadas = v.c; o.ajusteFoto = v.f; o.escurece = v.e; o.fumaca = v.m; o.logoLivre = v.l; o.enfeites = v.n; o.borda = v.b; o.filtro = v.x; btDesfaz.disabled = !hist.length; sincroniza(); pintaJa(); }
+    function desfaz() { const e = hist.pop(); if (!e) return; const v = JSON.parse(e); o.camadas = v.c; o.ajusteFoto = v.f; o.escurece = v.e; o.fumaca = v.m; o.transp_texto = v.t; o.transp_logo = v.g; o.logoLivre = v.l; o.enfeites = v.n; o.borda = v.b; o.filtro = v.x; btDesfaz.disabled = !hist.length; sincroniza(); pintaJa(); }
     const ehEnf = kk => String(kk || '').startsWith('enf:');
     const enf = kk => o.enfeites.find(e => 'enf:' + e.id === kk);
     const cam = kk => ehEnf(kk) ? enf(kk) : (o.camadas[kk] ||= { dx: 0, dy: 0, esc: 1 });
@@ -409,7 +410,6 @@ export async function render(el) {
     const faixa = (rot, attrs, fmt) => { const v = h('b', {}); const inp = h('input', { type: 'range', onpointerdown: guarda, onfocus: guarda, ...attrs }); const pinta = () => { v.textContent = fmt ? fmt(+inp.value) : ''; }; inp.addEventListener('input', pinta); return { inp, pinta, el: h('label', {}, h('span', {}, rot + ' ', v), inp) }; };
     const zoom = faixa('Zoom', { min: 0.3, max: 4, step: 0.01, 'aria-label': 'Zoom da foto', oninput: () => { o.ajusteFoto.zoom = +zoom.inp.value; pintaJa(); } }, v => Math.round(v * 100) + '%');
     const veu = faixa('Escurecer', { min: 0, max: 0.95, step: 0.01, 'aria-label': 'Escurecer a foto', oninput: () => { o.escurece = +veu.inp.value; pintaJa(); } }, v => Math.round(v * 100) + '%');
-    const fumaca = faixa('Esfumaçado', { min: 0, max: 1, step: 0.05, 'aria-label': 'Grau do esfumaçado', oninput: () => { o.fumaca = +fumaca.inp.value; pintaJa(); } }, nomeFumaca);
     const desf = faixa('Desfoque', { min: 0, max: 24, step: 1, 'aria-label': 'Desfoque do fundo', oninput: () => { o.filtro.desfoque = +desf.inp.value; pintaJa(); } }, v => v ? v + ' px' : 'nenhum');
     const brilho = faixa('Brilho', { min: 0.6, max: 1.4, step: 0.02, 'aria-label': 'Brilho da foto', oninput: () => { o.filtro.brilho = +brilho.inp.value; pintaJa(); } }, v => Math.round(v * 100) + '%');
     const pb = h('input', { type: 'checkbox', onchange: () => { guarda(); o.filtro.pb = pb.checked; pintaJa(); } });
@@ -435,8 +435,8 @@ export async function render(el) {
       h('button', { class: 'btn mini sec', type: 'button', onclick: () => arquivo.click() }, 'Trocar foto'),
       h('button', { class: 'btn mini sec', type: 'button', onclick: doBanco }, 'Banco de imagens'),
       h('button', { class: 'btn mini sec', type: 'button', onclick: () => { guarda(); fotoNova = null; o.foto = false; o.pronta = false; o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; pronta.checked = false; redesenha(); } }, 'Sem foto'));
-    const ctlFoto = h('div', { class: 'sm-aj-linha' }, fumaca.el, zoom.el, veu.el, desf.el, brilho.el, h('label', { class: 'sm-check' }, pb, 'Preto e branco'), h('label', { class: 'sm-check' }, inteira, 'Mostrar a foto inteira'),
-      h('button', { class: 'btn mini sec', type: 'button', onclick: () => { guarda(); o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; o.filtro = { desfoque: 0, brilho: 1, pb: false }; delete o.escurece; delete o.fumaca; sincroniza(); pintaJa(); } }, 'Foto no padrão'));
+    const ctlFoto = h('div', { class: 'sm-aj-linha' }, zoom.el, veu.el, desf.el, brilho.el, h('label', { class: 'sm-check' }, pb, 'Preto e branco'), h('label', { class: 'sm-check' }, inteira, 'Mostrar a foto inteira'),
+      h('button', { class: 'btn mini sec', type: 'button', onclick: () => { guarda(); o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; o.filtro = { desfoque: 0, brilho: 1, pb: false }; delete o.escurece; sincroniza(); pintaJa(); } }, 'Foto no padrão'));
     const blocoSel = h('div', { class: 'sm-aj-sel' },
       h('div', { class: 'sm-aj-topo' }, h('span', { class: 'sm-rot' }, 'Selecionado'), nomeSel),
       h('div', { class: 'sm-aj-linha' }, tam.el, giro.el), txtEnf, coresEnf,
@@ -448,24 +448,24 @@ export async function render(el) {
     function removeSel() { if (!ehEnf(sel)) return; guarda(); o.enfeites = o.enfeites.filter(e => 'enf:' + e.id !== sel); sel = null; pintaJa(); }
     const secao = (tit, aberta, ...filhos) => h('details', { class: 'sm-aj-sec', open: aberta || null }, h('summary', {}, tit), ...filhos);
     const fixo = travado(marca()); if (fixo) { delete o.antigo; o.fx = 1; } // editou: entra no padrão fixo
-    const ctlLogo = controleLogo({ marca, logo: () => logo, formato: () => 'story', le: () => o.logoLivre, poe: v => { o.logoLivre = v; pintaJa(); }, antes: guarda });
+    const ajArte = painelAjustes({ marca, logo: () => logo, formato: () => 'story', temFoto: () => temFoto() && !o.pronta && (!!ANTIGOS[o.estilo] || comFumaca(o.estilo, true)), peca: () => o, mudou: () => pintaJa(), antes: guarda });
     const painelAj = h('div', { class: 'sm-ajuste' },
       h('div', { class: 'sm-aj-topo' }, h('span', { class: 'sm-rot' }, 'Ajustar arte'), h('span', { class: 'esp' }), btDesfaz,
-        h('button', { class: 'btn mini sec', type: 'button', onclick: () => { guarda(); o.camadas = {}; o.enfeites = []; o.borda = ''; o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; o.filtro = { desfoque: 0, brilho: 1, pb: false }; delete o.escurece; delete o.fumaca; delete o.logoLivre; sel = null; sincroniza(); pintaJa(); } }, 'Tudo no padrão')),
+        h('button', { class: 'btn mini sec', type: 'button', onclick: () => { guarda(); o.camadas = {}; o.enfeites = []; o.borda = ''; o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; o.filtro = { desfoque: 0, brilho: 1, pb: false }; delete o.escurece; delete o.fumaca; delete o.transp_texto; delete o.transp_logo; delete o.logoLivre; sel = null; sincroniza(); pintaJa(); } }, 'Tudo no padrão')),
       h('label', { class: 'nt-guia-op' }, verZona, ' Mostrar zona segura do story'),
-      h('p', { class: 'dica sm-aj-dica' }, fixo ? 'Padrão fixo do cliente: cores, letras e o desenho da logo não mudam. Arraste a logo para mudar de lugar e a foto para enquadrar (a rodinha do mouse dá zoom) e escolha o grau do esfumaçado.' : 'Arraste direto na arte a foto, o logo, os textos e os enfeites. Rodinha do mouse muda o tamanho, setas fazem o ajuste fino, Delete apaga o enfeite.'),
+      h('p', { class: 'dica sm-aj-dica' }, fixo ? 'Padrão fixo do cliente: cores, letras, linhas e o desenho da logo não mudam. Arraste a foto para enquadrar (a rodinha do mouse dá zoom) e a logo para mudar de lugar.' : 'Arraste direto na arte a foto, o logo, os textos e os enfeites. Rodinha do mouse muda o tamanho, setas fazem o ajuste fino, Delete apaga o enfeite.'),
       blocoSel,
       secao('Fundo (foto)', true, fotoBts, ctlFoto),
-      fixo && logo ? ctlLogo.el : null,
+      fixo ? ajArte.el : null,
       fixo ? null : secao('Borda', false, bordas),
       fixo ? null : secao('Enfeites', false, enfeites));
     function sincroniza() {
-      zoom.inp.value = o.ajusteFoto.zoom || 1; veu.inp.value = o.escurece ?? 0.7; fumaca.inp.value = grauFumaca(o.fumaca, marca()); desf.inp.value = o.filtro.desfoque || 0; brilho.inp.value = o.filtro.brilho || 1; pb.checked = !!o.filtro.pb; inteira.checked = o.ajusteFoto.modo === 'inteira';
-      [zoom, veu, fumaca, desf, brilho].forEach(f => f.pinta());
-      ctlFoto.hidden = !temFoto(); veu.el.hidden = !!o.pronta || fixo; fumaca.el.hidden = !!o.pronta || !fixo || o.estilo === 'comunicado' || o.estilo === 'tipografico';
+      zoom.inp.value = o.ajusteFoto.zoom || 1; veu.inp.value = o.escurece ?? 0.7; desf.inp.value = o.filtro.desfoque || 0; brilho.inp.value = o.filtro.brilho || 1; pb.checked = !!o.filtro.pb; inteira.checked = o.ajusteFoto.modo === 'inteira';
+      [zoom, veu, desf, brilho].forEach(f => f.pinta());
+      ctlFoto.hidden = !temFoto(); veu.el.hidden = !!o.pronta || fixo;
       bordas.querySelectorAll('.sm-chip').forEach(b => b.classList.toggle('on', b.dataset.v === (o.borda || '')));
       const e = ehEnf(sel) ? enf(sel) : null, c = sel && sel !== 'foto' ? cam(sel) : null;
-      blocoSel.hidden = !c; ctlLogo.el.hidden = !!o.pronta; ctlLogo.pinta();
+      blocoSel.hidden = !c; ajArte.el.hidden = !!o.pronta; ajArte.pinta();
       if (c) { tam.inp.value = c.esc || 1; tam.pinta(); }
       giro.el.hidden = !e; coresEnf.hidden = !e; txtEnf.hidden = !(e && comTexto(e.tipo));
       if (e) { giro.inp.value = e.rot || 0; giro.pinta(); if (document.activeElement !== txtEnf) txtEnf.value = e.texto || ''; coresEnf.querySelectorAll('.sm-cor').forEach(b => b.classList.toggle('on', b.dataset.c === (e.cor || 'ouro'))); }

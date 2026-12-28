@@ -7,7 +7,7 @@
 //  - logo pequeno no canto; nada importante fora da zona segura do story (250 px em cima, 340 px embaixo)
 import { mistura, luz, FONTES } from '../pesar/arte.js';
 import { cobre } from './encaixe.js';
-import { topoFaixa, grauFumaca } from './padrao-fixo.js';
+import { topoFaixa, grauFumaca, transparencia, alfaFaixa, GRADE, gradeDe } from './padrao-fixo.js';
 
 export const MODELOS_AGENCIA = [
   { v: 'tela-cheia', r: 'Foto em tela cheia + faixa de texto', foto: true },
@@ -66,6 +66,22 @@ function apoioCabe(ctx, texto, larg, tam, maxL, sobra) {
 }
 const tamLogo = (logo, maxW, maxH) => { const lw = logo.width || logo.naturalWidth, lh = logo.height || logo.naturalHeight, e = Math.min(maxW / lw, maxH / lh); return { w: lw * e, h: lh * e }; };
 
+// Quanto preto (0 a 0.9) pôr sobre a foto para a faixa transparente (cor da marca com força alfa) deixar o texto branco e o dourado legíveis.
+// Mede os pontos mais claros da área já desenhada; dá o mesmo resultado no painel e no servidor.
+function escurecePara(ctx, W, y0, y1, cor, alfa) {
+  if (alfa >= 1) return 0;
+  const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }, n = parseInt(cor.slice(1), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255];
+  let px = [];
+  try {
+    const T = ctx.getTransform(), a = T.a || 1, w = Math.round(W * a), d = ctx.getImageData(0, Math.round(y0 * a), w, Math.max(1, Math.round((y1 - y0) * a))).data, passo = 4 * 97;
+    for (let i = 0; i < d.length; i += passo) px.push([d[i], d[i + 1], d[i + 2]]);
+  } catch { return 0.6; }
+  const L = p => 0.2126 * lin(p[0]) + 0.7152 * lin(p[1]) + 0.0722 * lin(p[2]);
+  px = px.map(p => [L(p), p]).sort((a, b) => b[0] - a[0]); const p = px[Math.floor(px.length * 0.05)]?.[1]; if (!p) return 0;
+  for (let k = 0; k <= 0.9; k += 0.05) if (L(p.map((v, i) => c[i] * alfa + v * (1 - k) * (1 - alfa))) <= Math.max(0.085, L(c))) return k;
+  return 0.9;
+}
+
 // Desenha um dos modelos de agência. o: { W, H (total), seg, marca, logo, imagem, imagem2, ajuste, titulo, chapeu, subtitulo, destaque, assinatura, local_data, formato }
 // aux: { camada, precisaCaixa } vindos de arte.js
 export function desenhaAgencia(ctx, modelo, o, aux) {
@@ -123,37 +139,67 @@ export function desenhaAgencia(ctx, modelo, o, aux) {
     return yy - y;
   };
 
-  // esfumaçado do padrão fixo (aprovado pelo pessoal da ASPRA, 28/12/2026): a foto desce um pouco atrás do texto e se dissolve na cor da marca.
-  // O grau (0 a 1) é escolhido por quem monta a arte e muda só a fumaça: letras, logo e lugares ficam iguais. y = onde a foto acabaria sem o efeito.
-  const grau = grauFumaca(o.fumaca, marca), DESCE = o.fixo ? Math.round(Math.min(80, 160 * grau)) : 0;
-  const esfuma = y => {
-    if (!o.fixo || !grau) return;
-    const n = parseInt(fundo.slice(1).replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3'), 16), cor = a => `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
-    const veu = Math.max(0, grau - 0.5) * 0.8; // acima da média, a cor também cobre de leve a foto inteira
-    const y0 = Math.round(y - Math.min(600 * grau, y * grau)), g = ctx.createLinearGradient(0, y0, 0, y + DESCE);
-    [[0, 0], [0.25, 0.14], [0.5, 0.46], [0.72, 0.82], [0.88, 0.97], [1, 1]].forEach(([p, a]) => g.addColorStop(p, cor(veu + (1 - veu) * a)));
-    if (veu) { ctx.fillStyle = cor(veu); ctx.fillRect(0, 0, W, y0); }
-    ctx.fillStyle = g; ctx.fillRect(0, y0, W, y + DESCE - y0 + 1);
+  // tamanho do título no padrão fixo: um só por formato (diminui apenas se o texto não couber)
+  const tamTit = o.fixo ? gradeDe(W, HT).titulo : 0;
+  // sorteio no padrão fixo: chamada, prêmio, data e "Regras na legenda", com as mesmas medidas dos outros
+  const blocoSorteio = (y, mede = false) => {
+    const T = tituloCabe(ctx, titulo, larg, tamTit, 64, 3), lh = T.t * 1.04, data = String(o.destaque || '').trim(); let yy = y + 90;
+    if (!mede) { ctx.fillStyle = ouro; ctx.font = fonte(600, 42, TXT()); ctx.fillText(chapeu || 'Sorteio', M, y + 42); ctx.fillStyle = '#ffffff'; ctx.font = fonte(700, T.t, TIT()); T.l.forEach((l, i) => ctx.fillText(l, M, yy + (i + 0.86) * lh)); }
+    yy += T.l.length * lh + 30;
+    if (data) { if (!mede) { ctx.fillStyle = ouro; ctx.font = fonte(600, 52, TXT()); ctx.fillText(data, M, yy + 50); } yy += 82; }
+    if (!mede) { ctx.fillStyle = 'rgba(255,255,255,.86)'; ctx.font = fonte(400, gradeDe(W, HT).apoio, TXT()); ctx.fillText(quebra(ctx, apoioTxt || 'Regras na legenda', larg)[0], M, yy + 44); }
+    return yy + 58 - y;
   };
+
+  // ---------- padrão fixo com foto: grade única (padrao-fixo.js), igual em todos os modelos ----------
+  // A foto ocupa sempre a mesma área e o texto termina sempre na mesma linha. Embaixo da foto vai o reflexo dela desfocado (vidro fosco),
+  // que só aparece se a equipe deixar as faixas transparentes. A foto se dissolve na cor da marca (esfumaçado, grau de 0 a 1).
+  if (o.fixo && o.imagem && ['tela-cheia', 'recorte', 'colagem', 'sorteio'].includes(modelo)) {
+    const G = gradeDe(W, HT), F = GRADE.filete, yR = topoFaixa(HT, seg.base), hF = G.foto, fimTexto = yR - GRADE.pe;
+    const f2 = modelo === 'colagem' ? o.imagem2 || o.imagem : null, gap = 14, w1 = f2 ? Math.round(W * 0.58) : W;
+    const op = { max: G.titulo, apoioL: 2 }, h = modelo === 'sorteio' ? blocoSorteio(0, true) : bloco(M, 0, larg, { ...op, mede: true });
+    const yT = fimTexto - h, yFilete = yT - F.acima, yF = Math.round(Math.min(yFilete - 12, hF - GRADE.desce)); // yF: onde começa a faixa do texto
+    const alfa = alfaFaixa(transparencia(o.transp_texto, marca, 'transp_texto')), alfaR = alfaFaixa(transparencia(o.transp_logo, marca, 'transp_logo'));
+    const fotos = extra => { cobre(ctx, o.imagem, 0, 0, w1, hF, { ...(o.ajuste || {}), ...extra }); if (f2) cobre(ctx, f2, w1 + gap, 0, W - w1 - gap, hF, { ...(o.imagem2 ? o.ajuste2 || {} : { x: 60 }), suave: true, ...extra }); };
+    ctx.fillStyle = fundo; ctx.fillRect(0, 0, W, HT);
+    const vidro = alfa < 1 || alfaR < 1;
+    if (vidro) { ctx.save(); ctx.beginPath(); ctx.rect(0, hF - 1, W, HT - hF + 1); ctx.clip(); ctx.translate(0, 2 * hF); ctx.scale(1, -1); fotos({}); fotos({ desfoca: 22 }); ctx.restore(); }
+    camada('imagem', { x: 0, y: 0, w: w1, h: hF }, () => fotos({}));
+    // a foto vai ficando fosca até encontrar o reflexo, sem linha de emenda
+    if (vidro) for (let k = 1, N = 8; k <= N; k++) { ctx.save(); ctx.beginPath(); ctx.rect(0, hF - 160 + 160 * (k - 1) / N, W, 160 - 160 * (k - 1) / N); ctx.clip(); ctx.globalAlpha = 1 / (N - k + 1); fotos({ desfoca: 22 }); ctx.restore(); }
+    // esfumaçado: a cor entra aos poucos até a força da faixa do texto
+    const grau = grauFumaca(o.fumaca, marca), desce = Math.round(Math.min(GRADE.desce, 160 * grau)), y1 = yF + desce;
+    const y0 = Math.round(yF - Math.min(600 * grau, yF * grau)), veu = Math.max(0, grau - 0.5) * 0.8 * alfa; // acima da média, a cor cobre de leve a foto inteira
+    const tinge = (cor, a, aR, v) => { // cor sobre a foto: degradê até yF, faixa do texto (a) e faixa da logo (aR)
+      const n = parseInt(cor.slice(1).replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3'), 16), c = x => `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${x})`;
+      if (v) { ctx.fillStyle = c(v); ctx.fillRect(0, 0, W, y0); }
+      if (y1 > y0) { const g = ctx.createLinearGradient(0, y0, 0, y1); [[0, 0], [0.25, 0.14], [0.5, 0.46], [0.72, 0.82], [0.88, 0.97], [1, 1]].forEach(([p, k]) => g.addColorStop(p, c(v + (a - v) * k))); ctx.fillStyle = g; ctx.fillRect(0, y0, W, y1 - y0); }
+      ctx.fillStyle = c(a); ctx.fillRect(0, y1, W, yR - y1);
+      if (aR) { ctx.fillStyle = c(aR); ctx.fillRect(0, yR, W, HT - yR); }
+    };
+    // faixa transparente sobre foto clara: escurece o fundo só o necessário para o texto continuar legível
+    if (vidro) tinge('#000000', escurecePara(ctx, W, yT, fimTexto, fundo, alfa), escurecePara(ctx, W, yR, HT, fundo, alfaR), 0);
+    tinge(fundo, alfa, 0, veu); // a faixa da logo recebe a cor em desenhaAssinatura
+    filete(M, yFilete, F.w);
+    if (modelo === 'sorteio') blocoSorteio(yT); else bloco(M, yT, larg, op);
+    return;
+  }
 
   if (modelo === 'tela-cheia' && o.imagem) {
     // faixa sólida embaixo; no story ela continua até o fim (a parte coberta pelo Instagram fica só com a cor)
     // faixa: só a altura do texto; no story termina um pouco abaixo da área segura (o resto da foto fica sob os botões do app)
     const opB = { max: story ? 112 : 96, apoioL: 2 };
     const h = bloco(M, 0, larg, { ...opB, mede: true });
-    const pad = 56, fim = story && !o.fixo ? base + 70 : HT, yF = (o.fixo ? base + 44 : story ? base : HT - 40) - h - pad * 2;
-    // no padrão fixo a foto ocupa só a área que aparece (acima do texto), para não cortar o assunto
-    const hI = o.fixo ? yF + DESCE : HT;
-    camada('imagem', { x: 0, y: 0, w: W, h: hI }, () => cobre(ctx, o.imagem, 0, 0, W, hI, o.ajuste));
-    ctx.fillStyle = fundo; ctx.fillRect(0, yF + DESCE, W, fim - yF - DESCE); esfuma(yF);
-    filete(M, o.fixo ? yF + 12 : yF - 3, o.fixo ? 96 : 120);
+    const pad = 56, fim = story ? base + 70 : HT, yF = (story ? base : HT - 40) - h - pad * 2;
+    camada('imagem', { x: 0, y: 0, w: W, h: HT }, () => cobre(ctx, o.imagem, 0, 0, W, HT, o.ajuste));
+    ctx.fillStyle = fundo; ctx.fillRect(0, yF, W, fim - yF);
+    filete(M, yF - 3, 120);
     bloco(M, yF + pad, larg, opB);
     poeLogo('topo-dir');
   } else if (modelo === 'recorte' && o.imagem) {
-    const hT = o.fixo ? bloco(M, 0, larg, { mede: true, apoioL: 2 }) : 0;
-    const corte = Math.min(Math.round(HT * (story ? 0.54 : quad ? 0.5 : 0.56)), o.fixo ? base - hT - 100 : HT);
-    camada('imagem', { x: 0, y: 0, w: W, h: corte + DESCE }, () => cobre(ctx, o.imagem, 0, 0, W, corte + DESCE, o.ajuste));
-    ctx.fillStyle = fundo; ctx.fillRect(0, corte + DESCE, W, HT - corte - DESCE); esfuma(corte);
+    const corte = Math.round(HT * (story ? 0.54 : quad ? 0.5 : 0.56));
+    camada('imagem', { x: 0, y: 0, w: W, h: corte }, () => cobre(ctx, o.imagem, 0, 0, W, corte, o.ajuste));
+    ctx.fillStyle = fundo; ctx.fillRect(0, corte, W, HT - corte);
     filete(M, corte + 56, 96);
     const h = bloco(M, 0, larg, { mede: true, apoioL: 2 });
     const yB = Math.max(corte + 96, Math.min(corte + 110, base - h - 120));
@@ -161,30 +207,30 @@ export function desenhaAgencia(ctx, modelo, o, aux) {
     poeLogo('topo-dir', false, story ? 150 : 130, story ? 104 : 90, corte + 59);
   } else if (modelo === 'colagem' && o.imagem) {
     const f2 = o.imagem2 || o.imagem, gap = 14;
-    const hF = Math.min(Math.round(HT * (story ? 0.6 : 0.58)), o.fixo ? base - 100 - bloco(M, 0, larg, { mede: true, apoioL: 2, max: story ? 120 : 96 }) : HT);
+    const hF = Math.round(HT * (story ? 0.6 : 0.58));
     ctx.fillStyle = fundo; ctx.fillRect(0, 0, W, HT);
     if (story || quad) {
       const w1 = Math.round(W * 0.58);
-      camada('imagem', { x: 0, y: 0, w: w1, h: hF + DESCE }, () => cobre(ctx, o.imagem, 0, 0, w1, hF + DESCE, o.ajuste));
-      cobre(ctx, f2, w1 + gap, 0, W - w1 - gap, hF + DESCE, o.imagem2 ? (o.ajuste2 || {}) : { x: 60 });
+      camada('imagem', { x: 0, y: 0, w: w1, h: hF }, () => cobre(ctx, o.imagem, 0, 0, w1, hF, o.ajuste));
+      cobre(ctx, f2, w1 + gap, 0, W - w1 - gap, hF, o.imagem2 ? (o.ajuste2 || {}) : { x: 60 });
     } else {
       const h1 = Math.round(hF * 0.56);
       camada('imagem', { x: 0, y: 0, w: W, h: h1 }, () => cobre(ctx, o.imagem, 0, 0, W, h1, o.ajuste));
-      cobre(ctx, f2, 0, h1 + gap, W, hF + DESCE - h1 - gap, o.imagem2 ? (o.ajuste2 || {}) : { y: 70 });
+      cobre(ctx, f2, 0, h1 + gap, W, hF - h1 - gap, o.imagem2 ? (o.ajuste2 || {}) : { y: 70 });
     }
-    esfuma(hF);
     filete(M, hF + 56, 96);
     bloco(M, hF + 100, larg, { apoioL: 2, max: story ? 120 : 96 });
     poeLogo('topo-dir', false, story ? 150 : 130, story ? 104 : 90, hF + 59);
   } else if (modelo === 'comunicado') {
     ctx.fillStyle = fundoSobrio; ctx.fillRect(0, 0, W, HT);
+    if (o.fixo) filete(M, topo - 6);
     poeLogo('topo-esq');
     const rot = chapeu || 'Comunicado';
     const y0 = topo + (o.fixo ? 80 : story ? 230 : 190);
     ctx.fillStyle = ouro; ctx.font = fonte(600, 42, TXT()); ctx.fillText(rot, M, y0);
-    ctx.fillStyle = ouro; ctx.fillRect(M, y0 + 30, larg, 3);
-    const T = tituloCabe(ctx, titulo, larg, story ? 112 : 96, 60, 3), lh = T.t * 1.06;
-    let y = y0 + 78;
+    if (!o.fixo) { ctx.fillStyle = ouro; ctx.fillRect(M, y0 + 30, larg, 3); }
+    const T = tituloCabe(ctx, titulo, larg, tamTit || (story ? 112 : 96), 60, 3), lh = T.t * 1.06;
+    let y = y0 + (o.fixo ? 46 : 78);
     { const yt = y; camada('titulo', { x: M, y: yt, w: larg, h: T.l.length * lh }, () => { ctx.fillStyle = '#ffffff'; ctx.font = fonte(700, T.t, TIT()); T.l.forEach((l, i) => ctx.fillText(l, M, yt + (i + 0.86) * lh)); }); }
     y += T.l.length * lh + 40;
     const A = apoioCabe(ctx, apoioTxt, larg, 44, story ? 5 : 4, sobra + 8);
@@ -193,7 +239,7 @@ export function desenhaAgencia(ctx, modelo, o, aux) {
     const ass = String(o.assinatura || ('Diretoria da ' + (marca.sigla || marca.nome || ''))).trim();
     const ld = String(o.local_data || '').trim();
     camada('slogan', { x: M, y: base - 110, w: larg, h: 110 }, () => {
-      ctx.fillStyle = ouro; ctx.fillRect(M, base - 112, 64, 4);
+      ctx.fillStyle = ouro; ctx.fillRect(M, base - 112, o.fixo ? GRADE.filete.w : 64, o.fixo ? GRADE.filete.h : 4);
       ctx.fillStyle = '#ffffff'; ctx.font = fonte(600, 42, TXT()); ctx.fillText(ass, M, base - 52);
       if (ld) { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = fonte(400, 42, TXT()); ctx.fillText(quebra(ctx, ld, larg)[0], M, base); }
     });
@@ -202,10 +248,9 @@ export function desenhaAgencia(ctx, modelo, o, aux) {
     const temFoto = !!o.imagem;
     let yT;
     if (temFoto) {
-      const nT = tituloCabe(ctx, titulo, larg, story ? 120 : 100, 64, 3);
-      const corte = Math.min(Math.round(HT * 0.5), o.fixo ? base - (70 + 34 + nT.l.length * nT.t * 1.04 + 50 + (o.destaque ? 110 : 0) + 40) : HT);
-      camada('imagem', { x: 0, y: 0, w: W, h: corte + DESCE }, () => cobre(ctx, o.imagem, 0, 0, W, corte + DESCE, o.ajuste));
-      ctx.fillStyle = fundo; ctx.fillRect(0, corte + DESCE, W, HT - corte - DESCE); esfuma(corte); yT = corte + 70;
+      const corte = Math.round(HT * 0.5);
+      camada('imagem', { x: 0, y: 0, w: W, h: corte }, () => cobre(ctx, o.imagem, 0, 0, W, corte, o.ajuste));
+      ctx.fillStyle = fundo; ctx.fillRect(0, corte, W, HT - corte); yT = corte + 70;
     } else {
       ctx.fillStyle = fundo; ctx.fillRect(0, 0, W, HT);
       ctx.font = fonte(700, story ? 150 : 128, TIT()); const nL = Math.min(3, quebra(ctx, titulo.toUpperCase(), larg).length);
@@ -225,9 +270,9 @@ export function desenhaAgencia(ctx, modelo, o, aux) {
     // tipográfico minimalista: cor sólida, muito espaço, título grande à esquerda
     ctx.fillStyle = fundo; ctx.fillRect(0, 0, W, HT);
     poeLogo('topo-esq');
-    const h = bloco(M, 0, larg, { mede: true, max: story ? 156 : quad ? 120 : 136, maxL: 4 });
+    const h = bloco(M, 0, larg, { mede: true, max: tamTit || (story ? 156 : quad ? 120 : 136), maxL: 4 });
     const y = Math.round(topo + (base - topo - h) * (story ? 0.42 : 0.5));
-    filete(M, y - 56, 96);
-    bloco(M, y, larg, { max: story ? 156 : quad ? 120 : 136, maxL: 4 });
+    filete(M, y - (o.fixo ? GRADE.filete.acima : 56), 96);
+    bloco(M, y, larg, { max: tamTit || (story ? 156 : quad ? 120 : 136), maxL: 4 });
   }
 }

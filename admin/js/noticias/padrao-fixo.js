@@ -26,18 +26,35 @@ export const topoFaixa = (H, base = 0) => H - base - FAIXA.h;
 export const corFundo = marca => { const c = marca?.cor1 || '#0f2d52'; return luz(c) > 0.35 ? mistura(c, '#000', 0.55) : c; };
 export const corDestaque = marca => { const c = marca?.cor2 || '#c9a44c'; return luz(c) < 0.06 ? '#c9a44c' : c; };
 
-// Modelos clássicos viram o modelo equivalente do padrão fixo
-const CLASSICO = { marca: ['tela-cheia', 'tipografico'], editorial: ['tela-cheia', 'tipografico'], foto: ['tela-cheia', 'tipografico'], faixa: ['recorte', 'tipografico'], texto: ['tela-cheia', 'tipografico'], nota: ['comunicado', 'comunicado'] };
+// Modelos clássicos e o recorte viram o modelo equivalente do padrão fixo (com a grade única, recorte e tela cheia são a mesma arte)
+const CLASSICO = { recorte: ['tela-cheia', 'tipografico'], marca: ['tela-cheia', 'tipografico'], editorial: ['tela-cheia', 'tipografico'], foto: ['tela-cheia', 'tipografico'], faixa: ['tela-cheia', 'tipografico'], texto: ['tela-cheia', 'tipografico'], nota: ['comunicado', 'comunicado'] };
 export const modeloFixo = (modelo, temFoto) => CLASSICO[modelo] ? CLASSICO[modelo][temFoto ? 0 : 1] : modelo;
 
 // Cada tipo de post tem sempre o mesmo layout (categorias de modelos.js); sem foto, vira o tipográfico
-const LAYOUT = { notas: 'comunicado', avisos: 'comunicado', convenios: 'recorte', parceiros: 'recorte', vendas: 'recorte', publicidade: 'recorte' };
+const LAYOUT = { notas: 'comunicado', avisos: 'comunicado' };
 export function layoutDoTipo(cat, modelo, temFoto) {
   if (['plataforma', 'sorteio', 'comunicado'].includes(modelo)) return modelo;
   if (modelo === 'nota') return 'comunicado';
   const l = LAYOUT[cat] || 'tela-cheia';
   return l === 'comunicado' || temFoto ? l : 'tipografico';
 }
+
+// Transparência das faixas horizontais (0 = cor cheia, 1 = mais transparente), separada para a do texto e a da logo.
+// Por peça ou guardada no cliente (marca.transp_texto / marca.transp_logo). Só aparece em arte com foto.
+export function transparencia(valor, marca, campo) {
+  const v = [valor, marca?.[campo]].find(x => x != null && x !== '' && !isNaN(Number(x)));
+  return v == null ? 0 : Math.max(0, Math.min(1, Number(v)));
+}
+export const nomeTransp = v => v <= 0.02 ? 'Cor cheia' : `${Math.round(v * 100)}% transparente`;
+export const alfaFaixa = v => 1 - 0.7 * v;
+
+// Grade única das artes com foto, igual em todos os modelos: a foto tem sempre a mesma altura (logo o mesmo enquadramento),
+// o texto termina sempre na mesma linha e os filetes têm sempre a mesma medida.
+export const GRADE = {
+  feed: { foto: 980, titulo: 100, apoio: 44 }, quadrado: { foto: 740, titulo: 88, apoio: 42 }, story: { foto: 1400, titulo: 116, apoio: 46 },
+  filete: { w: 96, h: 6, acima: 44 }, pe: 56, desce: 80,
+};
+export const gradeDe = (W, H) => H === W ? GRADE.quadrado : H > W * 1.6 ? GRADE.story : GRADE.feed;
 
 // Lugar do logo: no rodapé (padrão) ou onde a equipe puser. { x, y (centro, em fração da arte), esc (largura em fração), fx: 1 } ou { rodape: true }.
 // Vale o da peça; sem ele, o guardado no cliente para aquele formato (marca.logo_lugar.feed/quadrado/story). Lugar sem fx é de antes do padrão fixo: não conta.
@@ -91,17 +108,23 @@ function somaNoFundo(ctx, logo, fundo, x, y, w, h) {
 }
 const LIMITE_SOME = 0.2;
 
+// Rabisca no canvas na primeira vez: em arte com faixa transparente, chamar antes de desenhar o resto.
+export function precisaPlaca(ctx, marca, logo) {
+  if (!logo) return false;
+  if (marca.logo_fundo === 'branco' || marca.logo_fundo === 'nenhum') return marca.logo_fundo === 'branco';
+  const t = cabe(logo, FAIXA.logoW, FAIXA.logoH); return somaNoFundo(ctx, logo, corFundo(marca), 10, 10, t.w, t.h);
+}
+
 // Faixa de assinatura: filete, logo oficial à esquerda, assinatura da marca e, em convênios, o logo do parceiro à direita.
-// o: { W, H, base, marca, logo, parceiro, fundo, tinta, linha, lugar (lugarLogo) }
+// o: { W, H, base, marca, logo, parceiro, fundo, tinta, linha, lugar (lugarLogo), alfa (0 a 1, faixa sobre foto) }
 export function desenhaAssinatura(ctx, o) {
   const { W, H, base = 0, marca = {}, logo, parceiro } = o;
   const M = FAIXA.margem, y0 = topoFaixa(H, base), meio = y0 + FAIXA.h / 2;
   ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   const fundo = o.fundo || corFundo(marca);
-  const pinta = () => { ctx.fillStyle = fundo; ctx.fillRect(0, y0, W, H - y0); };
+  const pinta = () => { ctx.save(); ctx.globalAlpha = o.alfa ?? 1; ctx.fillStyle = fundo; ctx.fillRect(0, y0, W, H - y0); ctx.restore(); };
   // decidido sempre pela cor da marca (não pela da peça), para o logo sair igual em todos os posts, inclusive no de pesar
-  const t0 = logo && cabe(logo, FAIXA.logoW, FAIXA.logoH);
-  const placa = !!logo && (marca.logo_fundo === 'branco' || (marca.logo_fundo !== 'nenhum' && somaNoFundo(ctx, logo, corFundo(marca), M, Math.round(meio - t0.h / 2), t0.w, t0.h)));
+  const placa = precisaPlaca(ctx, marca, logo);
   pinta();
   ctx.fillStyle = o.linha || corDestaque(marca); ctx.fillRect(0, y0, W, 3);
   let x = M, fim = W - M;

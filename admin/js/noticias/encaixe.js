@@ -25,8 +25,9 @@ export function cobre(ctx, img, x, y, w, hh, aj = {}) {
     if (temFiltro) ctx.filter = 'none';
     ctx.fillStyle = temFiltro ? `rgba(0,0,0,${aj.suave ? 0.2 : 0.45})` : 'rgba(0,0,0,0.7)'; ctx.fillRect(x, y, w, hh);
   }
+  if (aj.desfoca && 'filter' in ctx) ctx.filter = `blur(${aj.desfoca}px)`;
   const ix = x + (w - dw) / 2 + ox, iy = y + (hh - dh) / 2 + oy;
-  if (aj.suave && (dw < w - 1 || dh < hh - 1)) {
+  if (!aj.desfoca && aj.suave && (dw < w - 1 || dh < hh - 1)) {
     // beirada esfumaçada: a foto entra aos poucos, em recortes cada vez menores
     const N = 32, m = Math.min(130, dh * 0.2, dw * 0.2), s = t => t * t * (3 - 2 * t), so = [iy > y + 1, ix + dw < x + w - 1, iy + dh < y + hh - 1, ix > x + 1];
     for (let k = 1; k <= N; k++) {

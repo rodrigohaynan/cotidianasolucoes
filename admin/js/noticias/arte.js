@@ -4,7 +4,7 @@
 // Modelos: padrão da marca, foto inteira com título embaixo, foto com faixa, só texto e nota oficial (texto completo na arte).
 import { mistura, luz, FONTES } from '../pesar/arte.js';
 import { cobre } from './encaixe.js';
-import { travado, aplicaPadrao, desenhaAssinatura, topoFaixa, BASE_STORY } from './padrao-fixo.js';
+import { travado, aplicaPadrao, desenhaAssinatura, topoFaixa, BASE_STORY, precisaPlaca, transparencia, alfaFaixa, comFumaca } from './padrao-fixo.js';
 export { cobre };
 import { MODELOS_AGENCIA, desenhaAgencia } from './agencia.js';
 export { MODELOS_AGENCIA, conferePadrao, palavras, LIMITE_PALAVRAS, LIMITE_TITULO } from './agencia.js';
@@ -148,6 +148,7 @@ export function desenhaNoticia(opts) {
     if (rod) { ctx.fillStyle = cor; ctx.font = fonte(500, 26, FONTES.texto); ctx.fillText(quebra(ctx, rod, larg - 80)[0] || '', M + 76, H - 66); }
   };
 
+  if (fixo && logo) precisaPlaca(ctx, marca, logo); // mede uma vez, antes de desenhar
   if (MODELOS_AGENCIA.some(m => m.v === modelo)) {
     desenhaAgencia(ctx, modelo, { ...opts, W, H: HT, seg }, { camada, precisaCaixa });
   } else if (modelo === 'marca') {
@@ -221,7 +222,7 @@ export function desenhaNoticia(opts) {
     if (ls.length) { const yx = y; camada(ctx, opts, 'texto', { x: M, y: yx, w: larg, h: ls.length * lhS }, () => { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = fonte(400, 36, FONTES.texto); ls.forEach((l, i) => ctx.fillText(l, M, yx + (i + 0.78) * lhS)); }); }
     rodape('rgba(255,255,255,.78)');
   }
-  if (fixo) desenhaAssinatura(ctx, { W, H: HT, base: seg.base, marca, logo, parceiro: opts.parceiro, lugar: opts.logoLugar });
+  if (fixo) desenhaAssinatura(ctx, { W, H: HT, base: seg.base, marca, logo, parceiro: opts.parceiro, lugar: opts.logoLugar, alfa: comFumaca(modelo, !!imagem) ? alfaFaixa(transparencia(opts.transp_logo, marca, 'transp_logo')) : 1 });
   if (livre) {
     const lg = opts._logo, lw = lg.width || lg.naturalWidth, lh = lg.height || lg.naturalHeight;
     const w = Math.max(60, Math.min(W * 0.9, W * (Number(livre.esc) || 0.25))), hh = w * lh / lw;
