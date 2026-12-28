@@ -6,6 +6,7 @@ import { h, limpa, toast, confirma, copia, waLink, dataHoraBR, carregando, erroE
 import { escolheDoBanco } from './marcas-midia.js';
 import { carregaFontes } from '../fontes-arte.js';
 import { desenhaNoticia, FORMATOS_N, MODELOS, VARIACOES, POSICOES_LOGO, visuaisDa, conferePadrao } from '../noticias/arte.js';
+import { travado, modeloFixo, pareceIA, AVISO_IA } from '../noticias/padrao-fixo.js';
 import { geraLegenda, confere, separaTags, hashtag, montaHashtags, primeiraFrase, conta, LIMITE_LEGENDA, LIMITE_HASHTAGS, ANTES_DO_MAIS } from '../noticias/legenda.js';
 import { carregaMarcas as buscaMarcas } from '../noticias/marcas.js';
 
@@ -143,7 +144,7 @@ export async function render(el) {
     dedos.set(e.pointerId, ponto(e));
     const p = ponto(e), lr = canvas._logoRectTodo || canvas._logoRect;
     if (dedos.size === 2 && arrasto && arrasto.tipo === 'foto') { const [a, b] = [...dedos.values()]; arrasto.pinca = { d: Math.hypot(a.x - b.x, a.y - b.y), z: Number(arrasto.alvo.zoom) || 1 }; canvas.setPointerCapture(e.pointerId); return; }
-    if (naArea(p, lr && { x: lr.x - 20, y: lr.y - 20, w: lr.w + 40, h: lr.h + 40 })) {
+    if (!fixo() && naArea(p, lr && { x: lr.x - 20, y: lr.y - 20, w: lr.w + 40, h: lr.h + 40 })) {
       if (!st.logoLivre) st.logoLivre = { x: (lr.x + lr.w / 2) / canvas.width, y: (lr.y + lr.h / 2) / canvas.height, esc: +(lr.w / canvas.width).toFixed(3) };
       arrasto = { tipo: 'logo', p, ini: { ...st.logoLivre } }; pintaLivre();
     } else if (st.img) {
@@ -157,7 +158,7 @@ export async function render(el) {
   });
   canvas.addEventListener('pointermove', e => {
     const lr = canvas._logoRectTodo || canvas._logoRect;
-    if (!arrasto) { const p = ponto(e); canvas.style.cursor = naArea(p, lr) ? 'move' : (st.img || st.fundo ? 'grab' : ''); return; }
+    if (!arrasto) { const p = ponto(e); canvas.style.cursor = !fixo() && naArea(p, lr) ? 'move' : (st.img || st.fundo ? 'grab' : ''); return; }
     if (dedos.has(e.pointerId)) dedos.set(e.pointerId, ponto(e));
     if (arrasto.pinca && dedos.size >= 2) { const [a, b] = [...dedos.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
       arrasto.alvo.zoom = Math.max(0.3, Math.min(4, arrasto.pinca.z * d / Math.max(1, arrasto.pinca.d))); zoom.value = arrasto.alvo.zoom; desenha(); return; }
@@ -174,9 +175,11 @@ export async function render(el) {
     onclick: () => poeFormato(k) }, f.r)));
   function poeFormato(k) { st.formato = FORMATOS_N[k] ? k : 'feed'; blocoRoteiro.hidden = !roteiro.value; guia.hidden = st.formato !== 'story' || !verGuia.checked;
     abas.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.f === st.formato)); moldura.classList.toggle('quad', st.formato === 'quadrado'); moldura.classList.toggle('story', st.formato === 'story'); desenha(); }
+  const grupoClassico = h('optgroup', { label: 'Clássicos (antigos)' }, MODELOS.filter(m => m.classico).map(m => h('option', { value: m.v }, m.r)));
+  const avisoFixo = h('p', { class: 'dica nt-fixo' });
   const selModelo = h('select', { 'aria-label': 'Modelo da arte', onchange: () => { st.modelo = selModelo.value; pintaClassico(); pintaAj(); desenha(); } },
     h('optgroup', { label: 'Padrão de agência' }, MODELOS.filter(m => !m.classico).map(m => h('option', { value: m.v }, m.r))),
-    h('optgroup', { label: 'Clássicos (antigos)' }, MODELOS.filter(m => m.classico).map(m => h('option', { value: m.v }, m.r))));
+    grupoClassico);
   // linha de apoio da arte (caixa normal) e conferência do padrão: até 25 palavras, título até 6, sem botão
   const apoio = h('input', { type: 'text', maxlength: 160, placeholder: 'Opcional: 1 linha curta embaixo do título', oninput: () => desenha() });
   const avisoPadrao = h('ul', { class: 'nt-avisos nt-padrao' });
@@ -236,14 +239,15 @@ export async function render(el) {
         h('div', { class: 'cartao ps-fixo' },
           h('h3', {}, 'Sugestão de post'),
           abas,
+          avisoFixo,
           h('label', {}, 'Modelo', selModelo),
           h('label', {}, 'Linha de apoio na arte', apoio),
           avisoPadrao,
           h('label', { class: 'nt-guia-op' }, verGuia, ' Mostrar zona segura do story'),
-          h('div', { class: 'grade-form' }, h('label', { class: 'so-classico' }, 'Visual', selVar), h('label', {}, 'Lugar do logo', selPos)),
+          h('div', { class: 'grade-form' }, h('label', { class: 'so-classico' }, 'Visual', selVar), h('label', { class: 'so-livre' }, 'Lugar do logo', selPos)),
           moldura,
           ajustes,
-          h('p', { class: 'dica nt-arraste' }, 'Dica: arraste o logo para mudar de lugar.'),
+          h('p', { class: 'dica nt-arraste so-livre' }, 'Dica: arraste o logo para mudar de lugar.'),
           blocoLivre,
           h('label', { class: 'nt-qual' }, 'Qualidade ao baixar', selQual),
           h('div', { class: 'linha-btns' },
@@ -271,10 +275,19 @@ export async function render(el) {
 
   // ---------- funções ----------
   const marcaAtual = () => marcas.find(m => m.id === st.marcaId) || marcas[0] || {};
+  const fixo = () => travado(marcaAtual());
+  // padrão fixo: some tudo o que mexe em logo, visual e modelos antigos; ficam o texto e a foto
+  function pintaFixo() {
+    const f = fixo(), m = marcaAtual();
+    if (f) { st.logoLivre = null; pintaLivre(); st.modelo = modeloFixo(st.modelo, !!(st.img || st.fundo)); selModelo.value = st.modelo; }
+    grupoClassico.hidden = f; grupoClassico.disabled = f;
+    el.querySelectorAll('.so-livre').forEach(x => { x.hidden = f; });
+    limpa(avisoFixo).append(...(f ? [h('strong', {}, `Padrão fixo${m.nome ? ' de ' + m.nome : ''}: `), 'logo, cores, letras e assinatura não mudam. Troque só o texto e a foto.'] : ['Padrão liberado neste cliente. ', h('a', { href: '#/midia/marcas' }, 'Travar em Biblioteca de marcas')]));
+  }
   const noticia = () => ({ titulo: titulo.value, texto: texto.value, tags: st.tags, cta: cta.value.trim() || (st.modeloPost ? '' : CTA_PADRAO) });
   const regrasMarca = () => ({ hashtags: marcaAtual().hashtags_noticias || '' });
 
-  function aplicaMarca() { fixas.value = marcaAtual().hashtags_noticias || ''; st.logoDe = ''; pintaTags(); }
+  function aplicaMarca() { fixas.value = marcaAtual().hashtags_noticias || ''; st.logoDe = ''; pintaTags(); pintaFixo(); }
   async function salvaFixas() {
     const m = marcaAtual(); if (!m.id) return;
     const v = fixas.value.trim();
@@ -301,6 +314,7 @@ export async function render(el) {
 
   async function poeImg(arq) {
     try {
+      if (await pareceIA(arq)) toast(AVISO_IA, 'erro');
       st.imgSrc = await reduz(arq, 1400);
       st.img = await carregaImg(st.imgSrc);
       st.ajuste = { modo: 'preencher', zoom: 1, px: 0, py: 0 }; qualFoto.value = '1'; pintaAj();
@@ -365,8 +379,8 @@ export async function render(el) {
   function localPadrao() { const m = marcaAtual(); const d = new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }); return (m.cidade ? m.cidade + ', ' : '') + d;
   }
   let pedido = 0;
-  function desenha() { const n = ++pedido; requestAnimationFrame(async () => { if (n === pedido) { await desenhaEm(canvas); pintaPadrao(); pintaClassico(); } }); }
-  function pintaClassico() { const c = !!MODELOS.find(m => m.v === st.modelo)?.classico; el.querySelectorAll('.so-classico').forEach(x => { x.hidden = !c; }); fundoInfo.hidden = !c; }
+  function desenha() { const n = ++pedido; requestAnimationFrame(async () => { if (n === pedido) { pintaFixo(); await desenhaEm(canvas); pintaPadrao(); pintaClassico(); } }); }
+  function pintaClassico() { const c = !fixo() && !!MODELOS.find(m => m.v === st.modelo)?.classico; el.querySelectorAll('.so-classico').forEach(x => { x.hidden = !c; }); fundoInfo.hidden = !c; }
   function pintaPadrao() {
     const classico = MODELOS.find(m => m.v === st.modelo)?.classico;
     const av = conferePadrao({ titulo: tituloArte.value.trim() || titulo.value.trim(), apoio: apoio.value.trim() || (st.modeloPost ? '' : primeiraFrase(texto.value)), modelo: st.modelo, imagem: !!st.img });

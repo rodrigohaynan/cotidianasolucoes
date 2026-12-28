@@ -7,6 +7,7 @@
 //  - logo pequeno no canto; nada importante fora da zona segura do story (250 px em cima, 340 px embaixo)
 import { mistura, luz, FONTES } from '../pesar/arte.js';
 import { cobre } from './encaixe.js';
+import { topoFaixa } from './padrao-fixo.js';
 
 export const MODELOS_AGENCIA = [
   { v: 'tela-cheia', r: 'Foto em tela cheia + faixa de texto', foto: true },
@@ -39,12 +40,19 @@ function quebra(ctx, texto, larg) {
   }
   return linhas;
 }
+// título equilibrado (padrão fixo): estreita as linhas enquanto a quantidade não muda, para não sobrar uma palavra sozinha embaixo
+let equilibra = false;
+function linhasIguais(ctx, texto, larg, l) {
+  if (!equilibra || l.length < 2) return l;
+  for (let w = larg - 20; w > larg * 0.45; w -= 20) { const n = quebra(ctx, texto, w); if (n.length !== l.length || n.some(x => ctx.measureText(x).width > w)) break; l = n; }
+  return l;
+}
 // maior título que cabe (em maiúsculas, condensado)
 function tituloCabe(ctx, texto, larg, max, min, maxL) {
   const t0 = String(texto || '').replace(/\*/g, '').toUpperCase();
   let t = max, l = [];
   for (; t >= min; t -= 2) { ctx.font = fonte(700, t, TIT()); l = quebra(ctx, t0, larg); if (l.length <= maxL && l.every(x => ctx.measureText(x).width <= larg)) break; }
-  if (l.length > maxL) { l = l.slice(0, maxL); l[maxL - 1] = l[maxL - 1].replace(/\s*\S*$/, '') + '…'; }
+  if (l.length > maxL) { l = l.slice(0, maxL); l[maxL - 1] = l[maxL - 1].replace(/\s*\S*$/, '') + '…'; } else l = linhasIguais(ctx, t0, larg, l);
   return { t: Math.max(t, min), l };
 }
 // linha de apoio: caixa normal, até o limite de palavras da arte
@@ -64,7 +72,8 @@ export function desenhaAgencia(ctx, modelo, o, aux) {
   const { W, H: HT, seg = { topo: 0, base: 0 }, marca = {}, logo } = o;
   const story = !!seg.topo, quad = W === HT;
   const M = 84, larg = W - 2 * M;
-  const topo = story ? seg.topo + 10 : 64, base = story ? HT - seg.base - 10 : HT - 72; // área segura
+  equilibra = !!o.fixo;
+  const topo = story ? seg.topo + 10 : 64, base = o.fixo ? topoFaixa(HT, seg.base) - 44 : story ? HT - seg.base - 10 : HT - 72; // área segura (no padrão fixo, acima da assinatura)
   const c1 = marca.cor1 || '#0f2d52';
   const ouro = (() => { const c = marca.cor2 || '#c9a44c'; return luz(c) < 0.06 ? '#c9a44c' : c; })();
   const fundo = luz(c1) > 0.35 ? mistura(c1, '#000', 0.55) : c1; // fundo sólido escuro o bastante para texto branco
@@ -78,6 +87,7 @@ export function desenhaAgencia(ctx, modelo, o, aux) {
 
   // logo pequeno no canto (sem caixa, a não ser que o logo suma no fundo)
   const poeLogo = (canto, fundoClaro = false, maxW = story ? 170 : 150, maxH = story ? 120 : 104, yFix = null) => {
+    if (o.fixo) return 0; // o logo fica só na assinatura, sempre no mesmo lugar
     if (!logo) {
       const s = String(marca.sigla || marca.nome || '').toUpperCase(); if (!s || o._logo) return 0;
       ctx.font = fonte(600, 42, TXT()); const w = ctx.measureText(s).width;
@@ -97,7 +107,10 @@ export function desenhaAgencia(ctx, modelo, o, aux) {
   // bloco de texto padrão (chamada + título + apoio) a partir de y; devolve a altura usada (mede=true só mede)
   const bloco = (x, y, largB, { max = story ? 132 : 112, min = 64, maxL = 3, apoioL = 3, cor = '#ffffff', corApoio = 'rgba(255,255,255,.86)', mede = false } = {}) => {
     let yy = y;
-    if (chapeu) { if (!mede) { const yc = yy; camada('chapeu', { x, y: yc, w: largB, h: 52 }, () => { ctx.fillStyle = ouro; ctx.font = fonte(600, 42, TXT()); ctx.fillText(chapeu, x, yc + 42); }); } yy += 72; }
+    const dest = o.fixo && modelo !== 'sorteio' ? String(o.destaque || '').trim() : '';
+    if (chapeu) { if (!mede) { const yc = yy; camada('chapeu', { x, y: yc, w: largB, h: 52 }, () => { ctx.fillStyle = ouro; ctx.font = fonte(600, 42, TXT()); ctx.fillText(chapeu, x, yc + 42); }); } yy += o.fixo ? 90 : 72; }
+    // destaque ("Até 50%", preço, resultado): linha dourada em cima do título, mesma letra
+    if (dest) { const D = tituloCabe(ctx, dest, largB, max, min, 1), hd = D.t * 1.04, yd = yy; if (!mede) camada('destaque', { x, y: yd, w: largB, h: hd }, () => { ctx.fillStyle = ouro; ctx.font = fonte(700, D.t, TIT()); ctx.fillText(D.l[0], x, yd + 0.86 * hd); }); yy += hd; maxL = Math.max(2, maxL - 1); }
     const T = tituloCabe(ctx, titulo, largB, max, min, maxL), lh = T.t * 1.04;
     if (!mede) { const yt = yy; camada('titulo', { x, y: yt, w: largB, h: T.l.length * lh }, () => { ctx.fillStyle = cor; ctx.font = fonte(700, T.t, TIT()); T.l.forEach((l, i) => ctx.fillText(l, x, yt + (i + 0.86) * lh)); }); }
     yy += T.l.length * lh;
@@ -111,18 +124,21 @@ export function desenhaAgencia(ctx, modelo, o, aux) {
   };
 
   if (modelo === 'tela-cheia' && o.imagem) {
-    camada('imagem', { x: 0, y: 0, w: W, h: HT }, () => cobre(ctx, o.imagem, 0, 0, W, HT, o.ajuste));
     // faixa sólida embaixo; no story ela continua até o fim (a parte coberta pelo Instagram fica só com a cor)
     // faixa: só a altura do texto; no story termina um pouco abaixo da área segura (o resto da foto fica sob os botões do app)
     const opB = { max: story ? 112 : 96, apoioL: 2 };
     const h = bloco(M, 0, larg, { ...opB, mede: true });
-    const pad = 56, fim = story ? base + 70 : HT, yF = (story ? base : HT - 40) - h - pad * 2;
+    const pad = 56, fim = story && !o.fixo ? base + 70 : HT, yF = (o.fixo ? base + 44 : story ? base : HT - 40) - h - pad * 2;
+    // no padrão fixo a foto ocupa só a área que aparece (acima do texto), para não cortar o assunto
+    const hI = o.fixo ? yF : HT;
+    camada('imagem', { x: 0, y: 0, w: W, h: hI }, () => cobre(ctx, o.imagem, 0, 0, W, hI, o.ajuste));
     ctx.fillStyle = fundo; ctx.fillRect(0, yF, W, fim - yF);
     filete(M, yF - 3, 120);
     bloco(M, yF + pad, larg, opB);
     poeLogo('topo-dir');
   } else if (modelo === 'recorte' && o.imagem) {
-    const corte = Math.round(HT * (story ? 0.54 : quad ? 0.5 : 0.56));
+    const hT = o.fixo ? bloco(M, 0, larg, { mede: true, apoioL: 2 }) : 0;
+    const corte = Math.min(Math.round(HT * (story ? 0.54 : quad ? 0.5 : 0.56)), o.fixo ? base - hT - 100 : HT);
     camada('imagem', { x: 0, y: 0, w: W, h: corte }, () => cobre(ctx, o.imagem, 0, 0, W, corte, o.ajuste));
     ctx.fillStyle = fundo; ctx.fillRect(0, corte, W, HT - corte);
     filete(M, corte + 56, 96);
@@ -132,7 +148,7 @@ export function desenhaAgencia(ctx, modelo, o, aux) {
     poeLogo('topo-dir', false, story ? 150 : 130, story ? 104 : 90, corte + 59);
   } else if (modelo === 'colagem' && o.imagem) {
     const f2 = o.imagem2 || o.imagem, gap = 14;
-    const hF = Math.round(HT * (story ? 0.6 : 0.58));
+    const hF = Math.min(Math.round(HT * (story ? 0.6 : 0.58)), o.fixo ? base - 100 - bloco(M, 0, larg, { mede: true, apoioL: 2, max: story ? 120 : 96 }) : HT);
     ctx.fillStyle = fundo; ctx.fillRect(0, 0, W, HT);
     if (story || quad) {
       const w1 = Math.round(W * 0.58);
@@ -150,7 +166,7 @@ export function desenhaAgencia(ctx, modelo, o, aux) {
     ctx.fillStyle = fundoSobrio; ctx.fillRect(0, 0, W, HT);
     poeLogo('topo-esq');
     const rot = chapeu || 'Comunicado';
-    const y0 = topo + (story ? 230 : 190);
+    const y0 = topo + (o.fixo ? 80 : story ? 230 : 190);
     ctx.fillStyle = ouro; ctx.font = fonte(600, 42, TXT()); ctx.fillText(rot, M, y0);
     ctx.fillStyle = ouro; ctx.fillRect(M, y0 + 30, larg, 3);
     const T = tituloCabe(ctx, titulo, larg, story ? 112 : 96, 60, 3), lh = T.t * 1.06;
@@ -172,7 +188,8 @@ export function desenhaAgencia(ctx, modelo, o, aux) {
     const temFoto = !!o.imagem;
     let yT;
     if (temFoto) {
-      const corte = Math.round(HT * (story ? 0.5 : 0.5));
+      const nT = tituloCabe(ctx, titulo, larg, story ? 120 : 100, 64, 3);
+      const corte = Math.min(Math.round(HT * 0.5), o.fixo ? base - (70 + 34 + nT.l.length * nT.t * 1.04 + 50 + (o.destaque ? 110 : 0) + 40) : HT);
       camada('imagem', { x: 0, y: 0, w: W, h: corte }, () => cobre(ctx, o.imagem, 0, 0, W, corte, o.ajuste));
       ctx.fillStyle = fundo; ctx.fillRect(0, corte, W, HT - corte); yT = corte + 70;
     } else {

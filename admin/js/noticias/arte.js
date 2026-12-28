@@ -4,6 +4,7 @@
 // Modelos: padrão da marca, foto inteira com título embaixo, foto com faixa, só texto e nota oficial (texto completo na arte).
 import { mistura, luz, FONTES } from '../pesar/arte.js';
 import { cobre } from './encaixe.js';
+import { travado, aplicaPadrao, desenhaAssinatura, topoFaixa } from './padrao-fixo.js';
 export { cobre };
 import { MODELOS_AGENCIA, desenhaAgencia } from './agencia.js';
 export { MODELOS_AGENCIA, conferePadrao, palavras, LIMITE_PALAVRAS, LIMITE_TITULO } from './agencia.js';
@@ -30,6 +31,7 @@ function logoEscuroImg(img) {
   } catch { }
   _escuro.set(img, r); return r;
 }
+export { travado } from './padrao-fixo.js';
 export const precisaCaixa = (marca = {}, logo) => marca.logo_fundo === 'branco' || (marca.logo_fundo !== 'nenhum' && (marca.logo_escuro || logoEscuroImg(logo)));
 // Área que o Instagram cobre no story/reels (nome do perfil em cima; legenda, curtir e responder embaixo)
 const SEGURO = { story: { topo: 250, base: 340 } };
@@ -105,6 +107,9 @@ function logoEm(ctx, logo, marca, x, y, maxW, maxH, fundoClaro, o) {
 
 // opts: { canvas, formato, modelo, titulo, chapeu, subtitulo, marca, logo, imagem, ajuste }
 export function desenhaNoticia(opts) {
+  // padrão fixo do cliente: só texto e foto mudam (padrao-fixo.js). opts.fixo === false mantém a arte antiga como foi aprovada
+  const fixo = opts.fixo !== false && travado(opts.marca);
+  if (fixo) opts = aplicaPadrao(opts); else opts = { ...opts, fixo: false };
   // logo arrastado na prévia (logoLivre {x, y, esc} em fração da arte): os modelos desenham sem logo e ele entra por cima
   const livre = opts.logoLivre && opts.logo ? opts.logoLivre : null;
   if (livre) opts = { ...opts, logo: null, _logo: opts.logo };
@@ -150,7 +155,8 @@ export function desenhaNoticia(opts) {
   } else if (modelo === 'editorial') {
     desenhaEditorial(ctx, { ...opts, W, H: HT, c1, c2, titulo, chapeu, rod, seg });
   } else if (modelo === 'plataforma') {
-    desenhaPlataforma(ctx, { ...opts, W, H: HT, c1, c2, titulo, chapeu, rod, seg });
+    // no padrão fixo o informativo ocupa a área acima da assinatura, e o logo só aparece na assinatura
+    desenhaPlataforma(ctx, { ...opts, W, H: fixo ? topoFaixa(HT, seg.base) : HT, c1, c2, titulo, chapeu, rod, seg: fixo ? { topo: seg.topo, base: 0 } : seg, ...(fixo ? { logo: null, _logo: true } : {}) });
   } else if (modelo === 'nota') {
     desenhaNota(ctx, { ...opts, W, H: HT, c1, c2, titulo, chapeu, rod, seg });
   } else if (modelo === 'foto') {
@@ -215,6 +221,7 @@ export function desenhaNoticia(opts) {
     if (ls.length) { const yx = y; camada(ctx, opts, 'texto', { x: M, y: yx, w: larg, h: ls.length * lhS }, () => { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = fonte(400, 36, FONTES.texto); ls.forEach((l, i) => ctx.fillText(l, M, yx + (i + 0.78) * lhS)); }); }
     rodape('rgba(255,255,255,.78)');
   }
+  if (fixo) desenhaAssinatura(ctx, { W, H: HT, base: seg.base, marca, logo, parceiro: opts.parceiro });
   if (livre) {
     const lg = opts._logo, lw = lg.width || lg.naturalWidth, lh = lg.height || lg.naturalHeight;
     const w = Math.max(60, Math.min(W * 0.9, W * (Number(livre.esc) || 0.25))), hh = w * lh / lw;

@@ -2,6 +2,7 @@
 // formato story de noticias/arte.js (respeita a área que o Instagram cobre em cima e embaixo).
 // Foto arrastada para a opção vira fundo (editorial/marca) ou a arte inteira ("arte pronta").
 import { desenhaNoticia, VARIACOES, variacaoPara, modeloSemFoto } from '../noticias/arte.js';
+import { travado } from '../noticias/padrao-fixo.js';
 import { cobre } from '../noticias/encaixe.js';
 import { fotoFiltrada, desenhaBorda, desenhaEnfeites } from './enfeites.js';
 
@@ -22,6 +23,8 @@ export const nomeEstilo = v => ESTILOS.find(e => e.v === v)?.r || ANTIGOS[v] || 
 // opts: { opcao, tipo, marca, logo, foto (Image), pronta (Image) }
 export function desenhaOpcao(canvas, { opcao: o, tipo, marca = {}, logo = null, foto = null, pronta = null }) {
   const aj = o.ajusteFoto || {};
+  // padrão fixo do cliente; peça revisada antes dele (o.antigo) continua como foi aprovada
+  const fixo = travado(marca) && !o.antigo;
   foto = fotoFiltrada(foto, o.filtro); pronta = fotoFiltrada(pronta, o.filtro);
   if (pronta) {
     canvas.width = W; canvas.height = H; canvas._camadas = [];
@@ -31,17 +34,18 @@ export function desenhaOpcao(canvas, { opcao: o, tipo, marca = {}, logo = null, 
     return extras(canvas, o, marca);
   }
   const est = o.estilo || 'tipografico', antigo = !!ANTIGOS[est];
-  const modelo = antigo ? (est === 'editorial' ? 'editorial' : est === 'texto' ? (foto ? 'foto' : 'texto') : 'marca') : (foto ? est : modeloSemFoto(est));
+  const modelo = antigo && !fixo ? (est === 'editorial' ? 'editorial' : est === 'texto' ? (foto ? 'foto' : 'texto') : 'marca') : (antigo ? (foto ? 'tela-cheia' : 'tipografico') : foto ? est : modeloSemFoto(est));
   const variacao = o.variacao && VARIACOES.some(v => v.v === o.variacao) ? o.variacao : variacaoPara((o.uid || '') + o.titulo, marca);
-  desenhaNoticia({ canvas, formato: 'story', modelo, variacao, titulo: o.titulo || ' ', chapeu: o.chapeu,
+  desenhaNoticia({ canvas, fixo, formato: 'story', modelo, variacao, titulo: o.titulo || ' ', chapeu: o.chapeu,
     destaque: est === 'destaque' ? (o.destaque || o.chapeu || '') : est === 'sorteio' ? (o.destaque || '') : '', botao: '', // sem botão falso na arte: a chamada vai na legenda
     subtitulo: tipo === 'story' ? o.texto : '', marca, logo,
-    imagem: antigo ? (modelo === 'editorial' || modelo === 'foto' ? foto : null) : foto, fundo: antigo && modelo === 'marca' ? foto : null,
+    imagem: antigo && !fixo ? (modelo === 'editorial' || modelo === 'foto' ? foto : null) : foto, fundo: antigo && modelo === 'marca' ? foto : null,
     ajuste: aj, ajusteFundo: aj, escurece: o.escurece ?? 0.7, camadas: o.camadas || null });
   return extras(canvas, o, marca);
 }
 
 function extras(canvas, o, marca) {
+  if (travado(marca) && !o.antigo) return canvas; // sem borda nem enfeite fora do padrão
   desenhaBorda(canvas.getContext('2d'), o.borda, marca, W, H);
   desenhaEnfeites(canvas, o.enfeites, marca);
   return canvas;

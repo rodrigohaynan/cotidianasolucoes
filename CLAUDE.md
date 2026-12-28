@@ -70,3 +70,10 @@ WhatsApp (67) 99878-2528 · cotidianasolucoes@gmail.com · Instagram @cotidianas
   8. Zona segura 9:16: 250px no topo e 340px na base; guia liga/desliga no editor.
   9. Mais espaço vazio. A semana alterna modelos, nunca 2 dias seguidos iguais.
 - Modelos antigos continuam disponíveis como "Clássico: …" (não apagar).
+
+## Padrão fixo de cada cliente (Rodrigo, 28/12/2026)
+- "Sempre um padrão fixo, sem modificar cada hora as logos": de um post para outro só mudam o TEXTO e a FOTO. Código em `admin/js/noticias/padrao-fixo.js` (`travado`, `aplicaPadrao`, `desenhaAssinatura`, `layoutDoTipo`). Vale no Estúdio, na Semana, nas notas de pesar e no robô do servidor.
+- Logo oficial só na faixa de assinatura (mesmo arquivo, lugar e tamanho em todos os formatos). Nunca redesenhar, recolorir ou gerar logo por IA. Logo de letra escura ganha placa branca atrás (`logo_fundo: 'branco'`), o arquivo não muda.
+- Cada tipo de post tem sempre o mesmo layout (`layoutDoTipo`); a Semana continua alternando os layouts dentro do mesmo padrão.
+- Clássicos, posição do logo, visual, bordas e enfeites só aparecem se a equipe liberar o cliente em Biblioteca de marcas (`padrao_livre`, migração 010, NÃO aplicada).
+- Peça da Semana já revisada antes disso fica como foi aprovada (`o.antigo`).

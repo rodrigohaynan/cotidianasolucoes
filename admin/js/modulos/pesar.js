@@ -9,6 +9,7 @@ import { carregaMarcas as carregaTodas } from '../noticias/marcas.js';
 import { SEGMENTOS } from '../noticias/modelos.js';
 import { POSICOES_LOGO } from '../noticias/arte.js';
 import { desenhaArte, FORMATOS, ESTILOS, SIMBOLOS } from '../pesar/arte.js';
+import { travado } from '../noticias/padrao-fixo.js';
 import { carregaFontes } from '../fontes-arte.js';
 
 const T_MARCAS = 'crm_artes_marcas', T_ARTES = 'crm_artes';
@@ -30,16 +31,16 @@ export const MARCAS_INICIAIS = [
     abertura: 'A diretoria da {marca} comunica, com profundo pesar, o falecimento', final: 'Nossos sentimentos aos familiares e amigos. Que Deus conforte o coração de todos.',
     rodape: 'ASPRA-MS', hashtags: '#notadepesar #luto', logo_fundo: 'nenhum' },
   // Marcas dos clientes da Cotidiana (dez/2026). Cores e logos PROVISÓRIOS, tirados das telas dos sites; trocar pelos arquivos oficiais em Marcas.
-  { nome: 'Cotidiana Soluções', sigla: 'Cotidiana', cor1: '#03233f', cor2: '#0fc0ac', segmento: 'tecnologia', visuais: 'moldura, limpo, lateral, pontos', logo_src: '/admin/img/marcas/cotidiana.png', logo_fundo: 'nenhum',
+  { nome: 'Cotidiana Soluções', sigla: 'Cotidiana', cor1: '#03233f', cor2: '#0fc0ac', segmento: 'tecnologia', visuais: 'moldura, limpo, lateral, pontos', logo_src: '/admin/img/marcas/cotidiana.png', logo_fundo: 'branco',
     slogan: 'Tecnologia que resolve.', hashtags_noticias: '#cotidianasolucoes', cidade: 'Campo Grande-MS', estilo: 'marca', simbolo: 'ramo', palavras: 'cotidiana', titulo: 'Nota de pesar',
     abertura: 'Com profundo pesar, a {marca} comunica o falecimento', final: 'Nossos sentimentos aos familiares e amigos.', rodape: 'Cotidiana Soluções', hashtags: '#notadepesar' },
-  { nome: 'Newhous', sigla: 'Newhous', cor1: '#0b4a4f', cor2: '#e2a64b', segmento: 'imobiliaria', visuais: 'arco, ondas, limpo, circulos', plataforma: '', plataforma_nome: 'Newhous', plataforma_img: '/img/newhous-m.webp', plataforma_itens: 'Compre, alugue ou reserve sua temporada; Pré-reserva que segura as datas; Atendente virtual 24h', logo_src: '/admin/img/marcas/newhous.png', logo_fundo: '',
+  { nome: 'Newhous', sigla: 'Newhous', cor1: '#0b4a4f', cor2: '#e2a64b', segmento: 'imobiliaria', visuais: 'arco, ondas, limpo, circulos', plataforma: '', plataforma_nome: 'Newhous', plataforma_img: '/img/newhous-m.webp', plataforma_itens: 'Compre, alugue ou reserve sua temporada; Pré-reserva que segura as datas; Atendente virtual 24h', logo_src: '/admin/img/marcas/newhous.png', logo_fundo: 'branco',
     slogan: 'Imóveis • Temporada • Serviços', hashtags_noticias: '#newhous #itapoa', cidade: 'Itapoá-SC', estilo: 'grafite', simbolo: 'ramo', palavras: 'newhous', titulo: 'Nota de pesar',
     abertura: 'Com profundo pesar, a {marca} comunica o falecimento', final: 'Nossos sentimentos aos familiares e amigos.', rodape: 'Newhous', hashtags: '#notadepesar' },
-  { nome: 'IMOVON', sigla: 'IMOVON', cor1: '#1b3354', cor2: '#22a99b', segmento: 'imobiliaria', visuais: 'limpo, moldura, lateral, pontos', plataforma: 'imovon.com.br', plataforma_nome: 'IMOVON', plataforma_img: '/img/imovon-m.webp', plataforma_itens: 'Busca por cidade, bairro e mapa; Anúncios verificados e moderados; Aluguel, temporada, rural e leilões', logo_src: '/admin/img/marcas/imovon.png', logo_fundo: '',
+  { nome: 'IMOVON', sigla: 'IMOVON', cor1: '#1b3354', cor2: '#22a99b', segmento: 'imobiliaria', visuais: 'limpo, moldura, lateral, pontos', plataforma: 'imovon.com.br', plataforma_nome: 'IMOVON', plataforma_img: '/img/imovon-m.webp', plataforma_itens: 'Busca por cidade, bairro e mapa; Anúncios verificados e moderados; Aluguel, temporada, rural e leilões', logo_src: '/admin/img/marcas/imovon.png', logo_fundo: 'branco',
     slogan: 'Seu próximo endereço começa aqui.', hashtags_noticias: '#imovon #imoveis', cidade: '', estilo: 'grafite', simbolo: 'ramo', palavras: 'imovon', titulo: 'Nota de pesar',
     abertura: 'Com profundo pesar, a {marca} comunica o falecimento', final: 'Nossos sentimentos aos familiares e amigos.', rodape: 'imovon.com.br', hashtags: '#notadepesar' },
-  { nome: 'Ever Clean', sigla: 'Ever Clean', cor1: '#0b2a3a', cor2: '#3aa655', segmento: 'limpeza', visuais: 'diagonal, limpo, lateral, holofote', plataforma: 'everclean.com.br', plataforma_nome: 'Ever Clean', plataforma_img: '/img/ever-m.webp', plataforma_itens: 'Catálogo com o seu preço; Pague por Pix, boleto ou cartão; Acompanhe o pedido até a entrega', logo_src: '/admin/img/marcas/everclean.png', logo_fundo: '',
+  { nome: 'Ever Clean', sigla: 'Ever Clean', cor1: '#0b2a3a', cor2: '#3aa655', segmento: 'limpeza', visuais: 'diagonal, limpo, lateral, holofote', plataforma: 'everclean.com.br', plataforma_nome: 'Ever Clean', plataforma_img: '/img/ever-m.webp', plataforma_itens: 'Catálogo com o seu preço; Pague por Pix, boleto ou cartão; Acompanhe o pedido até a entrega', logo_src: '/admin/img/marcas/everclean.png', logo_fundo: 'branco',
     slogan: 'Higiene profissional.', hashtags_noticias: '#everclean #higieneprofissional', cidade: '', estilo: 'grafite', simbolo: 'ramo', palavras: 'ever clean, everclean', titulo: 'Nota de pesar',
     abertura: 'Com profundo pesar, a {marca} comunica o falecimento', final: 'Nossos sentimentos aos familiares e amigos.', rodape: 'everclean.com.br', hashtags: '#notadepesar' },
   { nome: 'Parceria Rural', sigla: 'Parceria Rural', cor1: '#0f4f26', cor2: '#f08a1c', segmento: 'agro', visuais: 'lateral, arco, diagonal, cantos', plataforma: '', plataforma_nome: 'Parceria Rural', plataforma_img: '/img/parceria-m.webp', plataforma_itens: 'Cotações do dia ao vivo; Classificados com mapa por região; Calendário e notícias do agro', logo_src: '/admin/img/marcas/parceria-rural.png', logo_fundo: '',
@@ -140,6 +141,8 @@ export async function render(el, ctx) {
   const faixa = h('input', { type: 'checkbox', onchange: () => { st.faixa = faixa.checked; desenha(); } });
   const opcoes = h('div', { class: 'grade-form ps-opcoes' }, h('label', {}, 'Estilo da arte', selEstilo), h('label', {}, 'Símbolo', selSimb), h('label', { class: 'check cheio' }, faixa, 'Faixa de luto no canto'));
 
+  const visualFixo = h('p', { class: 'dica', hidden: true }, 'Padrão fixo do cliente: estilo, símbolo e logo são sempre os da marca. Para mudar, use o botão Marcas.');
+
   // ---------- prévia e ações ----------
   const canvas = h('canvas', { class: 'ps-canvas', width: 1080, height: 1350, role: 'img', 'aria-label': 'Prévia da arte' });
   const abas = h('div', { class: 'msg-abas ps-abas' }, Object.entries(FORMATOS).map(([k, f]) => h('button', { type: 'button', class: 'msg-aba' + (k === 'feed' ? ' on' : ''), 'data-f': k, onclick: () => { st.formato = k; abas.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.f === k)); desenha(); } }, f.r)));
@@ -175,7 +178,7 @@ export async function render(el, ctx) {
             h('button', { class: 'btn mini sec', type: 'button', onclick: () => { st.foto = null; st.fotoSrc = ''; ajustes.hidden = true; fotoInfo.textContent = 'Sem foto.'; desenha(); } }, 'Tirar foto'), fotoInfo, fotoArq),
           ajustes),
         h('div', { class: 'cartao' }, h('h3', {}, 'Dados da nota'), h('p', { class: 'dica' }, 'O robô preenche sozinho. Campos em amarelo: confira.'), form),
-        h('div', { class: 'cartao' }, h('h3', {}, 'Visual'), opcoes)),
+        h('div', { class: 'cartao' }, h('h3', {}, 'Visual'), visualFixo, opcoes)),
       h('section', { class: 'ps-col ps-previa' },
         h('div', { class: 'cartao ps-fixo' }, abas, h('div', { class: 'ps-moldura' }, canvas), acoes,
           h('label', {}, 'Legenda para o post', leg), aprov))),
@@ -196,6 +199,7 @@ export async function render(el, ctx) {
     const m = marcaAtual();
     st.estilo = m.estilo || 'sobrio'; st.simbolo = m.simbolo || 'ramo'; st.faixa = !!m.faixa;
     selEstilo.value = st.estilo; selSimb.value = st.simbolo; faixa.checked = st.faixa;
+    opcoes.hidden = travado(m); visualFixo.hidden = !travado(m);
     atualizaLegenda(true);
   }
   function preencheForm(d) {
@@ -418,7 +422,7 @@ export async function render(el, ctx) {
             h('button', { class: 'btn mini sec', type: 'button', onclick: () => { logo = ''; prevLogo.hidden = true; } }, 'Tirar logo'),
             h('p', { class: 'dica' }, 'PNG com fundo transparente fica melhor.')), arq),
           ent('cor1', 'Cor principal', { type: 'color' }), ent('cor2', 'Cor de destaque', { type: 'color' }),
-          h('label', {}, 'Tipo de cliente (escolhe os modelos)', selSeg), h('label', {}, 'Lugar do logo nos posts', selPos),
+          h('label', {}, 'Tipo de cliente (escolhe os modelos)', selSeg), h('label', { hidden: travado(v) || null }, 'Lugar do logo nos posts', selPos),
           h('label', {}, 'Estilo padrão', selE), h('label', {}, 'Símbolo', selS), h('label', {}, 'Fundo do logo', selF), h('label', { class: 'check' }, fx, 'Faixa de luto no canto'),
           ent('titulo', 'Título da arte', { placeholder: 'Nota de pesar / Nota de falecimento' }),
           ent('rodape', 'Rodapé', { placeholder: 'Ex.: nome completo da instituição' }),

@@ -5,6 +5,7 @@ import { carregaFontes } from '../fontes-arte.js';
 import { desenhaNoticia, variacaoPara } from '../noticias/arte.js';
 import { MODELOS_POST, CATEGORIAS, proximaData, diasAte, preenche, EXEMPLOS, roteiroDe, serveParaMarca, fraseDaSemana } from '../noticias/modelos.js';
 import { carregaMarcas, eAspra } from '../noticias/marcas.js';
+import { travado, layoutDoTipo } from '../noticias/padrao-fixo.js';
 import { listaImagens } from '../noticias/imagens.js';
 
 // Exemplos nos campos que o modelo pede
@@ -58,6 +59,7 @@ export async function render(el) {
   // modelo de agência para cada post padrão: nota vira comunicado, sorteio tem o seu, com foto alterna tela cheia/recorte/colagem, sem foto é tipográfico
   function modeloDe(m, nFotos) {
     const a = m.arte?.modelo;
+    if (travado(marcaAtual())) return layoutDoTipo(m.cat, a, !!nFotos);
     if (a === 'plataforma' || a === 'sorteio' || a === 'comunicado') return a;
     if (a === 'nota') return 'comunicado';
     if (!nFotos) return 'tipografico';

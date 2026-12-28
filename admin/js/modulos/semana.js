@@ -12,6 +12,7 @@ import { VARIACOES, NOMES_CAMADA } from '../noticias/arte.js';
 import { carregaMarcas, eAspra } from '../noticias/marcas.js';
 import { escolheDoBanco } from './marcas-midia.js';
 import { listaImagens } from '../noticias/imagens.js';
+import { travado, pareceIA, AVISO_IA } from '../noticias/padrao-fixo.js';
 import { BORDAS, ENFEITES, CORES_ENF, comTexto } from '../midia/enfeites.js';
 import { TIPOS, outraOpcao, montaSemana, lembretes, datasEntre, eSeguranca, novoUid } from '../midia/calendario.js';
 import { ESTILOS, nomeEstilo, desenhaOpcao, jpeg, miniatura, preparaImagem } from '../midia/semana-arte.js';
@@ -98,6 +99,8 @@ export async function render(el) {
   // ---------- tela ----------
   function pinta() {
     const mc = marca();
+    // padrão fixo: peça já revisada antes dele fica como foi aprovada; as outras entram no padrão
+    for (const { s } of sem.dias ? pecas() : []) for (const o of s.opcoes) { if (s.ok && !o.fx) o.antigo = true; else { o.fx = 1; delete o.antigo; } }
     pintaPainel(mc); pintaAvisos(mc);
     if (!sem.dias) {
       limpa(faixa);
@@ -384,7 +387,7 @@ export async function render(el) {
     const pronta = h('input', { type: 'checkbox', checked: o.pronta || null, onchange: () => { o.pronta = pronta.checked; sel = null; redesenha(); } });
     const arquivo = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => usaArquivo(arquivo.files[0]) });
     const aviso = h('p', { class: 'ps-aviso' });
-    async function usaArquivo(f) { try { guarda(); fotoNova = await preparaImagem(f); o.foto = true; o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; redesenha(); } catch (e) { toast(e.message, 'erro'); } }
+    async function usaArquivo(f) { try { if (await pareceIA(f)) toast(AVISO_IA, 'erro'); guarda(); fotoNova = await preparaImagem(f); o.foto = true; o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; redesenha(); } catch (e) { toast(e.message, 'erro'); } }
     alvoDrop(prev, async e => { if (e.dataTransfer.files?.[0]) await usaArquivo(e.dataTransfer.files[0]); }, ['Files']);
 
     // ---------- ajuste livre na própria arte: fundo, borda, enfeites, logo e textos ----------
@@ -439,15 +442,16 @@ export async function render(el) {
         h('button', { class: 'btn mini sec sm-so-cam', type: 'button', onclick: () => { guarda(); delete o.camadas[sel]; pintaJa(); } }, 'Voltar ao lugar')));
     function removeSel() { if (!ehEnf(sel)) return; guarda(); o.enfeites = o.enfeites.filter(e => 'enf:' + e.id !== sel); sel = null; pintaJa(); }
     const secao = (tit, aberta, ...filhos) => h('details', { class: 'sm-aj-sec', open: aberta || null }, h('summary', {}, tit), ...filhos);
+    const fixo = travado(marca()); if (fixo) { delete o.antigo; o.fx = 1; } // editou: entra no padrão fixo
     const painelAj = h('div', { class: 'sm-ajuste' },
       h('div', { class: 'sm-aj-topo' }, h('span', { class: 'sm-rot' }, 'Ajustar arte'), h('span', { class: 'esp' }), btDesfaz,
         h('button', { class: 'btn mini sec', type: 'button', onclick: () => { guarda(); o.camadas = {}; o.enfeites = []; o.borda = ''; o.ajusteFoto = { zoom: 1, x: 0, y: 0 }; o.filtro = { desfoque: 0, brilho: 1, pb: false }; delete o.escurece; sel = null; sincroniza(); pintaJa(); } }, 'Tudo no padrão')),
       h('label', { class: 'nt-guia-op' }, verZona, ' Mostrar zona segura do story'),
-      h('p', { class: 'dica sm-aj-dica' }, 'Arraste direto na arte a foto, o logo, os textos e os enfeites. Rodinha do mouse muda o tamanho, setas fazem o ajuste fino, Delete apaga o enfeite.'),
+      h('p', { class: 'dica sm-aj-dica' }, fixo ? 'Padrão fixo do cliente: logo, cores, letras e lugares não mudam. Arraste a foto para enquadrar; a rodinha do mouse dá zoom.' : 'Arraste direto na arte a foto, o logo, os textos e os enfeites. Rodinha do mouse muda o tamanho, setas fazem o ajuste fino, Delete apaga o enfeite.'),
       blocoSel,
       secao('Fundo (foto)', true, fotoBts, ctlFoto),
-      secao('Borda', false, bordas),
-      secao('Enfeites', false, enfeites));
+      fixo ? null : secao('Borda', false, bordas),
+      fixo ? null : secao('Enfeites', false, enfeites));
     function sincroniza() {
       zoom.inp.value = o.ajusteFoto.zoom || 1; veu.inp.value = o.escurece ?? 0.7; desf.inp.value = o.filtro.desfoque || 0; brilho.inp.value = o.filtro.brilho || 1; pb.checked = !!o.filtro.pb; inteira.checked = o.ajusteFoto.modo === 'inteira';
       [zoom, veu, desf, brilho].forEach(f => f.pinta());
@@ -478,7 +482,7 @@ export async function render(el) {
     }
     cv.style.touchAction = 'none';
     const ponto = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; };
-    const acha = p => [...(cv._camadas || [])].reverse().find(c => c.k !== 'imagem' && (!o.pronta || ehEnf(c.k)) && p.x >= c.x - 10 && p.x <= c.x + c.w + 10 && p.y >= c.y - 10 && p.y <= c.y + c.h + 10);
+    const acha = p => fixo ? null : [...(cv._camadas || [])].reverse().find(c => c.k !== 'imagem' && (!o.pronta || ehEnf(c.k)) && p.x >= c.x - 10 && p.x <= c.x + c.w + 10 && p.y >= c.y - 10 && p.y <= c.y + c.h + 10);
     cv.addEventListener('pointerdown', e => {
       const p = ponto(e), c = acha(p); cv.focus();
       if (c && ehEnf(c.k)) { guarda(); sel = c.k; const n = enf(c.k); arr = { tipo: 'e', p, ini: { x: n.x, y: n.y } }; }
@@ -532,7 +536,7 @@ export async function render(el) {
       const chave = fotoNova === undefined ? 'orig' : fotoNova;
       if (imgDe !== chave) { img = fotoNova ? await carregaImg(fotoNova) : fotoNova === null ? null : await fotoDe(o); imgDe = chave; if (!img && sel === 'foto') sel = null; }
       pintaJa();
-      aviso.textContent = o.pronta && img ? 'Arte pronta: a imagem vai como está (dá para arrastar e dar zoom); os textos valem só para a legenda.' : '';
+      aviso.textContent = o.pronta && img ? 'Arte pronta: a imagem vai como está (dá para arrastar e dar zoom); os textos valem só para a legenda. Arte de fora não segue o padrão fixo: confira o logo antes de aprovar.' : '';
       aviso.className = 'ps-aviso' + (o.pronta && img ? ' alerta' : '');
     }, 120); }
     const form = h('form', { class: 'ps-form', onsubmit: async e => {
@@ -541,7 +545,7 @@ export async function render(el) {
       Object.assign(s.opcoes[k], o); s.ok = false; await salva(); jan.fecha(); pinta();
     } },
       h('div', { class: 'sm-campo' }, h('span', { class: 'sm-rot' }, 'Estilo'), estilos),
-      h('div', { class: 'grade-form' }, h('label', {}, 'Visual (modelos antigos)', selVar), campo('Horário', 'horario', 'time')),
+      h('div', { class: 'grade-form' }, fixo ? null : h('label', {}, 'Visual (modelos antigos)', selVar), campo('Horário', 'horario', 'time')),
       campo('Chamada (texto pequeno)', 'chapeu'), campo('Título', 'titulo'),
       campo('Data do sorteio (modelo Sorteio)', 'destaque'),
       campo(t === 'story' ? 'Texto do story' : 'Roteiro do reels', 'texto', 'area', { rows: t === 'story' ? 2 : 5 }),

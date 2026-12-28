@@ -1,0 +1,111 @@
+// Padrão fixo de cada cliente (pedido do Rodrigo, 28/12/2026): o que muda de um post para outro é só o texto e a foto.
+// Logo oficial sempre do mesmo arquivo, no mesmo lugar e no mesmo tamanho (faixa de assinatura embaixo), cores e fontes da marca.
+// Vale para todos os modelos de agência, notas de pesar, semana de mídias e robô. A marca só sai do padrão se a equipe
+// liberar em Biblioteca de marcas (padrao_livre).
+import { mistura, luz, FONTES } from '../pesar/arte.js';
+
+export const travado = (marca = {}) => marca?.padrao_livre !== true;
+
+// Medidas da faixa de assinatura (na arte de 1080 px de largura). No story ela fica logo acima da área que o app cobre.
+export const FAIXA = { h: 150, margem: 84, logoW: 200, logoH: 112 };
+export const topoFaixa = (H, base = 0) => H - base - FAIXA.h;
+
+// cor de fundo da marca, sempre escura o bastante para texto branco
+export const corFundo = marca => { const c = marca?.cor1 || '#0f2d52'; return luz(c) > 0.35 ? mistura(c, '#000', 0.55) : c; };
+export const corDestaque = marca => { const c = marca?.cor2 || '#c9a44c'; return luz(c) < 0.06 ? '#c9a44c' : c; };
+
+// Modelos clássicos viram o modelo equivalente do padrão fixo
+const CLASSICO = { marca: ['tela-cheia', 'tipografico'], editorial: ['tela-cheia', 'tipografico'], foto: ['tela-cheia', 'tipografico'], faixa: ['recorte', 'tipografico'], texto: ['tela-cheia', 'tipografico'], nota: ['comunicado', 'comunicado'] };
+export const modeloFixo = (modelo, temFoto) => CLASSICO[modelo] ? CLASSICO[modelo][temFoto ? 0 : 1] : modelo;
+
+// Cada tipo de post tem sempre o mesmo layout (categorias de modelos.js); sem foto, vira o tipográfico
+const LAYOUT = { notas: 'comunicado', avisos: 'comunicado', convenios: 'recorte', parceiros: 'recorte', vendas: 'recorte', publicidade: 'recorte' };
+export function layoutDoTipo(cat, modelo, temFoto) {
+  if (['plataforma', 'sorteio', 'comunicado'].includes(modelo)) return modelo;
+  if (modelo === 'nota') return 'comunicado';
+  const l = LAYOUT[cat] || 'tela-cheia';
+  return l === 'comunicado' || temFoto ? l : 'tipografico';
+}
+
+// Tira das opções tudo o que faria a arte sair do padrão (logo arrastado, posição, visual, camadas, fundo com véu)
+export function aplicaPadrao(o) {
+  const imagem = o.imagem || o.fundo || null;
+  return { ...o, imagem, fundo: null, ajuste: o.imagem ? o.ajuste : o.ajusteFundo, modelo: modeloFixo(o.modelo || 'tipografico', !!imagem),
+    logoLivre: null, logoPos: '', camadas: null, variacao: '', botao: o.modelo === 'plataforma' ? o.botao : '', fixo: true };
+}
+
+const fonte = (peso, tam, fam) => `${peso} ${Math.round(tam)}px "${fam}"`;
+function linhas(ctx, texto, larg) {
+  const r = []; let a = '';
+  for (const p of String(texto).split(/\s+/).filter(Boolean)) { const t = a ? a + ' ' + p : p; if (!a || ctx.measureText(t).width <= larg) a = t; else { r.push(a); a = p; } }
+  if (a) r.push(a); return r;
+}
+const caixa = (ctx, x, y, w, h, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); ctx.fill(); };
+const cabe = (img, w, h) => { const iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight, e = Math.min(w / iw, h / ih); return { w: iw * e, h: ih * e }; };
+
+// Parte do logo que some na cor da faixa (letras escuras em fundo escuro): se for muita, o logo ganha uma placa branca atrás.
+// O arquivo do logo nunca é alterado. Medido no próprio canvas, então dá o mesmo resultado no painel e no servidor.
+const medido = new WeakMap();
+function somaNoFundo(ctx, logo, fundo, x, y, w, h) {
+  let m = medido.get(logo); if (!m) medido.set(logo, m = {});
+  if (m[fundo] != null) return m[fundo];
+  let r = false;
+  try {
+    const T = ctx.getTransform(), a = T.a || 1, le = cor => { ctx.fillStyle = cor; ctx.fillRect(x - 1, y - 1, w + 2, h + 2); ctx.drawImage(logo, x, y, w, h); return ctx.getImageData(Math.round(x * a), Math.round(y * a), Math.round(w * a), Math.round(h * a)).data; };
+    const pr = le('#000000'), br = le('#ffffff'), lf = luz(fundo); let n = 0, some = 0;
+    for (let i = 0; i < pr.length; i += 16) {
+      if (br[i] - pr[i] > 60) continue; // transparente
+      const l = luz('#' + [pr[i], pr[i + 1], pr[i + 2]].map(v => v.toString(16).padStart(2, '0')).join('')); n++;
+      if ((Math.max(l, lf) + 0.05) / (Math.min(l, lf) + 0.05) < 2) some++;
+    }
+    r = n > 0 && some / n > LIMITE_SOME;
+  } catch { }
+  m[fundo] = r; return r;
+}
+const LIMITE_SOME = 0.2;
+
+// Faixa de assinatura: filete, logo oficial à esquerda, assinatura da marca e, em convênios, o logo do parceiro à direita.
+// o: { W, H, base, marca, logo, parceiro, fundo, tinta, linha }
+export function desenhaAssinatura(ctx, o) {
+  const { W, H, base = 0, marca = {}, logo, parceiro } = o;
+  const M = FAIXA.margem, y0 = topoFaixa(H, base), meio = y0 + FAIXA.h / 2;
+  ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  const fundo = o.fundo || corFundo(marca);
+  const pinta = () => { ctx.fillStyle = fundo; ctx.fillRect(0, y0, W, H - y0); };
+  // decidido sempre pela cor da marca (não pela da peça), para o logo sair igual em todos os posts, inclusive no de pesar
+  const t0 = logo && cabe(logo, FAIXA.logoW, FAIXA.logoH);
+  const placa = !!logo && (marca.logo_fundo === 'branco' || (marca.logo_fundo !== 'nenhum' && somaNoFundo(ctx, logo, corFundo(marca), M, Math.round(meio - t0.h / 2), t0.w, t0.h)));
+  pinta();
+  ctx.fillStyle = o.linha || corDestaque(marca); ctx.fillRect(0, y0, W, 3);
+  let x = M, fim = W - M;
+  if (logo) {
+    const p = placa ? 12 : 0, t = cabe(logo, FAIXA.logoW - 2 * p, FAIXA.logoH - 2 * p);
+    if (p) { ctx.fillStyle = '#ffffff'; caixa(ctx, x, meio - t.h / 2 - p, t.w + 2 * p, t.h + 2 * p, 12); }
+    ctx.drawImage(logo, x + p, meio - t.h / 2, t.w, t.h);
+    x += t.w + 2 * p + 30;
+  }
+  if (parceiro) {
+    const t = cabe(parceiro, 220, 72), w = t.w + 40, h = 104;
+    ctx.fillStyle = '#ffffff'; caixa(ctx, fim - w, meio - h / 2, w, h, 14);
+    ctx.drawImage(parceiro, fim - w + 20, meio - t.h / 2, t.w, t.h);
+    fim -= w + 30;
+  }
+  const texto = String((logo ? marca.slogan || marca.rodape : marca.sigla || marca.nome) || '').trim();
+  if (texto) {
+    ctx.fillStyle = o.tinta || '#ffffff';
+    let t = 42, l; for (; t >= 34; t -= 2) { ctx.font = fonte(600, t, FONTES.texto); l = linhas(ctx, texto, fim - x); if (l.length === 1 || (t <= 36 && l.length <= 2)) break; }
+    l = l.slice(0, 2); const lh = t * 1.2; t = Math.max(t, 34);
+    l.forEach((s, i) => ctx.fillText(s, x, meio + t * 0.35 + (i - (l.length - 1) / 2) * lh));
+  }
+  ctx.restore();
+}
+
+// Marca de imagem gerada por IA gravada no arquivo (só detecta quando o programa deixou a marca; o WhatsApp costuma apagar)
+export async function pareceIA(arquivo) {
+  try {
+    const b = typeof arquivo === 'string' ? await (await fetch(arquivo)).blob() : arquivo;
+    const t = new TextDecoder('latin1').decode(await b.slice(0, 1024 * 1024).arrayBuffer());
+    return /trainedAlgorithmicMedia|Made with Google AI|Midjourney|DALL.?E|OpenAI|Stable Diffusion|Adobe Firefly/i.test(t);
+  } catch { return false; }
+}
+export const AVISO_IA = 'Esta imagem tem marca de gerada por IA. O padrão dos clientes pede foto real.';

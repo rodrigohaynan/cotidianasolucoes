@@ -3,6 +3,10 @@
 import { sb, q } from '../supa.js';
 import { h, limpa, toast, confirma, carregando, erroEm } from '../ui.js';
 import { carregaMarcas } from '../noticias/marcas.js';
+import { carregaFontes } from '../fontes-arte.js';
+import { desenhaNoticia } from '../noticias/arte.js';
+import { desenhaArte } from '../pesar/arte.js';
+import { travado, pareceIA, AVISO_IA } from '../noticias/padrao-fixo.js';
 import { tiraFundo, listaImagens, salvaImagem, apagaImagem, carregaImg, MAX_IMAGENS } from '../noticias/imagens.js';
 
 const T = 'crm_artes_marcas';
@@ -11,15 +15,16 @@ export async function render(el) {
   let marcas = [];
   const sel = h('select', { 'aria-label': 'Cliente', onchange: () => { sessionStorage.setItem('midia-marca', sel.value); pinta(); } });
   const blocoLogo = h('div', { class: 'cartao li-logo' });
+  const blocoPadrao = h('div', { class: 'cartao li-padrao' });
   const blocoImgs = h('div', { class: 'cartao li-imgs' });
   el.append(
     h('p', { class: 'dica ps-intro' }, 'Logo oficial e imagens boas de cada cliente, guardados de vez. O logo é usado sempre sem fundo: se o arquivo vier com fundo branco, preto ou de uma cor só, o painel tira sozinho. As imagens daqui aparecem no editor em "Banco de imagens do cliente".'),
     h('div', { class: 'cartao' }, h('div', { class: 'ps-linha' }, h('label', { class: 'ps-marca' }, 'Cliente', sel))),
-    blocoLogo, blocoImgs);
+    blocoLogo, blocoPadrao, blocoImgs);
 
   const atual = () => marcas.find(m => m.id === sel.value) || marcas[0] || {};
 
-  async function pinta() { pintaLogo(atual()); await pintaImgs(atual()); }
+  async function pinta() { pintaLogo(atual()); pintaPadrao(atual()); await pintaImgs(atual()); }
 
   function amostra(src, fundo, rotulo) {
     return h('figure', { class: 'li-amostra', style: { background: fundo } }, src ? h('img', { src, alt: rotulo }) : h('span', { class: 'vazio' }, 'Sem logo'), h('figcaption', {}, rotulo));
@@ -41,12 +46,39 @@ export async function render(el) {
         m.logo_manual ? h('button', { class: 'btn mini sec', type: 'button', onclick: () => voltaPadrao(m) }, 'Voltar ao logo padrão') : null),
       h('p', { class: 'dica' }, 'Dica: o melhor é o PNG oficial, sem fundo e grande. Foto do logo ou print com fundo colorido não fica bom.'));
   }
+  // Padrão fixo: a folha de modelos do cliente (textos de exemplo) e o botão de travar/liberar
+  let rodada = 0;
+  async function pintaPadrao(m) {
+    const minha = ++rodada, fixo = travado(m), folha = h('div', { class: 'li-folha' });
+    limpa(blocoPadrao).append(
+      h('div', { class: 'ps-hist-topo' }, h('h2', {}, 'Padrão fixo'), h('span', { class: 'tag', style: { '--c': fixo ? '#0fc0ac' : '#e0a43a' } }, fixo ? 'Travado' : 'Liberado')),
+      h('p', { class: 'dica' }, fixo ? 'Em todo post deste cliente o logo sai do mesmo arquivo, no mesmo lugar e no mesmo tamanho, com as cores, as letras e a assinatura da marca. Só mudam o texto e a foto.'
+        : 'Liberado: quem edita pode mudar o lugar do logo, o visual, as bordas e os enfeites de cada post.'),
+      folha,
+      h('div', { class: 'linha-btns' }, h('button', { class: 'btn mini ' + (fixo ? 'sec' : 'pri'), type: 'button', onclick: async () => {
+        if (fixo && !await confirma(`Liberar o padrão de ${m.nome}? Os posts deste cliente poderão sair diferentes uns dos outros.`)) return;
+        try { await q(sb.from(T).update({ padrao_livre: fixo }).eq('id', m.id)); m.padrao_livre = fixo; pintaPadrao(m); toast(fixo ? 'Padrão liberado.' : 'Padrão travado.'); } catch (e) { toast('Não consegui salvar: ' + e.message, 'erro'); }
+      } }, fixo ? 'Liberar este cliente' : 'Travar padrão')));
+    await carregaFontes();
+    const [logo, imgs] = await Promise.all([m.logo ? carregaImg(m.logo).catch(() => null) : null, listaImagens(m)]);
+    const foto = imgs[0] ? await carregaImg(imgs[0].imagem).catch(() => null) : null;
+    if (minha !== rodada) return;
+    const cv = () => document.createElement('canvas'), base = { formato: 'feed', marca: m, logo, imagem: foto };
+    const pecas = [
+      ['Notícia e homenagem', desenhaNoticia({ ...base, canvas: cv(), modelo: 'tela-cheia', chapeu: 'Homenagem', titulo: 'Parabéns pela conquista', subtitulo: 'Uma linha curta de apoio.' })],
+      ['Convênio, parceria e oferta', desenhaNoticia({ ...base, canvas: cv(), modelo: 'recorte', chapeu: 'Novidade', destaque: 'Até 30%', titulo: 'de desconto' })],
+      ['Comunicado e recesso', desenhaNoticia({ ...base, canvas: cv(), modelo: 'comunicado', imagem: null, chapeu: 'Comunicado', titulo: 'Recesso de fim de ano', subtitulo: 'Voltamos ao atendimento normal no dia 7 de janeiro.' })],
+      ['Nota de pesar', desenhaArte({ canvas: cv(), formato: 'feed', dados: { nome: 'Nome da pessoa' }, marca: m, logo })],
+    ];
+    folha.append(...pecas.map(([r, c]) => h('figure', {}, h('img', { src: c.toDataURL('image/jpeg', 0.85), alt: 'Exemplo: ' + r, width: 1080, height: 1350 }), h('figcaption', {}, r))));
+  }
   async function trocaLogo(m, f) {
+    if (m.logo && !await confirma(`Trocar o logo oficial de ${m.nome}? O novo passa a valer em todos os posts deste cliente.`)) return;
     try {
       const { src, tirou } = await tiraFundo(f, 900);
       const novo = { logo: src, logo_manual: true, logo_fundo: '' };
       try { await q(sb.from(T).update(novo).eq('id', m.id)); } catch { const { logo_manual, ...b } = novo; await q(sb.from(T).update(b).eq('id', m.id)); }
-      Object.assign(m, novo); pintaLogo(m);
+      Object.assign(m, novo); pintaLogo(m); pintaPadrao(m);
       toast(tirou ? 'Logo salvo. O fundo foi tirado sozinho.' : 'Logo salvo.');
     } catch (e) { toast('Não consegui usar essa imagem: ' + (e.message || 'arquivo inválido'), 'erro'); }
   }
@@ -63,7 +95,7 @@ export async function render(el) {
       const cabem = Math.max(0, MAX_IMAGENS - lista.length);
       if (fs.length > cabem) toast(`Cabem mais ${cabem} imagens para este cliente. Apague as que não usa.`, 'erro');
       let n = 0;
-      for (const f of fs.slice(0, cabem)) { try { await salvaImagem(m, f); n++; } catch (er) { toast(/quota|exceed/i.test(er.message) ? 'Memória do navegador cheia: apague imagens antigas.' : 'Não consegui salvar ' + f.name, 'erro'); break; } }
+      for (const f of fs.slice(0, cabem)) { try { if (await pareceIA(f)) toast(`${f.name}: ${AVISO_IA}`, 'erro'); await salvaImagem(m, f); n++; } catch (er) { toast(/quota|exceed/i.test(er.message) ? 'Memória do navegador cheia: apague imagens antigas.' : 'Não consegui salvar ' + f.name, 'erro'); break; } }
       if (n) toast(n + (n > 1 ? ' imagens salvas.' : ' imagem salva.'));
       pintaImgs(m);
     } });

@@ -2,6 +2,7 @@
 // Usa só a API padrão de Canvas 2D, então o mesmo código roda no navegador (painel)
 // e no servidor (robô do WhatsApp, com @napi-rs/canvas).
 import { abertura, dataCurta, quando } from './extrai.js';
+import { travado, desenhaAssinatura, topoFaixa } from '../noticias/padrao-fixo.js';
 
 export const FORMATOS = { feed: { w: 1080, h: 1350, r: 'Feed 4:5' }, story: { w: 1080, h: 1920, r: 'Story 9:16' } };
 export const ESTILOS = [
@@ -129,8 +130,10 @@ function eventos(d) {
 // opts: { canvas, formato, dados, marca, logo (imagem), foto (imagem), ajuste:{zoom,x,y,pb}, estilo, simbolo, faixa, novoCanvas }
 export function desenhaArte(opts) {
   const { canvas, formato = 'feed', dados: d = {}, marca = {}, logo = null, foto = null, ajuste = {}, novoCanvas } = opts;
-  const estilo = opts.estilo || marca.estilo || 'sobrio';
-  const simb = opts.simbolo || marca.simbolo || 'ramo';
+  // padrão fixo do cliente: estilo, símbolo e faixa são sempre os da marca, e o logo fica só na assinatura
+  const fixo = travado(marca);
+  const estilo = (!fixo && opts.estilo) || marca.estilo || 'sobrio';
+  const simb = (!fixo && opts.simbolo) || marca.simbolo || 'ramo';
   const F = FORMATOS[formato] || FORMATOS.feed;
   canvas.width = F.w; canvas.height = F.h;
   const ctx = canvas.getContext('2d');
@@ -145,12 +148,12 @@ export function desenhaArte(opts) {
   rg.addColorStop(0, P.claro ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.07)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
   // moldura fina
-  const mg = story ? 46 : 38;
+  const mg = story ? 46 : 38, HM = fixo ? topoFaixa(H, story ? 340 : 0) : H; // HM: fim da área da arte
   ctx.strokeStyle = alfa(P.linha.startsWith('#') ? P.linha : '#ffffff', P.claro ? 0.55 : 0.4); ctx.lineWidth = 2;
-  ctx.strokeRect(mg, mg, W - 2 * mg, H - 2 * mg);
-  ctx.lineWidth = 1; ctx.strokeRect(mg + 10, mg + 10, W - 2 * mg - 20, H - 2 * mg - 20);
+  ctx.strokeRect(mg, mg, W - 2 * mg, HM - 2 * mg);
+  ctx.lineWidth = 1; ctx.strokeRect(mg + 10, mg + 10, W - 2 * mg - 20, HM - 2 * mg - 20);
   // faixa de luto no canto
-  if (opts.faixa ?? marca.faixa) {
+  if (fixo ? marca.faixa : (opts.faixa ?? marca.faixa)) {
     ctx.save(); ctx.translate(0, 0); ctx.rotate(-Math.PI / 4);
     ctx.fillStyle = '#0a0a0a'; ctx.fillRect(-160, 150, 320, 56);
     ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(-160, 150, 320, 3); ctx.fillRect(-160, 203, 320, 3);
@@ -161,7 +164,11 @@ export function desenhaArte(opts) {
   const topo = story ? 170 : 88;
   const baseRodape = H - (story ? 190 : 76);
   let yTopo = topo;
-  if (logo) {
+  if (fixo) {
+    desenhaAssinatura(ctx, { W, H, base: story ? 340 : 0, marca, logo, fundo: P.fundo2, tinta: P.tinta, linha: P.linha });
+    ctx.textAlign = 'center';
+    yTopo = story ? 210 : 40;
+  } else if (logo) {
     const maxH = story ? 150 : 118, maxW = story ? 440 : 380;
     const lw = logo.width || logo.naturalWidth, lh = logo.height || logo.naturalHeight;
     const e = Math.min(maxH / lh, maxW / lw);
@@ -180,9 +187,9 @@ export function desenhaArte(opts) {
   }
   // rodapé
   ctx.fillStyle = P.suave; ctx.font = fonte(500, story ? 26 : 22, FONTES.texto);
-  const rod = marca.rodape || marca.nome || '';
+  const rod = fixo ? '' : marca.rodape || marca.nome || '';
   if (rod) quebra(ctx, rod, W - 260).slice(0, 2).forEach((l, i, a) => ctx.fillText(l, cx, baseRodape - (a.length - 1 - i) * 30));
-  const limiteBaixo = baseRodape - (rod ? 60 : 10);
+  const limiteBaixo = fixo ? HM - mg - 34 : baseRodape - (rod ? 60 : 10);
 
   // miolo: monta blocos com uma escala e reduz até caber
   const ev = eventos(d);

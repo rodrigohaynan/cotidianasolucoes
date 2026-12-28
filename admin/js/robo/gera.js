@@ -4,6 +4,8 @@ import { entendePedido, ePedido } from './pedido.js';
 import { extrai, legenda as legendaPesar } from '../pesar/extrai.js';
 import { desenhaArte } from '../pesar/arte.js';
 import { desenhaNoticia } from '../noticias/arte.js';
+import { MODELOS_POST } from '../noticias/modelos.js';
+import { travado, layoutDoTipo } from '../noticias/padrao-fixo.js';
 import { geraLegenda, primeiraFrase } from '../noticias/legenda.js';
 
 export { ePedido };
@@ -25,7 +27,9 @@ export function gerarPost({ texto, marca = {}, logo = null, imagem = null, novoC
         estilo: marca.estilo || 'sobrio', simbolo: marca.simbolo || 'ramo', faixa: !!marca.faixa, ajuste: { zoom: 1, x: 0, y: 0, pb: false } } };
   }
   // padrão de agência: nota vira comunicado sóbrio; sorteio tem modelo próprio; com foto real, foto em tela cheia; sem foto, tipográfico
-  const modelo = pedido.modelo === 'nota' ? 'comunicado' : ['plataforma', 'sorteio', 'comunicado'].includes(pedido.modelo) ? pedido.modelo
+  // padrão fixo: cada tipo de post tem sempre o mesmo layout
+  const cat = MODELOS_POST.find(m => m.id === pedido.modelo_post)?.cat;
+  const modelo = travado(marca) ? layoutDoTipo(cat, /sorteio/.test(pedido.modelo_post || '') ? 'sorteio' : pedido.modelo, !!imagem) : pedido.modelo === 'nota' ? 'comunicado' : ['plataforma', 'sorteio', 'comunicado'].includes(pedido.modelo) ? pedido.modelo
     : /sorteio/.test(pedido.modelo_post || '') ? 'sorteio' : imagem ? 'tela-cheia' : 'tipografico';
   const formato = pedido.formato === 'story' ? 'story' : 'feed';
   const local_data = (marca.cidade ? marca.cidade + ', ' : '') + hoje.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
