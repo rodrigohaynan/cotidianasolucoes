@@ -5,24 +5,38 @@ import { exportar, importar, zerar } from './teste.js';
 
 const raiz = document.getElementById('app');
 
-// Menu do painel. Cada módulo fica em js/modulos/<arquivo>.js e exporta render(el, ctx)
+// Módulos do painel. Cada um fica em js/modulos/<arquivo>.js e exporta render(el, ctx). O menu mostra os GRUPOS, logo abaixo.
 const MODULOS = [
-  { id: 'painel', rot: 'Painel', ico: 'M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z', arq: 'painel' },
-  { id: 'dia', rot: 'Organização do dia', ico: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9', arq: 'dia' },
-  { id: 'atendimento', rot: 'Atendimento', ico: 'M7 9h10M7 13h6M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z', arq: 'atendimento' },
+  { id: 'painel', rot: 'Início', ico: 'M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z', arq: 'painel' },
+  { id: 'dia', rot: 'Tarefas da equipe', ico: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9', arq: 'dia' },
+  { id: 'atendimento', rot: 'Conversas', ico: 'M7 9h10M7 13h6M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.5A9 9 0 1 1 21 12z', arq: 'atendimento' },
   { id: 'agenda', rot: 'Agenda', ico: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', arq: 'agenda' },
   { id: 'clientes', rot: 'Clientes e leads', ico: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8', arq: 'cadastros' },
-  { id: 'contratos', rot: 'Contratos fechados', ico: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4', arq: 'cadastros' },
+  { id: 'contratos', rot: 'Contratos', ico: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4', arq: 'cadastros' },
   { id: 'projetos', rot: 'Projetos', ico: 'M2 7h20v13a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20', arq: 'projetos' },
   { id: 'modelos', rot: 'Modelos de contrato', ico: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5', arq: 'modelos' },
   { id: 'caixa', rot: 'Caixa', ico: 'M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6', arq: 'caixa' },
-  { id: 'plataformas', rot: 'Plataformas e redes', ico: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20', arq: 'cadastros' },
+  { id: 'plataformas', rot: 'Sites e redes', ico: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20', arq: 'cadastros' },
   { id: 'mensagens', rot: 'Mensagens e automações', ico: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z', arq: 'mensagens' },
   { id: 'midia', rot: 'Mídia', ico: 'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM3 16l5-5 4 4 3-3 6 6M15.5 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z', arq: 'midia' },
-  { id: 'captacao', rot: 'Robô de captação', ico: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3', arq: 'captacao' },
+  { id: 'captacao', rot: 'Captação', ico: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3', arq: 'captacao' },
   { id: 'mapa', rot: 'Mapa e potencial', ico: 'M1 6v16l7-4 8 4 7-4V2l-7 4-8-4zM8 2v16M16 6v16', arq: 'mapa' },
   { id: 'cofre', rot: 'Cofre de senhas', ico: 'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11V7a5 5 0 0 1 10 0v4', arq: 'cofre' },
 ];
+
+// Menu lateral: poucas áreas. Quando a área tem mais de uma tela, elas viram abas ao lado do título.
+// Os endereços (#/clientes, #/mapa...) não mudam; o ícone é o da primeira tela.
+const GRUPOS = [
+  { rot: 'Início', telas: ['painel'] },
+  { rot: 'Agenda', telas: ['agenda', 'dia'] },
+  { rot: 'Clientes', telas: ['clientes', 'captacao', 'mapa'] },
+  { rot: 'Atendimento', telas: ['atendimento', 'mensagens'] },
+  { rot: 'Mídia', telas: ['midia'] },
+  { rot: 'Financeiro', telas: ['caixa', 'contratos', 'modelos'] },
+  { rot: 'Projetos', telas: ['projetos', 'plataformas'] },
+  { rot: 'Cofre de senhas', telas: ['cofre'] },
+];
+const modulo = id => MODULOS.find(m => m.id === id);
 
 function icone(d) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -194,8 +208,8 @@ async function iniciar() {
 }
 
 function montaCasca() {
-  const nav = h('nav', { class: 'menu', 'aria-label': 'Módulos' },
-    MODULOS.map(m => h('a', { href: '#/' + m.id, 'data-id': m.id, onclick: () => document.body.classList.remove('menu-aberto') }, icone(m.ico), h('span', {}, m.rot))));
+  const nav = h('nav', { class: 'menu', 'aria-label': 'Áreas do painel' },
+    GRUPOS.map(g => h('a', { href: '#/' + g.telas[0], 'data-id': g.telas[0], onclick: () => document.body.classList.remove('menu-aberto') }, icone(modulo(g.telas[0]).ico), h('span', {}, g.rot))));
   limpa(raiz).append(
     h('div', { class: 'casca' },
       h('aside', { class: 'lateral' },
@@ -210,6 +224,7 @@ function montaCasca() {
         h('header', { class: 'barra' },
           h('button', { class: 'ico menu-btn', type: 'button', 'aria-label': 'Abrir menu', onclick: () => document.body.classList.toggle('menu-aberto') }, '☰'),
           h('h1', { id: 'tituloModulo' }, ''),
+          h('nav', { id: 'telasGrupo', class: 'telas', 'aria-label': 'Telas desta área' }),
           MODO_TESTE ? h('span', { class: 'selo-teste', title: 'Sem login. Os dados ficam só neste navegador.' }, 'MODO TESTE') : null,
           h('a', { class: 'ver-site', href: '/', target: '_blank', rel: 'noopener' }, 'Ver site')),
         h('main', { id: 'conteudo', class: 'conteudo' }))),
@@ -228,11 +243,12 @@ function blocoTesteSinc() {
   } });
   return h('div', { class: 'eu teste' },
     h('label', {}, 'Usando como', sel),
-    h('div', { class: 'linha-btns' },
-      h('button', { class: 'btn mini sec', type: 'button', title: 'Baixa um arquivo com todos os dados de teste', onclick: exportar }, 'Exportar'),
-      h('button', { class: 'btn mini sec', type: 'button', title: 'Carrega dados exportados de outro aparelho', onclick: () => arq.click() }, 'Importar'),
-      h('button', { class: 'btn mini perigo', type: 'button', onclick: async () => { if (await confirma('Apagar todos os dados de teste deste navegador?')) { zerar(); location.reload(); } } }, 'Zerar')),
-    h('small', {}, 'Modo teste: sem login, dados só neste navegador.'), arq);
+    h('details', {}, h('summary', {}, 'Dados de teste'),
+      h('small', {}, 'Sem login. Os dados ficam só neste navegador.'),
+      h('div', { class: 'linha-btns' },
+        h('button', { class: 'btn mini sec', type: 'button', title: 'Baixa um arquivo com todos os dados de teste', onclick: exportar }, 'Exportar'),
+        h('button', { class: 'btn mini sec', type: 'button', title: 'Carrega dados exportados de outro aparelho', onclick: () => arq.click() }, 'Importar'),
+        h('button', { class: 'btn mini perigo', type: 'button', onclick: async () => { if (await confirma('Apagar todos os dados de teste deste navegador?')) { zerar(); location.reload(); } } }, 'Zerar'))), arq);
 }
 
 const cache = {};
@@ -242,8 +258,12 @@ async function navega() {
   // endereços antigos: robô de pesar e notícias agora ficam dentro de Mídia
   if (id === 'pesar' || id === 'noticias') { location.replace('#/midia/' + id); return; }
   const m = MODULOS.find(x => x.id === id) || MODULOS[0];
-  document.querySelectorAll('.menu a').forEach(a => a.classList.toggle('ativo', a.dataset.id === m.id));
-  document.getElementById('tituloModulo').textContent = m.rot;
+  const g = GRUPOS.find(x => x.telas.includes(m.id));
+  document.querySelectorAll('.menu a').forEach(a => { const on = a.dataset.id === g.telas[0]; a.classList.toggle('ativo', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.getElementById('tituloModulo').textContent = g.rot;
+  const telas = limpa(document.getElementById('telasGrupo'));
+  telas.hidden = g.telas.length < 2;
+  if (!telas.hidden) telas.append(...g.telas.map(t => h('a', { href: '#/' + t, 'aria-current': t === m.id ? 'page' : null }, modulo(t).rot)));
   document.title = m.rot + ' · Cotidiana Admin';
   document.querySelectorAll('.modal-fundo').forEach(m => m.remove());
   const el = limpa(document.getElementById('conteudo'));
