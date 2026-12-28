@@ -1102,3 +1102,6 @@ input[type=color]{padding:4px;height:42px;cursor:pointer}
 .nt-fumaca input[type=range]{accent-color:var(--teal)}
 .nt-fumaca input[type=range]:disabled{opacity:.4}
 .nt-fumaca .btn[hidden],.nt-enq-linha:not(:has(>:not([hidden]))){display:none}
+.nt-enquadra .btn.on{background:var(--teal);color:#04121f;border-color:transparent}
+.nt-logo .nt-enq-linha span{font-size:12px;opacity:.75}
+.nt-logo .nt-enq-linha[hidden]{display:none}

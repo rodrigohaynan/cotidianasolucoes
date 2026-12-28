@@ -2,7 +2,7 @@
 // Usa só a API padrão de Canvas 2D, então o mesmo código roda no navegador (painel)
 // e no servidor (robô do WhatsApp, com @napi-rs/canvas).
 import { abertura, dataCurta, quando } from './extrai.js';
-import { travado, desenhaAssinatura, topoFaixa } from '../noticias/padrao-fixo.js';
+import { travado, desenhaAssinatura, topoFaixa, BASE_STORY } from '../noticias/padrao-fixo.js';
 
 export const FORMATOS = { feed: { w: 1080, h: 1350, r: 'Feed 4:5' }, story: { w: 1080, h: 1920, r: 'Story 9:16' } };
 export const ESTILOS = [
@@ -148,7 +148,7 @@ export function desenhaArte(opts) {
   rg.addColorStop(0, P.claro ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.07)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
   // moldura fina
-  const mg = story ? 46 : 38, HM = fixo ? topoFaixa(H, story ? 340 : 0) : H; // HM: fim da área da arte
+  const mg = story ? 46 : 38, HM = fixo ? topoFaixa(H, story ? BASE_STORY : 0) : H; // HM: fim da área da arte
   ctx.strokeStyle = alfa(P.linha.startsWith('#') ? P.linha : '#ffffff', P.claro ? 0.55 : 0.4); ctx.lineWidth = 2;
   ctx.strokeRect(mg, mg, W - 2 * mg, HM - 2 * mg);
   ctx.lineWidth = 1; ctx.strokeRect(mg + 10, mg + 10, W - 2 * mg - 20, HM - 2 * mg - 20);
@@ -165,7 +165,7 @@ export function desenhaArte(opts) {
   const baseRodape = H - (story ? 190 : 76);
   let yTopo = topo;
   if (fixo) {
-    desenhaAssinatura(ctx, { W, H, base: story ? 340 : 0, marca, logo, fundo: P.fundo2, tinta: P.tinta, linha: P.linha });
+    desenhaAssinatura(ctx, { W, H, base: story ? BASE_STORY : 0, marca, logo, fundo: P.fundo2, tinta: P.tinta, linha: P.linha });
     ctx.textAlign = 'center';
     yTopo = story ? 210 : 40;
   } else if (logo) {

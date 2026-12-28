@@ -64,7 +64,7 @@ export async function artesDoRegistro(rec, tabela) {
   const [imagem, parceiro, fundo] = await Promise.all([carregaImg(rec.imagem).catch(() => null), carregaImg(rec.parceiro).catch(() => null), carregaImg(rec.fundo).catch(() => null)]);
   const cv = desenhaNoticia({ canvas: novoCanvas(10, 10), formato: rec.formato || 'feed', modelo: rec.modelo || 'texto', titulo: rec.titulo_arte || rec.titulo, chapeu: rec.chapeu,
     subtitulo: rec.modelo === 'marca' && rec.modelo_post ? '' : primeiraFrase(rec.texto || ''), marca, logo, imagem, ajuste: rec.ajuste || {}, destaque: rec.destaque, botao: rec.botao, parceiro, moldura: rec.moldura,
-    fundo, escurece: rec.escurece, fumaca: rec.fumaca ?? 0.5, variacao: rec.variacao || 'ondas', logoPos: rec.logo_pos || '', corpo: rec.texto || '', assinatura: rec.assinatura || ('Diretoria da ' + (marca.sigla || marca.nome || '')), local_data: rec.local_data || '' });
+    fundo, escurece: rec.escurece, fumaca: rec.fumaca ?? 0.5, logoLivre: rec.logo_livre || null, variacao: rec.variacao || 'ondas', logoPos: rec.logo_pos || '', corpo: rec.texto || '', assinatura: rec.assinatura || ('Diretoria da ' + (marca.sigla || marca.nome || '')), local_data: rec.local_data || '' });
   return [cv.toDataURL('image/png')];
 }
 

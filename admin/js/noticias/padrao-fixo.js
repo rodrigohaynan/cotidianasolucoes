@@ -18,6 +18,8 @@ export const comFumaca = (modelo, temFoto) => temFoto && ['tela-cheia', 'recorte
 
 // Medidas da faixa de assinatura (na arte de 1080 px de largura). No story ela fica logo acima da área que o app cobre.
 export const FAIXA = { h: 150, margem: 84, logoW: 200, logoH: 112 };
+// No story o rodapé (assinatura + sobra de cor) é compacto: título e texto ficam acima dos 340 px que o app cobre, só a assinatura fica mais embaixo.
+export const BASE_STORY = 146;
 export const topoFaixa = (H, base = 0) => H - base - FAIXA.h;
 
 // cor de fundo da marca, sempre escura o bastante para texto branco
@@ -37,11 +39,26 @@ export function layoutDoTipo(cat, modelo, temFoto) {
   return l === 'comunicado' || temFoto ? l : 'tipografico';
 }
 
+// Lugar do logo: no rodapé (padrão) ou onde a equipe puser. { x, y (centro, em fração da arte), esc (largura em fração), fx: 1 } ou { rodape: true }.
+// Vale o da peça; sem ele, o guardado no cliente para aquele formato (marca.logo_lugar.feed/quadrado/story). Lugar sem fx é de antes do padrão fixo: não conta.
+export function lugarLogo(valor, marca, formato = 'feed') {
+  const l = [valor, marca?.logo_lugar?.[formato]].find(x => x && (x.rodape || (x.fx && x.x != null)));
+  return !l || l.rodape ? null : l;
+}
+export const LUGARES_LOGO = [{ v: 'rodape', r: 'No rodapé' }, { v: 'esq', r: 'Topo à esquerda' }, { v: 'centro', r: 'Topo no centro' }, { v: 'dir', r: 'Topo à direita' }];
+// lugar pronto no topo, fora da área que o app cobre no story
+export function lugarPronto(v, logo, formato) {
+  if (v === 'rodape' || !logo) return { rodape: true };
+  const H = formato === 'story' ? 1920 : formato === 'quadrado' ? 1080 : 1350, t = cabe(logo, 280, 160), M = FAIXA.margem - 20;
+  const cx = v === 'esq' ? M + t.w / 2 : v === 'dir' ? 1080 - M - t.w / 2 : 540, cy = (formato === 'story' ? 270 : M) + t.h / 2;
+  return { x: cx / 1080, y: cy / H, esc: t.w / 1080, fx: 1 };
+}
+
 // Tira das opções tudo o que faria a arte sair do padrão (logo arrastado, posição, visual, camadas, fundo com véu)
 export function aplicaPadrao(o) {
   const imagem = o.imagem || o.fundo || null;
-  return { ...o, imagem, fundo: null, ajuste: o.imagem ? o.ajuste : o.ajusteFundo, modelo: modeloFixo(o.modelo || 'tipografico', !!imagem),
-    logoLivre: null, logoPos: '', camadas: null, variacao: '', botao: o.modelo === 'plataforma' ? o.botao : '', fixo: true };
+  return { ...o, imagem, fundo: null, ajuste: { ...(o.imagem ? o.ajuste : o.ajusteFundo), suave: true }, modelo: modeloFixo(o.modelo || 'tipografico', !!imagem),
+    logoLivre: null, logoLugar: lugarLogo(o.logoLivre, o.marca, o.formato), logoPos: '', camadas: null, variacao: '', botao: o.modelo === 'plataforma' ? o.botao : '', fixo: true };
 }
 
 const fonte = (peso, tam, fam) => `${peso} ${Math.round(tam)}px "${fam}"`;
@@ -75,7 +92,7 @@ function somaNoFundo(ctx, logo, fundo, x, y, w, h) {
 const LIMITE_SOME = 0.2;
 
 // Faixa de assinatura: filete, logo oficial à esquerda, assinatura da marca e, em convênios, o logo do parceiro à direita.
-// o: { W, H, base, marca, logo, parceiro, fundo, tinta, linha }
+// o: { W, H, base, marca, logo, parceiro, fundo, tinta, linha, lugar (lugarLogo) }
 export function desenhaAssinatura(ctx, o) {
   const { W, H, base = 0, marca = {}, logo, parceiro } = o;
   const M = FAIXA.margem, y0 = topoFaixa(H, base), meio = y0 + FAIXA.h / 2;
@@ -88,7 +105,7 @@ export function desenhaAssinatura(ctx, o) {
   pinta();
   ctx.fillStyle = o.linha || corDestaque(marca); ctx.fillRect(0, y0, W, 3);
   let x = M, fim = W - M;
-  if (logo) {
+  if (logo && !o.lugar) {
     const p = placa ? 12 : 0, t = cabe(logo, FAIXA.logoW - 2 * p, FAIXA.logoH - 2 * p);
     if (p) { ctx.fillStyle = '#ffffff'; caixa(ctx, x, meio - t.h / 2 - p, t.w + 2 * p, t.h + 2 * p, 12); }
     ctx.drawImage(logo, x + p, meio - t.h / 2, t.w, t.h);
@@ -106,6 +123,16 @@ export function desenhaAssinatura(ctx, o) {
     let t = 42, l; for (; t >= 34; t -= 2) { ctx.font = fonte(600, t, FONTES.texto); l = linhas(ctx, texto, fim - x); if (l.length === 1 || (t <= 36 && l.length <= 2)) break; }
     l = l.slice(0, 2); const lh = t * 1.2; t = Math.max(t, 34);
     l.forEach((s, i) => ctx.fillText(s, x, meio + t * 0.35 + (i - (l.length - 1) / 2) * lh));
+  }
+  // logo movido pela equipe: mesmo arquivo, em outro lugar; a faixa fica com a assinatura
+  if (logo && o.lugar) {
+    const r = (logo.height || logo.naturalHeight) / (logo.width || logo.naturalWidth), p = placa ? 14 : 0;
+    let w = W * Math.max(0.06, Math.min(0.6, Number(o.lugar.esc) || 0.2)); if (w * r > H * 0.4) w = H * 0.4 / r;
+    const lim = (v, a, b) => Math.max(a, Math.min(b, v)), hh = w * r;
+    const lx = lim(W * o.lugar.x - w / 2, p, W - w - p), ly = lim(H * o.lugar.y - hh / 2, p, H - hh - p);
+    if (p) { ctx.fillStyle = '#ffffff'; caixa(ctx, lx - p, ly - p, w + 2 * p, hh + 2 * p, 14); }
+    else { ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 14; }
+    ctx.drawImage(logo, lx, ly, w, hh);
   }
   ctx.restore();
 }

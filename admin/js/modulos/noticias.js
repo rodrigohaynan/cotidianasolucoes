@@ -7,6 +7,7 @@ import { escolheDoBanco } from './marcas-midia.js';
 import { carregaFontes } from '../fontes-arte.js';
 import { desenhaNoticia, FORMATOS_N, MODELOS, VARIACOES, POSICOES_LOGO, visuaisDa, conferePadrao } from '../noticias/arte.js';
 import { travado, modeloFixo, pareceIA, AVISO_IA, grauFumaca, nomeFumaca, comFumaca, FUMACA } from '../noticias/padrao-fixo.js';
+import { controleLogo, lugarParaSalvar } from '../midia/logo-ui.js';
 import { geraLegenda, confere, separaTags, hashtag, montaHashtags, primeiraFrase, conta, LIMITE_LEGENDA, LIMITE_HASHTAGS, ANTES_DO_MAIS } from '../noticias/legenda.js';
 import { carregaMarcas as buscaMarcas } from '../noticias/marcas.js';
 
@@ -144,7 +145,8 @@ export async function render(el) {
   const tamLogo = h('input', { type: 'range', min: 0.08, max: 0.6, step: 0.01, value: 0.25, 'aria-label': 'Tamanho do logo', oninput: () => { if (st.logoLivre) { st.logoLivre.esc = +tamLogo.value; desenha(); } } });
   const blocoLivre = h('div', { class: 'nt-livre', hidden: true }, h('label', {}, 'Tamanho do logo', tamLogo),
     h('button', { class: 'btn mini sec', type: 'button', onclick: () => { st.logoLivre = null; pintaLivre(); desenha(); } }, 'Logo no lugar padrão'));
-  function pintaLivre() { blocoLivre.hidden = !st.logoLivre; if (st.logoLivre) tamLogo.value = st.logoLivre.esc; }
+  const ctlLogo = controleLogo({ marca: () => marcaAtual(), logo: () => st.logo, formato: () => st.formato, le: () => st.logoLivre, poe: v => { st.logoLivre = v; desenha(); } });
+  function pintaLivre() { if (fixo()) { blocoLivre.hidden = true; ctlLogo.pinta(); return; } blocoLivre.hidden = !st.logoLivre; if (st.logoLivre) tamLogo.value = st.logoLivre.esc; }
   canvas.style.touchAction = 'none';
   let arrasto = null;
   const ponto = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height }; };
@@ -161,8 +163,8 @@ export async function render(el) {
     dedos.set(e.pointerId, ponto(e));
     const p = ponto(e), lr = canvas._logoRectTodo || canvas._logoRect;
     if (dedos.size === 2 && arrasto && arrasto.tipo === 'foto') { const [a, b] = [...dedos.values()]; arrasto.pinca = { d: Math.hypot(a.x - b.x, a.y - b.y), z: Number(arrasto.alvo.zoom) || 1 }; canvas.setPointerCapture(e.pointerId); return; }
-    if (!fixo() && naArea(p, lr && { x: lr.x - 20, y: lr.y - 20, w: lr.w + 40, h: lr.h + 40 })) {
-      if (!st.logoLivre) st.logoLivre = { x: (lr.x + lr.w / 2) / canvas.width, y: (lr.y + lr.h / 2) / canvas.height, esc: +(lr.w / canvas.width).toFixed(3) };
+    if (naArea(p, lr && { x: lr.x - 20, y: lr.y - 20, w: lr.w + 40, h: lr.h + 40 })) {
+      if (fixo() || !st.logoLivre) st.logoLivre = { x: (lr.x + lr.w / 2) / canvas.width, y: (lr.y + lr.h / 2) / canvas.height, esc: +(lr.w / canvas.width).toFixed(3), ...(fixo() ? { fx: 1 } : {}) };
       arrasto = { tipo: 'logo', p, ini: { ...st.logoLivre } }; pintaLivre();
     } else if (st.img) {
       const f = pegaFoto(p), alvo = f.aj;
@@ -175,7 +177,7 @@ export async function render(el) {
   });
   canvas.addEventListener('pointermove', e => {
     const lr = canvas._logoRectTodo || canvas._logoRect;
-    if (!arrasto) { const p = ponto(e); canvas.style.cursor = !fixo() && naArea(p, lr) ? 'move' : (st.img || st.fundo ? 'grab' : ''); return; }
+    if (!arrasto) { const p = ponto(e); canvas.style.cursor = naArea(p, lr) ? 'move' : (st.img || st.fundo ? 'grab' : ''); return; }
     if (dedos.has(e.pointerId)) dedos.set(e.pointerId, ponto(e));
     if (arrasto.pinca && dedos.size >= 2) { const [a, b] = [...dedos.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
       arrasto.alvo.zoom = Math.max(0.3, Math.min(4, arrasto.pinca.z * d / Math.max(1, arrasto.pinca.d))); zoom.value = arrasto.alvo.zoom; desenha(); return; }
@@ -264,6 +266,7 @@ export async function render(el) {
           h('div', { class: 'grade-form' }, h('label', { class: 'so-classico' }, 'Visual', selVar), h('label', { class: 'so-livre' }, 'Lugar do logo', selPos)),
           blocoFumaca,
           moldura,
+          ctlLogo.el,
           ajustes,
           h('p', { class: 'dica nt-arraste so-livre' }, 'Dica: arraste o logo para mudar de lugar.'),
           blocoLivre,
@@ -297,11 +300,12 @@ export async function render(el) {
   // padrão fixo: some tudo o que mexe em logo, visual e modelos antigos; ficam o texto e a foto
   function pintaFixo() {
     const f = fixo(), m = marcaAtual();
-    if (f) { st.logoLivre = null; pintaLivre(); st.modelo = modeloFixo(st.modelo, !!(st.img || st.fundo)); selModelo.value = st.modelo; }
+    ctlLogo.el.hidden = !f || !m.logo;
+    if (f) { pintaLivre(); st.modelo = modeloFixo(st.modelo, !!(st.img || st.fundo)); selModelo.value = st.modelo; }
     pintaFumaca();
     grupoClassico.hidden = f; grupoClassico.disabled = f;
     el.querySelectorAll('.so-livre').forEach(x => { x.hidden = f; });
-    limpa(avisoFixo).append(...(f ? [h('strong', {}, `Padrão fixo${m.nome ? ' de ' + m.nome : ''}: `), 'logo, cores, letras e assinatura não mudam. Troque o texto e a foto e escolha o grau do esfumaçado.'] : ['Padrão liberado neste cliente. ', h('a', { href: '#/midia/marcas' }, 'Travar em Biblioteca de marcas')]));
+    limpa(avisoFixo).append(...(f ? [h('strong', {}, `Padrão fixo${m.nome ? ' de ' + m.nome : ''}: `), 'cores, letras e o desenho da logo não mudam. Troque o texto e a foto, escolha o grau do esfumaçado e o lugar da logo.'] : ['Padrão liberado neste cliente. ', h('a', { href: '#/midia/marcas' }, 'Travar em Biblioteca de marcas')]));
   }
   const noticia = () => ({ titulo: titulo.value, texto: texto.value, tags: st.tags, cta: cta.value.trim() || (st.modeloPost ? '' : CTA_PADRAO) });
   const regrasMarca = () => ({ hashtags: marcaAtual().hashtags_noticias || '' });
@@ -398,7 +402,7 @@ export async function render(el) {
   function localPadrao() { const m = marcaAtual(); const d = new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }); return (m.cidade ? m.cidade + ', ' : '') + d;
   }
   let pedido = 0;
-  function desenha() { const n = ++pedido; requestAnimationFrame(async () => { if (n === pedido) { pintaFixo(); await desenhaEm(canvas); pintaPadrao(); pintaClassico(); } }); }
+  function desenha() { const n = ++pedido; requestAnimationFrame(async () => { if (n === pedido) { pintaFixo(); await desenhaEm(canvas); pintaPadrao(); if (fixo()) ctlLogo.pinta(); pintaClassico(); } }); }
   function pintaClassico() { const c = !fixo() && !!MODELOS.find(m => m.v === st.modelo)?.classico; el.querySelectorAll('.so-classico').forEach(x => { x.hidden = !c; }); fundoInfo.hidden = !c; }
   function pintaPadrao() {
     const classico = MODELOS.find(m => m.v === st.modelo)?.classico;
@@ -439,7 +443,7 @@ export async function render(el) {
     const reg = { marca_id: m.id || null, marca_nome: m.nome || '', titulo: titulo.value.trim(), texto: texto.value, tags: st.tags, imagem: st.imgSrc ? await reduz(st.imgSrc, 1080, 'image/jpeg', 0.8) : null,
       ajuste: st.ajuste, modelo: st.modelo, formato: st.formato, modelo_post: st.modeloPost || null, chapeu: chapeu.value.trim(), cta: cta.value.trim(), legenda: leg.value,
       titulo_arte: tituloArte.value.trim(), destaque: destaque.value.trim(), botao: botao.value.trim(), moldura: selMoldura.value, assinatura: assinatura.value.trim(), local_data: localData.value.trim(),
-      fundo: st.fundoSrc ? await reduz(st.fundoSrc, 1080, 'image/jpeg', 0.75) : null, escurece: +escurece.value, fumaca: grauFumaca(st.fumaca, m), variacao: selVar.value, logo_pos: selPos.value, logo_livre: st.logoLivre, ajuste_fundo: st.ajusteFundo, itens: itens.value.trim(), apoio: apoio.value.trim(), imagem2: st.img2Src ? await reduz(st.img2Src, 1080, 'image/jpeg', 0.8) : null, roteiro: roteiro.value, parceiro: st.parceiroSrc || null, status, miniatura: await miniatura() };
+      fundo: st.fundoSrc ? await reduz(st.fundoSrc, 1080, 'image/jpeg', 0.75) : null, escurece: +escurece.value, fumaca: grauFumaca(st.fumaca, m), variacao: selVar.value, logo_pos: selPos.value, logo_livre: travado(m) ? lugarParaSalvar(st.logoLivre, m, st.formato) : st.logoLivre, ajuste_fundo: st.ajusteFundo, itens: itens.value.trim(), apoio: apoio.value.trim(), imagem2: st.img2Src ? await reduz(st.img2Src, 1080, 'image/jpeg', 0.8) : null, roteiro: roteiro.value, parceiro: st.parceiroSrc || null, status, miniatura: await miniatura() };
     try {
       const salvo = st.id ? await q(sb.from(T_NOT).update(reg).eq('id', st.id).select().single()) : await q(sb.from(T_NOT).insert(reg).select().single());
       st.id = salvo.id;
@@ -474,7 +478,7 @@ export async function render(el) {
     tituloArte.value = n.titulo_arte || ''; if (n.titulo_arte) tituloArte.dataset.editado = '1'; else delete tituloArte.dataset.editado; destaque.value = n.destaque || ''; botao.value = n.botao || ''; selMoldura.value = n.moldura || 'larga';
     assinatura.value = n.assinatura || ''; localData.value = n.local_data || ''; roteiro.value = n.roteiro || ''; selVar.value = n.variacao || 'auto'; selPos.value = n.logo_pos || ''; itens.value = n.itens || ''; apoio.value = n.apoio || '';
     if (n.imagem2) { st.img2Src = n.imagem2; st.img2 = await carregaImg(n.imagem2).catch(() => null); }
-    st.logoLivre = n.logo_livre || null; st.ajusteFundo = n.ajuste_fundo || { zoom: 1, x: 0, y: 0 }; pintaLivre();
+    st.logoLivre = fixo() ? n.logo_livre || { rodape: true } : n.logo_livre?.x != null ? n.logo_livre : null; st.ajusteFundo = n.ajuste_fundo || { zoom: 1, x: 0, y: 0 }; pintaLivre();
     st.fumaca = n.fumaca ?? FUMACA; // post de antes do grau existir fica na medida em que foi visto
     if (n.escurece) escurece.value = n.escurece;
     if (n.fundo) { st.fundoSrc = n.fundo; st.fundo = await carregaImg(n.fundo).catch(() => null); escurece.parentElement.hidden = !st.fundo; } else tiraFundo();

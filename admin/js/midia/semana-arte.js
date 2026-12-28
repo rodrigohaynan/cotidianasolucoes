@@ -40,7 +40,7 @@ export function desenhaOpcao(canvas, { opcao: o, tipo, marca = {}, logo = null, 
     destaque: est === 'destaque' ? (o.destaque || o.chapeu || '') : est === 'sorteio' ? (o.destaque || '') : '', botao: '', // sem botão falso na arte: a chamada vai na legenda
     subtitulo: tipo === 'story' ? o.texto : '', marca, logo,
     imagem: antigo && !fixo ? (modelo === 'editorial' || modelo === 'foto' ? foto : null) : foto, fundo: antigo && modelo === 'marca' ? foto : null,
-    ajuste: aj, ajusteFundo: aj, escurece: o.escurece ?? 0.7, fumaca: o.fumaca, camadas: o.camadas || null });
+    ajuste: aj, ajusteFundo: aj, escurece: o.escurece ?? 0.7, fumaca: o.fumaca, logoLivre: fixo ? o.logoLivre : null, camadas: o.camadas || null });
   return extras(canvas, o, marca);
 }
 

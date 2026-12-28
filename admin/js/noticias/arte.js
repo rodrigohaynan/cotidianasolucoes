@@ -4,7 +4,7 @@
 // Modelos: padrão da marca, foto inteira com título embaixo, foto com faixa, só texto e nota oficial (texto completo na arte).
 import { mistura, luz, FONTES } from '../pesar/arte.js';
 import { cobre } from './encaixe.js';
-import { travado, aplicaPadrao, desenhaAssinatura, topoFaixa } from './padrao-fixo.js';
+import { travado, aplicaPadrao, desenhaAssinatura, topoFaixa, BASE_STORY } from './padrao-fixo.js';
 export { cobre };
 import { MODELOS_AGENCIA, desenhaAgencia } from './agencia.js';
 export { MODELOS_AGENCIA, conferePadrao, palavras, LIMITE_PALAVRAS, LIMITE_TITULO } from './agencia.js';
@@ -131,7 +131,7 @@ export function desenhaNoticia(opts) {
   const dI = ctx.drawImage;
   if (logo && !livre) ctx.drawImage = function (img, ...r) { if (img === logo && r.length >= 4) { const t = ctx.getTransform(); canvas._logoRectTodo = { x: t.a * r[r.length - 4] + t.e, y: t.d * r[r.length - 3] + t.f, w: t.a * r[r.length - 2], h: t.d * r[r.length - 1] }; } return dI.apply(ctx, [img, ...r]); };
   const W = F.w, M = 72, larg = W - 2 * M, quad = F.h === F.w;
-  const seg = SEGURO[opts.formato] || { topo: 0, base: 0 };
+  const seg = { ...(SEGURO[opts.formato] || { topo: 0, base: 0 }) }; if (fixo && seg.base) seg.base = BASE_STORY;
   // H = altura útil (o que fica abaixo dela é coberto pelo Instagram no story/reels); HT = altura total do canvas
   const HT = F.h, H = HT - seg.base, T0 = seg.topo;
   const c1 = marca.cor1 || '#0f2d52', c2 = marca.cor2 || '#0fc0ac';
@@ -221,7 +221,7 @@ export function desenhaNoticia(opts) {
     if (ls.length) { const yx = y; camada(ctx, opts, 'texto', { x: M, y: yx, w: larg, h: ls.length * lhS }, () => { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = fonte(400, 36, FONTES.texto); ls.forEach((l, i) => ctx.fillText(l, M, yx + (i + 0.78) * lhS)); }); }
     rodape('rgba(255,255,255,.78)');
   }
-  if (fixo) desenhaAssinatura(ctx, { W, H: HT, base: seg.base, marca, logo, parceiro: opts.parceiro });
+  if (fixo) desenhaAssinatura(ctx, { W, H: HT, base: seg.base, marca, logo, parceiro: opts.parceiro, lugar: opts.logoLugar });
   if (livre) {
     const lg = opts._logo, lw = lg.width || lg.naturalWidth, lh = lg.height || lg.naturalHeight;
     const w = Math.max(60, Math.min(W * 0.9, W * (Number(livre.esc) || 0.25))), hh = w * lh / lw;
