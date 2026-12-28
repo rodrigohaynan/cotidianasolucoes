@@ -73,7 +73,7 @@ WhatsApp (67) 99878-2528 · cotidianasolucoes@gmail.com · Instagram @cotidianas
 
 ## Padrão fixo de cada cliente (Rodrigo, 28/12/2026)
 - "Sempre um padrão fixo, sem modificar cada hora as logos": de um post para outro só mudam o TEXTO e a FOTO. Código em `admin/js/noticias/padrao-fixo.js` (`travado`, `aplicaPadrao`, `desenhaAssinatura`, `layoutDoTipo`). Vale no Estúdio, na Semana, nas notas de pesar e no robô do servidor.
-- Esfumaçado faz parte do padrão (pedido em 28/12): a foto se dissolve na cor da marca, sempre com a mesma medida (`esfuma` em `agencia.js`). O que nunca muda é a letra e a logo.
+- Esfumaçado faz parte do padrão (pedido em 28/12): a foto se dissolve na cor da marca (`esfuma` em `agencia.js`). O grau é escolhido por quem monta a arte (0 a 1, `fumaca`, padrão 0.5; `grauFumaca` em `padrao-fixo.js`) em Notícias e posts e no editor da Semana, e pode ficar guardado no cliente ("Usar sempre neste cliente"). O que nunca muda é a letra e a logo.
 - Logo oficial só na faixa de assinatura (mesmo arquivo, lugar e tamanho em todos os formatos). Nunca redesenhar, recolorir ou gerar logo por IA. Logo de letra escura ganha placa branca atrás (`logo_fundo: 'branco'`), o arquivo não muda.
 - Cada tipo de post tem sempre o mesmo layout (`layoutDoTipo`); a Semana continua alternando os layouts dentro do mesmo padrão.
 - Clássicos, posição do logo, visual, bordas e enfeites só aparecem se a equipe liberar o cliente em Biblioteca de marcas (`padrao_livre`, migração 010, NÃO aplicada).

@@ -6,6 +6,16 @@ import { mistura, luz, FONTES } from '../pesar/arte.js';
 
 export const travado = (marca = {}) => marca?.padrao_livre !== true;
 
+// Grau do esfumaçado (foto que se dissolve na cor da marca): 0 = corte reto, 0.5 = medida padrão, 1 = a fumaça toma quase toda a foto.
+// Quem monta a arte escolhe por peça; sem escolha, vale o grau guardado no cliente (marca.fumaca).
+export const FUMACA = 0.5;
+export function grauFumaca(valor, marca) {
+  const v = [valor, marca?.fumaca].find(x => x != null && x !== '' && !isNaN(Number(x)));
+  return v == null ? FUMACA : Math.max(0, Math.min(1, Number(v)));
+}
+export const nomeFumaca = v => `${v <= 0.02 ? 'Sem fumaça' : v < 0.35 ? 'Leve' : v <= 0.65 ? 'Média' : 'Forte'} (${Math.round(v * 100)}%)`;
+export const comFumaca = (modelo, temFoto) => temFoto && ['tela-cheia', 'recorte', 'colagem', 'sorteio'].includes(modelo);
+
 // Medidas da faixa de assinatura (na arte de 1080 px de largura). No story ela fica logo acima da área que o app cobre.
 export const FAIXA = { h: 150, margem: 84, logoW: 200, logoH: 112 };
 export const topoFaixa = (H, base = 0) => H - base - FAIXA.h;

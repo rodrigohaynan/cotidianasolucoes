@@ -6,7 +6,7 @@ import { h, limpa, toast, confirma, copia, waLink, dataHoraBR, carregando, erroE
 import { escolheDoBanco } from './marcas-midia.js';
 import { carregaFontes } from '../fontes-arte.js';
 import { desenhaNoticia, FORMATOS_N, MODELOS, VARIACOES, POSICOES_LOGO, visuaisDa, conferePadrao } from '../noticias/arte.js';
-import { travado, modeloFixo, pareceIA, AVISO_IA } from '../noticias/padrao-fixo.js';
+import { travado, modeloFixo, pareceIA, AVISO_IA, grauFumaca, nomeFumaca, comFumaca, FUMACA } from '../noticias/padrao-fixo.js';
 import { geraLegenda, confere, separaTags, hashtag, montaHashtags, primeiraFrase, conta, LIMITE_LEGENDA, LIMITE_HASHTAGS, ANTES_DO_MAIS } from '../noticias/legenda.js';
 import { carregaMarcas as buscaMarcas } from '../noticias/marcas.js';
 
@@ -83,6 +83,23 @@ export async function render(el) {
       h('button', { type: 'button', class: 'btn mini sec nt-zbt', 'aria-label': 'Diminuir', onclick: () => passoZoom(1 / 1.1) }, '−'), zoom,
       h('button', { type: 'button', class: 'btn mini sec nt-zbt', 'aria-label': 'Aumentar', onclick: () => passoZoom(1.1) }, '+')),
     h('small', { class: 'dica' }, 'Arraste a foto na arte para enquadrar. Zoom: roda do mouse, dois dedos no celular ou a barra.'));
+  // grau do esfumaçado (padrão fixo): por post, ou guardado como o do cliente
+  const fumaca = h('input', { type: 'range', min: 0, max: 100, step: 5, 'aria-label': 'Grau do esfumaçado', oninput: () => { st.fumaca = +fumaca.value / 100; pintaFumaca(); desenha(); } });
+  const fumacaRot = h('b', {}), fumacaInfo = h('small', { class: 'dica' });
+  const fumacaBt = h('button', { type: 'button', class: 'btn mini sec', onclick: salvaFumaca }, 'Usar sempre neste cliente');
+  const blocoFumaca = h('div', { class: 'nt-enquadra nt-fumaca' }, h('div', { class: 'nt-enq-linha' }, h('strong', {}, 'Esfumaçado'), fumacaRot),
+    h('div', { class: 'nt-enq-linha' }, h('span', {}, 'Menos'), fumaca, h('span', {}, 'Mais')), h('div', { class: 'nt-enq-linha' }, fumacaBt), fumacaInfo);
+  function pintaFumaca() {
+    const v = grauFumaca(st.fumaca, marcaAtual()), pode = comFumaca(st.modelo, !!st.img);
+    blocoFumaca.hidden = !fixo(); fumaca.value = Math.round(v * 100); fumaca.disabled = !pode; fumacaRot.textContent = nomeFumaca(v);
+    fumacaBt.hidden = !pode || v === grauFumaca(null, marcaAtual());
+    fumacaInfo.textContent = pode ? 'Muda só a fumaça da foto. As letras e a logo continuam no padrão.' : st.img ? 'Este modelo não usa foto, por isso não tem esfumaçado.' : 'Coloque uma foto para escolher o grau.';
+  }
+  async function salvaFumaca() {
+    const m = marcaAtual(), v = grauFumaca(st.fumaca, m); if (!m.id) return;
+    try { await q(sb.from(T_MARCAS).update({ fumaca: v }).eq('id', m.id)); m.fumaca = v; pintaFumaca(); toast(`Esfumaçado de ${m.nome} guardado: ${nomeFumaca(v)}.`); }
+    catch (e) { toast('Não consegui salvar: ' + e.message, 'erro'); }
+  }
   const alvoAj = () => (qualFoto.value === '2' && st.img2 ? st.ajuste2 : st.ajuste);
   function pintaAj() { const a = alvoAj(); zoom.value = a.zoom || 1; Object.entries(btModo).forEach(([v, b]) => b.classList.toggle('on', (a.modo || 'preencher') === v));
     qualFoto.hidden = !st.img2 || st.modelo !== 'colagem'; if (qualFoto.hidden) qualFoto.value = '1'; ajustes.hidden = !st.img; }
@@ -245,6 +262,7 @@ export async function render(el) {
           avisoPadrao,
           h('label', { class: 'nt-guia-op' }, verGuia, ' Mostrar zona segura do story'),
           h('div', { class: 'grade-form' }, h('label', { class: 'so-classico' }, 'Visual', selVar), h('label', { class: 'so-livre' }, 'Lugar do logo', selPos)),
+          blocoFumaca,
           moldura,
           ajustes,
           h('p', { class: 'dica nt-arraste so-livre' }, 'Dica: arraste o logo para mudar de lugar.'),
@@ -280,9 +298,10 @@ export async function render(el) {
   function pintaFixo() {
     const f = fixo(), m = marcaAtual();
     if (f) { st.logoLivre = null; pintaLivre(); st.modelo = modeloFixo(st.modelo, !!(st.img || st.fundo)); selModelo.value = st.modelo; }
+    pintaFumaca();
     grupoClassico.hidden = f; grupoClassico.disabled = f;
     el.querySelectorAll('.so-livre').forEach(x => { x.hidden = f; });
-    limpa(avisoFixo).append(...(f ? [h('strong', {}, `Padrão fixo${m.nome ? ' de ' + m.nome : ''}: `), 'logo, cores, letras e assinatura não mudam. Troque só o texto e a foto.'] : ['Padrão liberado neste cliente. ', h('a', { href: '#/midia/marcas' }, 'Travar em Biblioteca de marcas')]));
+    limpa(avisoFixo).append(...(f ? [h('strong', {}, `Padrão fixo${m.nome ? ' de ' + m.nome : ''}: `), 'logo, cores, letras e assinatura não mudam. Troque o texto e a foto e escolha o grau do esfumaçado.'] : ['Padrão liberado neste cliente. ', h('a', { href: '#/midia/marcas' }, 'Travar em Biblioteca de marcas')]));
   }
   const noticia = () => ({ titulo: titulo.value, texto: texto.value, tags: st.tags, cta: cta.value.trim() || (st.modeloPost ? '' : CTA_PADRAO) });
   const regrasMarca = () => ({ hashtags: marcaAtual().hashtags_noticias || '' });
@@ -372,7 +391,7 @@ export async function render(el) {
     const logo = await logoDaMarca(), tela = await telaDaMarca();
     return desenhaNoticia({ canvas: cv, formato, modelo: st.modelo, titulo: tituloArte.value.trim() || titulo.value.trim(), chapeu: chapeu.value, subtitulo: apoio.value.trim() || (['marca', 'editorial'].includes(st.modelo) && st.modeloPost ? '' : primeiraFrase(texto.value)), imagem2: st.img2,
       marca: marcaAtual(), logo, imagem: st.img, ajuste: st.ajuste, ajuste2: st.ajuste2, destaque: destaque.value, botao: botao.value, parceiro: st.parceiro, moldura: selMoldura.value,
-      fundo: st.fundo, ajusteFundo: st.ajusteFundo, escurece: +escurece.value, variacao: selVar.value, logoPos: selPos.value || '', logoLivre: st.logoLivre, tela, itens: itens.value || marcaAtual().plataforma_itens || '', escala,
+      fundo: st.fundo, ajusteFundo: st.ajusteFundo, escurece: +escurece.value, fumaca: st.fumaca, variacao: selVar.value, logoPos: selPos.value || '', logoLivre: st.logoLivre, tela, itens: itens.value || marcaAtual().plataforma_itens || '', escala,
       corpo: texto.value, assinatura: assinatura.value.trim() || assinaturaPadrao(), local_data: localData.value.trim() || localPadrao() });
   }
   function assinaturaPadrao() { const m = marcaAtual(); return 'Diretoria da ' + (m.sigla || m.nome || 'entidade'); }
@@ -420,7 +439,7 @@ export async function render(el) {
     const reg = { marca_id: m.id || null, marca_nome: m.nome || '', titulo: titulo.value.trim(), texto: texto.value, tags: st.tags, imagem: st.imgSrc ? await reduz(st.imgSrc, 1080, 'image/jpeg', 0.8) : null,
       ajuste: st.ajuste, modelo: st.modelo, formato: st.formato, modelo_post: st.modeloPost || null, chapeu: chapeu.value.trim(), cta: cta.value.trim(), legenda: leg.value,
       titulo_arte: tituloArte.value.trim(), destaque: destaque.value.trim(), botao: botao.value.trim(), moldura: selMoldura.value, assinatura: assinatura.value.trim(), local_data: localData.value.trim(),
-      fundo: st.fundoSrc ? await reduz(st.fundoSrc, 1080, 'image/jpeg', 0.75) : null, escurece: +escurece.value, variacao: selVar.value, logo_pos: selPos.value, logo_livre: st.logoLivre, ajuste_fundo: st.ajusteFundo, itens: itens.value.trim(), apoio: apoio.value.trim(), imagem2: st.img2Src ? await reduz(st.img2Src, 1080, 'image/jpeg', 0.8) : null, roteiro: roteiro.value, parceiro: st.parceiroSrc || null, status, miniatura: await miniatura() };
+      fundo: st.fundoSrc ? await reduz(st.fundoSrc, 1080, 'image/jpeg', 0.75) : null, escurece: +escurece.value, fumaca: grauFumaca(st.fumaca, m), variacao: selVar.value, logo_pos: selPos.value, logo_livre: st.logoLivre, ajuste_fundo: st.ajusteFundo, itens: itens.value.trim(), apoio: apoio.value.trim(), imagem2: st.img2Src ? await reduz(st.img2Src, 1080, 'image/jpeg', 0.8) : null, roteiro: roteiro.value, parceiro: st.parceiroSrc || null, status, miniatura: await miniatura() };
     try {
       const salvo = st.id ? await q(sb.from(T_NOT).update(reg).eq('id', st.id).select().single()) : await q(sb.from(T_NOT).insert(reg).select().single());
       st.id = salvo.id;
@@ -438,7 +457,7 @@ export async function render(el) {
   function limparTudo() {
     titulo.value = ''; texto.value = ''; cta.value = ''; chapeu.value = ''; delete chapeu.dataset.editado;
     tituloArte.value = ''; delete tituloArte.dataset.editado; destaque.value = ''; botao.value = ''; selMoldura.value = 'larga'; assinatura.value = ''; localData.value = ''; roteiro.value = ''; selVar.value = 'auto'; selPos.value = ''; itens.value = ''; apoio.value = ''; st.logoLivre = null; pintaLivre(); tiraFundo(); st.parceiro = null; st.parceiroSrc = ''; parcInfo.textContent = 'Convênios e parceiros: o logo vai num selo branco na arte.';
-    st.tags = []; st.id = null; st.modeloPost = null; st.legEditada = false; tiraImg(); pintaTags();
+    st.tags = []; st.id = null; st.fumaca = null; st.modeloPost = null; st.legEditada = false; tiraImg(); pintaTags();
     titulo.dispatchEvent(new Event('input')); texto.dispatchEvent(new Event('input')); titulo.focus();
   }
   function exemplo() {
@@ -456,6 +475,7 @@ export async function render(el) {
     assinatura.value = n.assinatura || ''; localData.value = n.local_data || ''; roteiro.value = n.roteiro || ''; selVar.value = n.variacao || 'auto'; selPos.value = n.logo_pos || ''; itens.value = n.itens || ''; apoio.value = n.apoio || '';
     if (n.imagem2) { st.img2Src = n.imagem2; st.img2 = await carregaImg(n.imagem2).catch(() => null); }
     st.logoLivre = n.logo_livre || null; st.ajusteFundo = n.ajuste_fundo || { zoom: 1, x: 0, y: 0 }; pintaLivre();
+    st.fumaca = n.fumaca ?? FUMACA; // post de antes do grau existir fica na medida em que foi visto
     if (n.escurece) escurece.value = n.escurece;
     if (n.fundo) { st.fundoSrc = n.fundo; st.fundo = await carregaImg(n.fundo).catch(() => null); escurece.parentElement.hidden = !st.fundo; } else tiraFundo();
     if (n.parceiro) { st.parceiroSrc = n.parceiro; st.parceiro = await carregaImg(n.parceiro).catch(() => null); }

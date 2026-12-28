@@ -7,7 +7,7 @@
 //  - logo pequeno no canto; nada importante fora da zona segura do story (250 px em cima, 340 px embaixo)
 import { mistura, luz, FONTES } from '../pesar/arte.js';
 import { cobre } from './encaixe.js';
-import { topoFaixa } from './padrao-fixo.js';
+import { topoFaixa, grauFumaca } from './padrao-fixo.js';
 
 export const MODELOS_AGENCIA = [
   { v: 'tela-cheia', r: 'Foto em tela cheia + faixa de texto', foto: true },
@@ -124,13 +124,15 @@ export function desenhaAgencia(ctx, modelo, o, aux) {
   };
 
   // esfumaçado do padrão fixo (aprovado pelo pessoal da ASPRA, 28/12/2026): a foto desce um pouco atrás do texto e se dissolve na cor da marca.
-  // Sempre a mesma medida, para as artes ficarem iguais entre si. y = onde a foto acabaria sem o efeito.
-  const DESCE = o.fixo ? 80 : 0;
+  // O grau (0 a 1) é escolhido por quem monta a arte e muda só a fumaça: letras, logo e lugares ficam iguais. y = onde a foto acabaria sem o efeito.
+  const grau = grauFumaca(o.fumaca, marca), DESCE = o.fixo ? Math.round(Math.min(80, 160 * grau)) : 0;
   const esfuma = y => {
-    if (!o.fixo) return;
+    if (!o.fixo || !grau) return;
     const n = parseInt(fundo.slice(1).replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3'), 16), cor = a => `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
-    const y0 = y - Math.min(300, y * 0.5), g = ctx.createLinearGradient(0, y0, 0, y + DESCE);
-    [[0, 0], [0.25, 0.14], [0.5, 0.46], [0.72, 0.82], [0.88, 0.97], [1, 1]].forEach(([p, a]) => g.addColorStop(p, cor(a)));
+    const veu = Math.max(0, grau - 0.5) * 0.8; // acima da média, a cor também cobre de leve a foto inteira
+    const y0 = Math.round(y - Math.min(600 * grau, y * grau)), g = ctx.createLinearGradient(0, y0, 0, y + DESCE);
+    [[0, 0], [0.25, 0.14], [0.5, 0.46], [0.72, 0.82], [0.88, 0.97], [1, 1]].forEach(([p, a]) => g.addColorStop(p, cor(veu + (1 - veu) * a)));
+    if (veu) { ctx.fillStyle = cor(veu); ctx.fillRect(0, 0, W, y0); }
     ctx.fillStyle = g; ctx.fillRect(0, y0, W, y + DESCE - y0 + 1);
   };
 

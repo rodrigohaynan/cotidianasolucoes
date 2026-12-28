@@ -5,7 +5,7 @@ import { extrai, legenda as legendaPesar } from '../pesar/extrai.js';
 import { desenhaArte } from '../pesar/arte.js';
 import { desenhaNoticia } from '../noticias/arte.js';
 import { MODELOS_POST } from '../noticias/modelos.js';
-import { travado, layoutDoTipo } from '../noticias/padrao-fixo.js';
+import { travado, layoutDoTipo, grauFumaca } from '../noticias/padrao-fixo.js';
 import { geraLegenda, primeiraFrase } from '../noticias/legenda.js';
 
 export { ePedido };
@@ -42,7 +42,7 @@ export function gerarPost({ texto, marca = {}, logo = null, imagem = null, novoC
   return { pedido, tabela: 'crm_noticias', legenda, artes,
     registro: { marca_id: marca.id || null, marca_nome: marca.nome || '', titulo: pedido.titulo, texto: pedido.texto, tags: pedido.tags, ajuste: op.ajuste,
       modelo, formato, modelo_post: pedido.modelo_post || null, chapeu: pedido.chapeu || '', cta: pedido.cta || '', legenda,
-      titulo_arte: pedido.titulo_arte || '', destaque: pedido.destaque || '', botao: pedido.botao || '', moldura: pedido.moldura || 'larga', parceiro: null, mensagem: texto, assinatura: pedido.assinatura || '', local_data: op.local_data, variacao: 'auto', roteiro: pedido.roteiro || '' } };
+      titulo_arte: pedido.titulo_arte || '', destaque: pedido.destaque || '', botao: pedido.botao || '', moldura: pedido.moldura || 'larga', parceiro: null, mensagem: texto, assinatura: pedido.assinatura || '', local_data: op.local_data, variacao: 'auto', roteiro: pedido.roteiro || '', fumaca: grauFumaca(null, marca) } };
 }
 
 // Resposta curta para o cliente no WhatsApp
