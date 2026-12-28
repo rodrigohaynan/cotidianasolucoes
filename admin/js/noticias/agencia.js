@@ -123,6 +123,17 @@ export function desenhaAgencia(ctx, modelo, o, aux) {
     return yy - y;
   };
 
+  // esfumaçado do padrão fixo (aprovado pelo pessoal da ASPRA, 28/12/2026): a foto desce um pouco atrás do texto e se dissolve na cor da marca.
+  // Sempre a mesma medida, para as artes ficarem iguais entre si. y = onde a foto acabaria sem o efeito.
+  const DESCE = o.fixo ? 80 : 0;
+  const esfuma = y => {
+    if (!o.fixo) return;
+    const n = parseInt(fundo.slice(1).replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3'), 16), cor = a => `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+    const y0 = y - Math.min(300, y * 0.5), g = ctx.createLinearGradient(0, y0, 0, y + DESCE);
+    [[0, 0], [0.25, 0.14], [0.5, 0.46], [0.72, 0.82], [0.88, 0.97], [1, 1]].forEach(([p, a]) => g.addColorStop(p, cor(a)));
+    ctx.fillStyle = g; ctx.fillRect(0, y0, W, y + DESCE - y0 + 1);
+  };
+
   if (modelo === 'tela-cheia' && o.imagem) {
     // faixa sólida embaixo; no story ela continua até o fim (a parte coberta pelo Instagram fica só com a cor)
     // faixa: só a altura do texto; no story termina um pouco abaixo da área segura (o resto da foto fica sob os botões do app)
@@ -130,17 +141,17 @@ export function desenhaAgencia(ctx, modelo, o, aux) {
     const h = bloco(M, 0, larg, { ...opB, mede: true });
     const pad = 56, fim = story && !o.fixo ? base + 70 : HT, yF = (o.fixo ? base + 44 : story ? base : HT - 40) - h - pad * 2;
     // no padrão fixo a foto ocupa só a área que aparece (acima do texto), para não cortar o assunto
-    const hI = o.fixo ? yF : HT;
+    const hI = o.fixo ? yF + DESCE : HT;
     camada('imagem', { x: 0, y: 0, w: W, h: hI }, () => cobre(ctx, o.imagem, 0, 0, W, hI, o.ajuste));
-    ctx.fillStyle = fundo; ctx.fillRect(0, yF, W, fim - yF);
-    filete(M, yF - 3, 120);
+    ctx.fillStyle = fundo; ctx.fillRect(0, yF + DESCE, W, fim - yF - DESCE); esfuma(yF);
+    filete(M, o.fixo ? yF + 12 : yF - 3, o.fixo ? 96 : 120);
     bloco(M, yF + pad, larg, opB);
     poeLogo('topo-dir');
   } else if (modelo === 'recorte' && o.imagem) {
     const hT = o.fixo ? bloco(M, 0, larg, { mede: true, apoioL: 2 }) : 0;
     const corte = Math.min(Math.round(HT * (story ? 0.54 : quad ? 0.5 : 0.56)), o.fixo ? base - hT - 100 : HT);
-    camada('imagem', { x: 0, y: 0, w: W, h: corte }, () => cobre(ctx, o.imagem, 0, 0, W, corte, o.ajuste));
-    ctx.fillStyle = fundo; ctx.fillRect(0, corte, W, HT - corte);
+    camada('imagem', { x: 0, y: 0, w: W, h: corte + DESCE }, () => cobre(ctx, o.imagem, 0, 0, W, corte + DESCE, o.ajuste));
+    ctx.fillStyle = fundo; ctx.fillRect(0, corte + DESCE, W, HT - corte - DESCE); esfuma(corte);
     filete(M, corte + 56, 96);
     const h = bloco(M, 0, larg, { mede: true, apoioL: 2 });
     const yB = Math.max(corte + 96, Math.min(corte + 110, base - h - 120));
@@ -152,13 +163,14 @@ export function desenhaAgencia(ctx, modelo, o, aux) {
     ctx.fillStyle = fundo; ctx.fillRect(0, 0, W, HT);
     if (story || quad) {
       const w1 = Math.round(W * 0.58);
-      camada('imagem', { x: 0, y: 0, w: w1, h: hF }, () => cobre(ctx, o.imagem, 0, 0, w1, hF, o.ajuste));
-      cobre(ctx, f2, w1 + gap, 0, W - w1 - gap, hF, o.imagem2 ? (o.ajuste2 || {}) : { x: 60 });
+      camada('imagem', { x: 0, y: 0, w: w1, h: hF + DESCE }, () => cobre(ctx, o.imagem, 0, 0, w1, hF + DESCE, o.ajuste));
+      cobre(ctx, f2, w1 + gap, 0, W - w1 - gap, hF + DESCE, o.imagem2 ? (o.ajuste2 || {}) : { x: 60 });
     } else {
       const h1 = Math.round(hF * 0.56);
       camada('imagem', { x: 0, y: 0, w: W, h: h1 }, () => cobre(ctx, o.imagem, 0, 0, W, h1, o.ajuste));
-      cobre(ctx, f2, 0, h1 + gap, W, hF - h1 - gap, o.imagem2 ? (o.ajuste2 || {}) : { y: 70 });
+      cobre(ctx, f2, 0, h1 + gap, W, hF + DESCE - h1 - gap, o.imagem2 ? (o.ajuste2 || {}) : { y: 70 });
     }
+    esfuma(hF);
     filete(M, hF + 56, 96);
     bloco(M, hF + 100, larg, { apoioL: 2, max: story ? 120 : 96 });
     poeLogo('topo-dir', false, story ? 150 : 130, story ? 104 : 90, hF + 59);
@@ -190,8 +202,8 @@ export function desenhaAgencia(ctx, modelo, o, aux) {
     if (temFoto) {
       const nT = tituloCabe(ctx, titulo, larg, story ? 120 : 100, 64, 3);
       const corte = Math.min(Math.round(HT * 0.5), o.fixo ? base - (70 + 34 + nT.l.length * nT.t * 1.04 + 50 + (o.destaque ? 110 : 0) + 40) : HT);
-      camada('imagem', { x: 0, y: 0, w: W, h: corte }, () => cobre(ctx, o.imagem, 0, 0, W, corte, o.ajuste));
-      ctx.fillStyle = fundo; ctx.fillRect(0, corte, W, HT - corte); yT = corte + 70;
+      camada('imagem', { x: 0, y: 0, w: W, h: corte + DESCE }, () => cobre(ctx, o.imagem, 0, 0, W, corte + DESCE, o.ajuste));
+      ctx.fillStyle = fundo; ctx.fillRect(0, corte + DESCE, W, HT - corte - DESCE); esfuma(corte); yT = corte + 70;
     } else {
       ctx.fillStyle = fundo; ctx.fillRect(0, 0, W, HT);
       ctx.font = fonte(700, story ? 150 : 128, TIT()); const nL = Math.min(3, quebra(ctx, titulo.toUpperCase(), larg).length);
