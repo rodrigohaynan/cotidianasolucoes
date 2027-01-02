@@ -1,1 +1,1 @@
-abrir: page.goto: net::ERR_NAME_NOT_RESOLVED at https://ecofuel.app.br/
+sem erros

@@ -20,7 +20,7 @@ for (const linha of linhas) {
     const esconder = () => page.evaluate(() => {
       const fixo = (n) => { while (n.parentElement && n.parentElement !== document.body && getComputedStyle(n).position !== 'fixed') n = n.parentElement; return n; };
       for (const f of document.querySelectorAll('iframe')) if (/netlify|badge/i.test(f.src + f.id + f.className)) fixo(f).style.setProperty('display', 'none', 'important');
-      for (const el of document.querySelectorAll('[id*="netlify" i],[class*="netlify" i],[id*="badge" i]')) fixo(el).style.setProperty('display', 'none', 'important');
+      for (const el of document.querySelectorAll('[id*="netlify" i],[class*="netlify" i]')) fixo(el).style.setProperty('display', 'none', 'important');
       const walk = (root) => {
         for (const el of root.querySelectorAll('*')) {
           if (el.shadowRoot) { if (/powered by/i.test(el.shadowRoot.textContent || '')) fixo(el).style.setProperty('display', 'none', 'important'); walk(el.shadowRoot); }

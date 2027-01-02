@@ -28,7 +28,7 @@
   if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { $('.faixa').classList.toggle('parada', !en[0].isIntersecting); }).observe($('.faixa'));
 
   /* ---------- projetos ---------- */
-  var CATS = ['Todos', 'Plataformas', 'Gestão', 'Apps', 'Ferramentas'];
+  var CATS = ['Todos', 'Plataformas', 'Gestão', 'Jogos', 'Apps', 'Ferramentas'];
   var atual = 'Todos';
   var grade = $('#grade'), filtros = $('#filtros');
 
