@@ -28,18 +28,18 @@
   if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { $('.faixa').classList.toggle('parada', !en[0].isIntersecting); }).observe($('.faixa'));
 
   /* ---------- projetos ---------- */
-  var CATS = ['Todos', 'Plataformas', 'Gestão', 'Jogos', 'Apps', 'Ferramentas'];
+  var CATS = ['Todos', 'Plataformas', 'Gestão', 'Apps', 'Ferramentas', 'Jogos'];
   var atual = 'Todos';
   var grade = $('#grade'), filtros = $('#filtros');
 
   var V = '?v=20270101';  /* mude ao trocar telas ou quadros: quem já visitou vê a versão nova */
 
-  /* no computador são 3 por linha; se sobrar 1 ou 2, os últimos ficam mais largos para não deixar vazio */
+  /* no computador são 3 por linha; se sobrar 1 ou 2, os primeiros cards comuns ficam mais largos para não deixar vazio */
   function card(p, i, lista) {
     var grande = p.destaque && atual === 'Todos';
     var n = lista.filter(function (x) { return !(x.destaque && atual === 'Todos'); }).length, sobra = n % 3;
     var largos = sobra === 2 ? 2 : (sobra === 1 && n > 1 ? 4 : 0);
-    return '<a class="card' + (grande ? ' grande' : (i >= lista.length - largos ? ' larga' : '')) + '" href="#projeto-' + p.id + '" data-id="' + p.id + '">' +
+    return '<a class="card' + (grande ? ' grande' : (i - (lista.length - n) < largos ? ' larga' : '')) + '" href="#projeto-' + p.id + '" data-id="' + p.id + '">' +
       '<div class="img"><span class="tipo">' + esc(p.servico) + '</span><img src="img/' + p.img + '-d.webp' + V + '" alt="Tela do ' + esc(p.name) + '" width="1100" height="693" loading="lazy" decoding="async"></div>' +
       '<div class="txt"><h3>' + esc(p.name) + seta + '</h3><p class="tag">' + esc(p.tag) + '</p>' +
       '<p class="res"><b>Resultado</b><span>' + esc(p.resultado) + '</span></p></div></a>';
