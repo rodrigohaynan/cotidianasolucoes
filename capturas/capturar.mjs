@@ -7,7 +7,7 @@ const linhas = fs.readFileSync('capturas/urls.txt', 'utf8').split('\n')
 
 const browser = await chromium.launch({ args: ['--lang=pt-BR'], env: { ...process.env, LANG: 'pt_BR.UTF-8', LANGUAGE: 'pt_BR' } });
 for (const linha of linhas) {
-  const [nome, url] = linha.split(/\s+/);
+  const [nome, url, modo] = linha.split(/\s+/); // modo "completo": também tira telas ao rolar e a página inteira
   for (const [sufixo, viewport, mobile] of [['d', { width: 1366, height: 860 }, false], ['m', { width: 390, height: 844 }, true]]) {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: mobile ? 2 : 1, isMobile: mobile, hasTouch: mobile, locale: 'pt-BR' });
     const page = await ctx.newPage();
@@ -35,6 +35,10 @@ for (const linha of linhas) {
     await esconder();
     await page.waitForTimeout(300);
     await page.screenshot({ path: `capturas/${nome}-${sufixo}.png` });
+    if (modo !== 'completo') {
+      fs.writeFileSync(`capturas/${nome}-${sufixo}-console.txt`, erros.join('\n') || 'sem erros');
+      await ctx.close(); console.log('ok', nome, sufixo); continue;
+    }
     // rola a página aos poucos (carrega imagens e animações) e tira 4 telas ao longo dela
     const alt = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
     for (let y = 0, k = 1; y <= alt; y += 300) {
