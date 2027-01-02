@@ -23,7 +23,7 @@
   $$('a', menu).forEach(function (a) { a.addEventListener('click', function () { menu.classList.remove('aberto'); menuBtn.setAttribute('aria-expanded', 'false'); }); });
 
   /* ---------- faixa de nomes ---------- */
-  var nomes = P.map(function (p) { return '<span>' + esc(p.name) + '</span>'; }).join('');
+  var nomes = P.filter(function (p) { return p.cat !== 'Jogos'; }).map(function (p) { return '<span>' + esc(p.name) + '</span>'; }).join('');
   $('#trilho').innerHTML = nomes + nomes;
   if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { $('.faixa').classList.toggle('parada', !en[0].isIntersecting); }).observe($('.faixa'));
 
