@@ -1,5 +1,9 @@
-everclean https://everclean.com.br
-parceria https://parceria-rural.netlify.app
-followclean https://followclean.netlify.app
-ecofuel https://ecofuel.app.br
-calcbeer https://calcbeer.com.br
+# Telas para o portfólio: nome e endereço, um por linha (acrescente "completo" no fim para telas ao rolar e página inteira).
+# Ao alterar este arquivo, o GitHub tira as capturas (computador e celular) e salva em capturas/.
+ecofuel https://ecofuel.app.br/
+ecofuel2 https://ecofuel.netlify.app/
+stop https://stop-multiplayer.netlify.app/
+pense https://pense-rapido.netlify.app/
+golaco https://jogogolaco.netlify.app/
+cestou https://jogocestou.netlify.app/
+splish https://splishsplash.netlify.app/

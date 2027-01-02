@@ -14,7 +14,7 @@ for (const linha of linhas) {
     const erros = [];
     page.on('pageerror', (e) => erros.push('pageerror: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error') erros.push('console: ' + m.text()); });
-    await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 }).catch(() => {});
+    await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 }).catch((e) => erros.push('abrir: ' + e.message.split('\n')[0]));
     await page.waitForTimeout(3000);
     // esconde selos de hospedagem (ex.: "Powered by ...") que não fazem parte do sistema
     const esconder = () => page.evaluate(() => {
