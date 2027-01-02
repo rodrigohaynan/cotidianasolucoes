@@ -23,6 +23,19 @@ jobs:
         run: |
           npm install --no-save playwright@1.49.1
           npx playwright install --with-deps chromium
+          # fontes padrão dos celulares e do Windows, para as telas não saírem com fonte trocada
+          sudo apt-get install -y fonts-inter fonts-noto-color-emoji
+          mkdir -p ~/.config/fontconfig
+          cat > ~/.config/fontconfig/fonts.conf <<'XML'
+          <?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+          <fontconfig>
+            <alias binding="strong"><family>system-ui</family><prefer><family>Inter</family></prefer></alias>
+            <alias binding="strong"><family>sans-serif</family><prefer><family>Inter</family></prefer></alias>
+            <alias binding="strong"><family>Segoe UI</family><prefer><family>Inter</family></prefer></alias>
+            <alias binding="strong"><family>Arial</family><prefer><family>Inter</family></prefer></alias>
+          </fontconfig>
+          XML
+          fc-cache -f
       - name: Capturar telas
         run: node capturas/capturar.mjs
       - name: Salvar capturas

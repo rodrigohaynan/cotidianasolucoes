@@ -1,11 +1,5 @@
-# Telas para o portfólio: nome e endereço, um por linha (acrescente "completo" no fim para telas ao rolar e página inteira).
-# Ao alterar este arquivo, o GitHub tira as capturas (computador e celular) e salva em capturas/.
-imovon https://imovon.com.br/
-everclean https://everclean.com.br/
-convidata https://convidata.com.br/
-ajude https://ajudeeganhe.com.br/
-newhous https://newhous.vivaorlaimoveis.workers.dev/?v=5
-parceria https://parceria-rural.netlify.app/
-aspraplataforma https://aspra-plataforma.netlify.app/
-crm https://rodrigoamaralimoveis.com.br/
-atende https://cotidiana-atende.netlify.app/
+everclean https://everclean.com.br
+parceria https://parceria-rural.netlify.app
+followclean https://followclean.netlify.app
+ecofuel https://ecofuel.app.br
+calcbeer https://calcbeer.com.br
