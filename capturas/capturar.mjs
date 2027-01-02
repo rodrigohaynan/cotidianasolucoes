@@ -46,6 +46,10 @@ for (const linha of linhas) {
       if (y >= (alt * k) / 4 - 150 && k <= 4) { await page.waitForTimeout(700); await page.screenshot({ path: `capturas/${nome}-${sufixo}-rolagem${k}.png` }); k++; }
     }
     await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(800);
+    // na página inteira, tira o que fica preso embaixo da tela (menu do celular, botões flutuantes), para não aparecer no meio
+    await page.evaluate(() => { for (const el of document.querySelectorAll('body *')) {
+      if (getComputedStyle(el).position === 'fixed' && el.getBoundingClientRect().top > innerHeight / 2) el.style.setProperty('display', 'none', 'important');
+    } });
     await page.screenshot({ path: `capturas/${nome}-${sufixo}-inteira.png`, fullPage: true });
     fs.writeFileSync(`capturas/${nome}-${sufixo}-console.txt`, erros.join('\n') || 'sem erros');
     await ctx.close();
