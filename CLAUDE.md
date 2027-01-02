@@ -12,6 +12,7 @@ Site estático (sem build), publicado pelo Netlify a cada push na branch `main`.
 - `video/quadros/` + `video/quadros.json` — quadros do filme por rolagem. Hoje são **provisórios** (`"provisorio": true`).
 - `scripts/gerar_quadros_placeholder.py` — gera os quadros provisórios (Newhous rolando no notebook e no celular, a partir de `capturas/newhous-*-inteira.png`). `foco_x` no `quadros.json` marca onde estão os aparelhos no quadro.
 - `capturas/` — rotina do GitHub Actions que tira prints (computador e celular) e registra erros do console. Não é publicada no site.
+- Robô de artes de pesar (painel `/admin/#/pesar`): `admin/js/pesar/extrai.js` (lê a mensagem por regras, sem custo), `admin/js/pesar/arte.js` (desenha feed 1080×1350 e story 1080×1920 em canvas), `admin/fontes/` (fontes usadas na arte). O mesmo código roda no servidor em `netlify/functions/whatsapp-pesar.mjs` (webhook da API oficial do WhatsApp, `@napi-rs/canvas`), com as marcas em `netlify/pesar/marcas.json` (exportadas pelo painel).
 - `obrigado.html`, `404.html`, `netlify.toml` (bloqueia `/capturas`, `/scripts` e este arquivo no site).
 
 ## Diretrizes (pedido do Rodrigo, dez/2026)
