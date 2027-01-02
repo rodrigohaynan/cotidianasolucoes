@@ -32,9 +32,15 @@
   var atual = 'Todos';
   var grade = $('#grade'), filtros = $('#filtros');
 
-  function card(p, i) {
-    return '<a class="card' + (p.destaque && atual === 'Todos' ? ' grande' : '') + '" href="#projeto-' + p.id + '" data-id="' + p.id + '">' +
-      '<div class="img"><span class="tipo">' + esc(p.servico) + '</span><img src="img/' + p.img + '-d.webp" alt="Tela do ' + esc(p.name) + '" width="1100" height="693" loading="lazy" decoding="async"></div>' +
+  var V = '?v=20270101';  /* mude ao trocar telas ou quadros: quem já visitou vê a versão nova */
+
+  /* no computador são 3 por linha; se sobrar 1 ou 2, os últimos ficam mais largos para não deixar vazio */
+  function card(p, i, lista) {
+    var grande = p.destaque && atual === 'Todos';
+    var n = lista.filter(function (x) { return !(x.destaque && atual === 'Todos'); }).length, sobra = n % 3;
+    var largos = sobra === 2 ? 2 : (sobra === 1 && n > 1 ? 4 : 0);
+    return '<a class="card' + (grande ? ' grande' : (i >= lista.length - largos ? ' larga' : '')) + '" href="#projeto-' + p.id + '" data-id="' + p.id + '">' +
+      '<div class="img"><span class="tipo">' + esc(p.servico) + '</span><img src="img/' + p.img + '-d.webp' + V + '" alt="Tela do ' + esc(p.name) + '" width="1100" height="693" loading="lazy" decoding="async"></div>' +
       '<div class="txt"><h3>' + esc(p.name) + seta + '</h3><p class="tag">' + esc(p.tag) + '</p>' +
       '<p class="res"><b>Resultado</b><span>' + esc(p.resultado) + '</span></p></div></a>';
   }
@@ -65,8 +71,8 @@
       '<h2 id="detTitulo">' + esc(p.name) + '</h2>' +
       '<p class="linha1">' + esc(p.one) + '</p>' +
       '<p class="res-g"><b>Resultado</b><span>' + esc(p.resultado) + '</span></p>' +
-      '<div class="galeria"><img class="d" src="img/' + p.img + '-d.webp" alt="' + esc(p.name) + ' no computador" width="1100" height="693" decoding="async">' +
-      '<img class="m" src="img/' + p.img + '-m.webp" alt="' + esc(p.name) + ' no celular" width="390" height="844" decoding="async"></div>' +
+      '<div class="galeria"><img class="d" src="img/' + p.img + '-d.webp' + V + '" alt="' + esc(p.name) + ' no computador" width="1100" height="693" decoding="async">' +
+      '<img class="m" src="img/' + p.img + '-m.webp' + V + '" alt="' + esc(p.name) + ' no celular" width="390" height="844" decoding="async"></div>' +
       '<div class="cols"><div><h3>O que o sistema faz</h3><ul>' + p.does.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul></div>' +
       '<div><h3>Onde se aplica</h3><div class="chips">' + p.fit.map(function (f) { return '<span>' + esc(f) + '</span>'; }).join('') + '</div>' +
       '<h3 style="margin-top:24px">Recursos</h3><p style="color:var(--soft)">' + esc(p.stack) + '</p></div></div>' +
@@ -98,7 +104,7 @@
       var dpr = Math.min(window.devicePixelRatio || 1, 1.5, 1600 / Math.max(1, cv.clientWidth));
       cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr); ultimo = -1; pintar();
     }
-    function desenharImg(img) {
+    function desenharImg(img, t) {
       var W = cv.width, H = cv.height, iw = img.naturalWidth, ih = img.naturalHeight;
       var foco = (cfg && cfg.foco_x) || [0, 1], s, x, y;
       if (W / H >= 1.5) {
@@ -110,7 +116,11 @@
         /* celular/tablet: aproxima nos aparelhos e coloca no alto; legendas embaixo */
         var fw = (foco[1] - foco[0]) * iw;
         s = Math.min(W * 1.3 / fw, H * .66 / (ih * .82));
-        x = W / 2 - ((foco[0] + foco[1]) / 2 + .02) * iw * s; y = Math.max(H * .13 - ih * .14 * s, H * .6 - ih * .9 * s);
+        /* quando o celular entra em cena, desliza e aproxima para ele aparecer inteiro, sem cortar na borda */
+        var k = Math.max(0, Math.min(1, (t - .5) / .3)); k = k * k * (3 - 2 * k);
+        var x0 = W / 2 - ((foco[0] + foco[1]) / 2 + .02) * iw * s;
+        s *= 1 + .12 * k;
+        x = x0 + (W * .95 - foco[1] * iw * s - x0) * k; y = Math.max(H * .13 - ih * .14 * s, H * .6 - ih * .9 * s) + H * .035 * k;
       }
       ctx.fillStyle = '#050d18'; ctx.fillRect(0, 0, W, H);
       ctx.drawImage(img, x, y, iw * s, ih * s);
@@ -121,7 +131,7 @@
       var i = Math.min(quadros.length - 1, Math.round(progresso * (quadros.length - 1)));
       /* se o quadro ainda não carregou, usa o mais próximo já carregado */
       for (var k = 0; k < quadros.length && !(quadros[i] && quadros[i].complete && quadros[i].naturalWidth); k++) i = Math.max(0, i - 1);
-      if (i !== ultimo && quadros[i] && quadros[i].naturalWidth) { desenharImg(quadros[i]); ultimo = i; }
+      if (i !== ultimo && quadros[i] && quadros[i].naturalWidth) { desenharImg(quadros[i], i / Math.max(1, quadros.length - 1)); ultimo = i; }
     }
     var visivel = false, marcado = false;
     function aoRolarFilme() { if (visivel && !marcado) { marcado = true; requestAnimationFrame(function () { marcado = false; atualizar(); }); } }
@@ -134,12 +144,12 @@
       pintar();
     }
     function carregar() {
-      fetch('video/quadros.json').then(function (r) { return r.json(); }).then(function (c) {
-        cfg = c; if (c.provisorio) $('#filmeAviso').hidden = false;
+      fetch('video/quadros.json' + V).then(function (r) { return r.json(); }).then(function (c) {
+        cfg = c;
         var passo = celular ? 2 : 1;  /* no celular, metade dos quadros: mais leve */
         for (var n = 1; n <= c.total; n += passo) {
           var img = new Image(); img.decoding = 'async';
-          img.src = c.pasta + c.prefixo + String(n).padStart(c.digitos, '0') + '.' + c.extensao;
+          img.src = c.pasta + c.prefixo + String(n).padStart(c.digitos, '0') + '.' + c.extensao + V;
           /* decodifica antes de usar, para não engasgar na hora de desenhar */
           img.onload = function () { var im = this; (im.decode ? im.decode() : Promise.resolve()).catch(function () {}).then(function () { ultimo = -1; if (!pedido) { pedido = true; requestAnimationFrame(pintar); } }); };
           quadros.push(img);

@@ -235,8 +235,8 @@ html.anim .hero h1 .linha>span{transform:translateY(105%)}
   .hero h1 .linha{white-space:nowrap}
   .grade-proj{grid-template-columns:repeat(6,minmax(0,1fr));gap:22px}
   .grade-proj .card{grid-column:span 2}
-  .grade-proj .card.grande{grid-column:span 3}
-  .grade-proj .card.grande .img{aspect-ratio:16/9}
+  .grade-proj .card.grande,.grade-proj .card.larga{grid-column:span 3}
+  .grade-proj .card.grande .img,.grade-proj .card.larga .img{aspect-ratio:16/9}
   .grade-proj .card.grande h3{font-size:30px}
   .servicos{grid-template-columns:repeat(4,minmax(0,1fr))}
   .passos{grid-template-columns:repeat(4,minmax(0,1fr));padding:40px 0 0;gap:24px}

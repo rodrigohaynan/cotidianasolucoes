@@ -42,6 +42,14 @@ cinza = ImageOps.autocontrast(cinza, cutoff=2)
 tela_rasc = Image.merge('RGB', [cinza.point(lambda v, c=c: int(FUNDO[i] + (c - FUNDO[i]) * v / 255)) for i, c in enumerate(TEAL)])
 cel_img = pag_cel.resize(((PW - 12) * S, round(pag_cel.height * (PW - 12) * S / pag_cel.width)), Image.LANCZOS)
 
+RC = (28 - 6) * S                          # canto da tela = canto do aparelho menos a borda
+mask_cel = Image.new('L', ((PW - 12) * S, (PH - 12) * S), 0)
+ImageDraw.Draw(mask_cel).rounded_rectangle([0, 0, mask_cel.width - 1, mask_cel.height - 1], radius=RC, fill=255)
+# menu do celular, que no aparelho fica sempre preso embaixo
+topo_cel = Image.open(os.path.join(RAIZ, 'capturas', 'newhous-m.png')).convert('RGB')
+menu_cel = topo_cel.crop((0, 793 * 2, topo_cel.width, topo_cel.height))
+menu_cel = menu_cel.resize((mask_cel.width, round(menu_cel.height * mask_cel.width / menu_cel.width)), Image.LANCZOS)
+
 
 def ease(x):
     x = max(0.0, min(1.0, x))
@@ -103,11 +111,13 @@ def quadro(i):
     d.rounded_rectangle([x0, y0, x1, y1], radius=int(16 * S * z), fill=(16, 26, 38), outline=(52, 72, 92), width=S)
     sx0, sy0 = T(LX + BORDA, LY + BORDA)
     sw, sh = int(SW * S * z), int(SH * S * z)
-    rolagem = int((pag.height * SW / pag.width - SH) * 0.55 * faixa(t, 0.3, 0.8) * S)
+    rolagem = int((pag.height * SW / pag.width - SH) * 0.33 * faixa(t, 0.3, 0.8) * S)
     cor = faixa(t, 0.12, 0.36)
     corte = (0, rolagem, SW * S, rolagem + SH * S)
     cont = Image.blend(tela_rasc.crop(corte), tela_cor.crop(corte), cor) if cor < 1 else tela_cor.crop(corte)
-    im.paste(cont.resize((sw, sh), Image.BILINEAR), (sx0, sy0))
+    mask = Image.new('L', (sw, sh), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, sw - 1, sh - 1], radius=int(6 * S * z), fill=255)
+    im.paste(cont.resize((sw, sh), Image.BILINEAR), (sx0, sy0), mask)
     bx0, by0 = T(LX - 46, LY + SH + 2 * BORDA)
     bx1, by1 = T(LX + LW + 46, LY + SH + 2 * BORDA + 16)
     d.rounded_rectangle([bx0, by0, bx1, by1], radius=int(10 * S * z), fill=(150, 166, 182))
@@ -127,7 +137,9 @@ def quadro(i):
         py = PY * S
         d.rounded_rectangle([px, py, px + PW * S, py + PH * S], radius=28 * S, fill=(12, 20, 30), outline=(60, 80, 100), width=S)
         rc = int((cel_img.height / S - (PH - 12)) * 0.25 * faixa(t, 0.62, 0.98) * S)
-        im.paste(cel_img.crop((0, rc, (PW - 12) * S, rc + (PH - 12) * S)), (px + 6 * S, py + 6 * S))
+        tela = cel_img.crop((0, rc, mask_cel.width, rc + mask_cel.height))
+        tela.paste(menu_cel, (0, tela.height - menu_cel.height))
+        im.paste(tela, (px + 6 * S, py + 6 * S), mask_cel)
 
     aviso(im, (LX - 120) * S, (LY + SH - 40) * S, 'Pré-reserva confirmada', faixa(t, 0.68, 0.78))
     aviso(im, (LX + 330) * S, (LY - 70) * S, 'Pagamento aprovado', faixa(t, 0.8, 0.9))

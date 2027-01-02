@@ -25,7 +25,7 @@ Site estático (sem build), publicado pelo Netlify a cada push na branch `main`.
 8. Testar no computador e no celular antes de concluir e corrigir erros do console.
 9. Não citar nomes de ferramentas/fornecedores (Netlify, Neon, Supabase, Mercado Pago...) nos textos do site: descrever a função.
 10. Não usar dados reais de pessoas nas telas (usar versões de demonstração ou nomes fictícios).
-11. Ordem dos projetos: as plataformas mais completas sempre primeiro, como referência principal (Newhous, IMOVON, Parceria Rural, Plataforma ASPRA-MS, ASPRA Jurídico, CRM Imobiliário — `destaque:true`, cards grandes, em número par). Depois as demais plataformas, os jogos (categoria `Jogos`) e, no fim, as ferramentas menores (FollowClean, EcoFuel, Calc Beer). Ao incluir projeto, atualizar o total em `index.html` ("projetos em destaque"). Lista de Presentes e MeuCFTV ficam fora do site (pedido do Rodrigo).
+11. Ordem dos projetos: em destaque (`destaque:true`, cards grandes no topo, pedido do Rodrigo em 01/01/2027) ficam, nesta ordem, Plataforma ASPRA-MS, Parceria Rural, Newhous e Rodrigo Amaral Corretor. Depois IMOVON, ASPRA Jurídico e as demais plataformas, os jogos (categoria `Jogos`) e, no fim, as ferramentas menores (FollowClean, EcoFuel, Calc Beer). Ao incluir projeto, atualizar o total em `index.html` ("projetos no portfólio"). Ao trocar telas ou quadros, mudar `V` em `js/app.js` e o `?v=` das imagens da abertura. Lista de Presentes e MeuCFTV ficam fora do site (pedido do Rodrigo).
 12. Fluidez: evitar `backdrop-filter`/desfoques grandes ao rolar; o filme desenha só quando visível e em resolução limitada.
 
 ## Contatos (usar exatamente)
